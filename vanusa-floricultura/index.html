@@ -235,6 +235,21 @@ img{max-width:100%}
 .footer-logo{display:block;width:150px;height:150px;object-fit:cover;border-radius:50%;margin:0 auto 14px;box-shadow:0 12px 32px rgba(77,13,24,.28);animation:logoFloat 4s ease-in-out infinite}
 @keyframes logoFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.03)}}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.footer-logo{animation:none}}
+/* Correção mobile: sem rolagem lateral, botões sociais inteiros */
+html,body{width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip}
+body{position:relative}
+.wrap{width:100%}
+img,iframe,video{max-width:100%}
+.gallery{max-width:100vw}
+.float-btns{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}
+.float-btn{max-width:calc(100vw - 24px);white-space:nowrap;justify-content:center}
+@media(max-width:640px){
+ .reveal.from-left,.reveal.from-right{transform:translateY(28px)}
+ .reveal.from-left.in,.reveal.from-right.in{transform:none}
+ .float-btns{right:12px;bottom:12px}
+ .float-btn{padding:10px 14px}
+}
+
 </style>
 </head>
 <body>
