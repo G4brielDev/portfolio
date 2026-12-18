@@ -1,0 +1,19 @@
+{
+  "loja": "CAIO LANCHES & Hamburgueria Artesanal",
+  "whatsapp": "5581988512696",
+  "whatsapp_exibicao": "81 98851-2696",
+  "instagram": "caio.lanches1",
+  "endereco": "Estrada do Caiara, 1022 — Iputinga, Recife/PE",
+  "endereco_mapa": "Estrada do Caiara 1022, Iputinga, Recife - PE",
+  "horario": "Todos os dias, 18:00–23:00",
+  "pagamentos": [
+    "dinheiro",
+    "pix",
+    "debito",
+    "credito",
+    "vale"
+  ],
+  "pix_chave": "",
+  "taxa_entrega_centavos": null,
+  "_pendencias": "Taxa de entrega: decisão de Gabriel — exibir 'A combinar com a lanchonete' (taxa_entrega_centavos null = esse comportamento, sem somar valor; trocar por valor fixo em centavos quando a loja definir). A confirmar com Jennifer/Caio: adicionais (não visíveis na fonte, fora do fluxo) e chave Pix (enviada pela loja após o pedido; nunca inventar)."
+}
