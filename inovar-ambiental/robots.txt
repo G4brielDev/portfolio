@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://g4brieldev.github.io/portfolio/inovar-ambiental/sitemap.xml
