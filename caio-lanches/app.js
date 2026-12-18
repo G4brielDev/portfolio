@@ -10,12 +10,15 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   function whatsLink(texto) {
-    var base = 'https://wa.me/' + (config ? config.whatsapp : '5581988512696');
+    var base = 'https://wa.me/' + (config ? config.whatsapp : '5581985307047');
     return texto ? base + '?text=' + encodeURIComponent(texto) : base;
   }
   function aplicarWhats() {
     document.querySelectorAll('[data-whats]').forEach(function (a) {
       a.href = whatsLink('Olá, Caio Lanches! Quero fazer um pedido.');
+      if (config && config.whatsapp_exibicao && /WhatsApp\s+[\d\s-]+/.test(a.textContent)) {
+        a.textContent = 'WhatsApp ' + config.whatsapp_exibicao;
+      }
     });
   }
 
