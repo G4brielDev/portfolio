@@ -55,9 +55,8 @@ section{padding:2.6rem 1.1rem;max-width:1080px;margin:0 auto}
 .banner2 h2{color:#fff}.banner2 h2 em{color:#ffb25e}
 .banner2 p{color:#ffe9d2;max-width:56ch}
 
-.categorias-nav{display:flex;gap:.5rem;overflow-x:auto;padding:.4rem 0 .9rem;scrollbar-width:none;max-width:100%}
-.categorias-nav::-webkit-scrollbar{display:none}
-.categorias-nav a{flex:0 0 auto;text-decoration:none;font-weight:700;color:var(--marrom);background:#fff;border:1px solid var(--borda);padding:.5rem 1rem;border-radius:999px}
+.categorias-nav{display:flex;flex-wrap:wrap;gap:.5rem;overflow:visible;padding:.4rem 0 .9rem;max-width:100%}
+.categorias-nav a{flex:1 1 auto;text-align:center;text-decoration:none;font-weight:700;color:var(--marrom);background:#fff;border:1px solid var(--borda);padding:.5rem .8rem;border-radius:999px;white-space:nowrap}
 .categoria{margin-top:1.6rem}
 .categoria>h3{font-family:Georgia,serif;color:var(--marrom);font-size:1.35rem;margin:0 0 .8rem}
 .itens{display:grid;grid-template-columns:1fr;gap:.9rem}
@@ -111,8 +110,9 @@ section{padding:2.6rem 1.1rem;max-width:1080px;margin:0 auto}
 .flutuantes{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:70;display:flex;flex-direction:column;gap:.6rem}
 .flut{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;box-shadow:0 8px 22px rgba(36,17,3,.35)}
 .flut svg{width:28px;height:28px;fill:#fff}
-.flut-whats{background:var(--verde)}
-.flut-insta{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}
+.flut{border:2px solid var(--creme)}
+.flut-whats{background:var(--laranja)}
+.flut-insta{background:var(--marrom);border-color:var(--laranja)}
 
 .barra-carrinho{position:fixed;left:12px;right:calc(max(12px,env(safe-area-inset-right)) + 66px);bottom:max(14px,env(safe-area-inset-bottom));z-index:69;display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:var(--marrom);color:#fff;border:0;border-radius:16px;padding:1rem 1.1rem;font:inherit;font-size:.98rem;cursor:pointer;box-shadow:0 10px 26px rgba(36,17,3,.4)}
 .barra-carrinho[hidden]{display:none}
