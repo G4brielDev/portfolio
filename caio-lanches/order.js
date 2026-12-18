@@ -46,6 +46,7 @@
       fee: fee,
       total: sub + (fee || 0),
       pay: input.pay,
+      pixChave: String(input.pixChave || '81 98851-2696').trim(),
       change: input.pay === 'dinheiro' && input.change ? (input.change | 0) : null,
       name: String(input.name || '').trim(),
       phone: normalizePhone(input.phone),
@@ -84,7 +85,10 @@
     L.push('');
     L.push('Pagamento: ' + (PAY_LABEL[order.pay] || order.pay));
     if (order.pay === 'dinheiro' && order.change) L.push('Troco para: ' + fmtBRL(order.change));
-    if (order.pay === 'pix') L.push('Chave Pix: enviada pela loja após o pedido.');
+    if (order.pay === 'pix') {
+      L.push('Chave Pix: ' + (order.pixChave || '81 98851-2696'));
+      L.push('Envie o comprovante do Pix antes de a loja começar a preparar o pedido.');
+    }
     L.push('');
     var a = order.addr;
     var addr = a.rua + ', ' + a.num + ' — ' + a.bairro;

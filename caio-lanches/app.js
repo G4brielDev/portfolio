@@ -10,7 +10,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   function whatsLink(texto) {
-    var base = 'https://wa.me/' + (config ? config.whatsapp : '5581985307047');
+    var base = 'https://wa.me/' + (config ? config.whatsapp : '5581988512696');
     return texto ? base + '?text=' + encodeURIComponent(texto) : base;
   }
   function aplicarWhats() {
@@ -129,7 +129,9 @@
   function atualizarPagamento() {
     var p = pagamentoAtual();
     $('#troco-wrap').hidden = p !== 'dinheiro';
-    $('#pix-aviso').hidden = !(p === 'pix' && config && !config.pix_chave);
+    var chavePix = (config && config.pix_chave) || '81 98851-2696';
+    $('#pix-aviso').textContent = 'Chave Pix: ' + chavePix + '. Envie o comprovante antes de a loja começar a preparar o pedido.';
+    $('#pix-aviso').hidden = p !== 'pix';
   }
 
   function abrirDrawer() { $('#drawer').hidden = false; $('#drawer-fundo').hidden = false; document.body.style.overflow = 'hidden'; }
@@ -150,6 +152,7 @@
       items: itensCarrinho().map(function (c) { return { nome: c.item.nome, qtd: c.qtd, preco_centavos: c.item.preco_centavos, obs: c.obs }; }),
       fee: config.taxa_entrega_centavos,
       pay: pagamentoAtual(),
+      pixChave: config.pix_chave,
       change: pagamentoAtual() === 'dinheiro' ? parseReais($('#f-troco').value) : null,
       name: $('#f-nome').value, phone: $('#f-telefone').value,
       addr: { rua: $('#f-rua').value, num: $('#f-num').value, bairro: $('#f-bairro').value, comp: $('#f-comp').value, ref: $('#f-ref').value },
