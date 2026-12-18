@@ -22,9 +22,10 @@ section{padding:2.6rem 1.1rem;max-width:1080px;margin:0 auto}
 .topo{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.55rem 1rem;background:rgba(255,247,236,.96);border-bottom:1px solid var(--borda);backdrop-filter:blur(6px)}
 .demo-faixa:not([hidden])~.topo{top:37px}
 .topo-marca{display:flex;align-items:center;gap:.6rem;text-decoration:none;min-width:0}
-.topo-marca img{width:44px;height:44px;flex:0 0 auto}
-.topo-nome{font-weight:900;color:var(--marrom);white-space:nowrap;font-size:.98rem;overflow:hidden;text-overflow:ellipsis}
-.topo-nome small{font-weight:600;color:var(--muted);font-size:.78rem}
+.topo-marca img,.topo-logo-video{width:48px;height:48px;flex:0 0 auto;object-fit:cover;background:var(--laranja)}
+.topo-texto{display:flex;flex-direction:column;min-width:0;line-height:1.12}
+.topo-nome{font-weight:900;color:var(--marrom);white-space:nowrap;font-size:.98rem;letter-spacing:.01em}
+.topo-slogan{font-family:"Segoe Script","Brush Script MT","Apple Chancery",cursive;color:var(--laranja-escuro);white-space:nowrap;font-size:.84rem;font-weight:700}
 .topo-pedir{flex:0 0 auto;background:var(--laranja);color:#fff;font-weight:800;text-decoration:none;padding:.55rem .95rem;border-radius:999px;font-size:.9rem}
 
 .hero{padding:0;max-width:none;position:relative;background:var(--marrom-2)}
@@ -170,7 +171,7 @@ section{padding:2.6rem 1.1rem;max-width:1080px;margin:0 auto}
   .hero-banner{height:44svh;object-position:85% center}
   .hero-conteudo{position:static;padding:1.35rem 1.1rem 1.8rem;background:linear-gradient(180deg,#160a02,var(--marrom-2))}
 }
-@media(max-width:560px){.topo-nome small{display:none}}
+@media(max-width:560px){.topo{padding:.5rem .7rem;gap:.5rem}.topo-marca{gap:.5rem}.topo-marca img,.topo-logo-video{width:44px;height:44px}.topo-nome{font-size:.9rem}.topo-slogan{font-size:.74rem}.topo-pedir{padding:.5rem .8rem;font-size:.85rem}}
 @media(max-width:380px){
   .item-foto,.item-sem-foto{width:78px;height:78px}
   .btn{padding:.8rem 1.05rem}
