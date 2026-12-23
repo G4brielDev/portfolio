@@ -9,7 +9,7 @@ img{max-width:100%;display:block}a{text-decoration:none}h1,h2,h3{font-family:Geo
 header{position:fixed;inset:0 0 auto;z-index:20;background:rgba(11,11,12,.92);backdrop-filter:blur(10px);color:#fff}header .wrap{display:flex;align-items:center;gap:12px;padding:10px 0}
 header img{width:46px;height:46px;border-radius:50%}header b{font-family:Georgia,serif;font-size:1.05rem;white-space:nowrap}header small{display:block;color:#ffb27d;letter-spacing:.14em;text-transform:uppercase;font-size:.62rem}
 nav{margin-left:auto;display:flex;gap:20px}nav a{color:#fff;font-weight:650}@media(max-width:700px){nav{display:none}}
-.hero{min-height:100svh;display:flex;align-items:flex-end;color:#fff;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.88) 78%),url(assets/hero-loja.webp) center/cover;padding:130px 0 64px}
+.hero{min-height:100svh;display:flex;align-items:flex-end;color:#fff;background:#0b0b0c;padding:130px 0 64px;position:relative;overflow:hidden}.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hero::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.88) 78%)}.hero .wrap{position:relative;z-index:1}
 .hero h1{font-size:clamp(3rem,11vw,6.5rem);max-width:760px}.hero p{font-size:1.15rem;max-width:620px;color:#f3e9df}
 .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}.btn{display:inline-flex;align-items:center;gap:9px;padding:15px 22px;border-radius:999px;font-weight:800}
 .btn.o{background:#f06414;color:#fff}.btn.g{border:1.5px solid #fff;color:#fff;background:rgba(0,0,0,.25)}
@@ -31,13 +31,13 @@ nav{margin-left:auto;display:flex;gap:20px}nav a{color:#fff;font-weight:650}@med
 .floats a{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;box-shadow:0 12px 28px rgba(0,0,0,.28)}
 .floats svg{width:28px;height:28px}.fw{background:#f06414;border:2px solid #0b0b0c}.fw svg{fill:#0b0b0c}.fi{background:#0b0b0c;border:2px solid #f06414}.fi svg{fill:#f06414}
 .reveal{opacity:0;transform:translateY(26px);transition:.7s ease}.reveal.on{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+@keyframes crownSway{0%,100%{transform:rotate(-3deg) translateY(0);filter:drop-shadow(0 0 0 rgba(240,100,20,0))}50%{transform:rotate(3deg) translateY(-5px);filter:drop-shadow(0 0 18px rgba(240,100,20,.85))}}footer img,.final img{animation:crownSway 3.2s ease-in-out infinite;transform-origin:50% 85%}@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}footer img,.final img{animation:none}}
 @media(max-width:700px){header .wrap{width:100%;padding:10px 24px;box-sizing:border-box}header img{flex:0 0 auto}}
 </style></head><body>
 <header><div class="wrap"><img src="assets/logo.svg" alt="Logo Calçar Bem Recife"><div><b>Calçar Bem Recife</b><small>Tênis em Recife</small></div>
 <nav><a href="#modelos">Modelos</a><a href="#loja">A loja</a><a href="#comprar">Como comprar</a></nav></div></header>
 
-<section class="hero"><div class="wrap reveal"><p class="eyebrow">Originais e importados</p>
+<section class="hero"><video class="hero-video" src="assets/hero-video.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video><div class="wrap reveal"><p class="eyebrow">Originais e importados</p>
 <h1>Surpreenda-se com a <em>qualidade.</em></h1>
 <p>Tênis originais e importados na Macaxeira, em Recife. Escolha seu par perfeito e fale direto com a Bruna no WhatsApp.</p>
 <div class="btns"><a class="btn o" href="https://wa.me/5581992925851?text=Ol%C3%A1%2C%20Bruna%21%20Vim%20pelo%20site%20e%20quero%20ver%20os%20t%C3%AAnis%20dispon%C3%ADveis.">Falar com a Bruna</a><a class="btn g" href="#modelos">Ver os modelos</a></div></div></section>
