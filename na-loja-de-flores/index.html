@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Na Loja de Flores | Buquês de noiva em Paulista, Olinda e Recife</title>
+<meta name="description" content="Ateliê Na Loja de Flores, especialista em buquês de noiva em Paulista, Olinda e Recife. Por Rebeca Souza, florista. Apenas dê flores.">
+<meta name="theme-color" content="#111111">
+<link rel="icon" type="image/png" href="assets/logo.png">
+<meta property="og:title" content="Na Loja de Flores">
+<meta property="og:description" content="Seu buquê melhor do que você imaginou. Buquês de noiva em Paulista, Olinda e Recife.">
+<meta property="og:image" content="assets/hero-noiva.webp">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{overflow-x:clip;scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#161616;background:#fdfcf9;line-height:1.6}
+img,iframe,video{max-width:100%;display:block}
+a{text-decoration:none;color:inherit}
+h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif;font-weight:500;line-height:1.15}
+h2{font-size:clamp(1.9rem,6vw,2.9rem);margin-bottom:.6rem}
+h2 em,h1 em{font-style:italic}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+section{padding:72px 0}
+.kicker{letter-spacing:.22em;text-transform:uppercase;font-size:.72rem;font-weight:700;color:#555;margin-bottom:14px}
+.kicker::before{content:"";display:inline-block;width:34px;height:1px;background:#111;vertical-align:middle;margin-right:10px}
+.lead{color:#444;max-width:640px;font-size:1.05rem}
+.sketch{border:1.5px solid #111;border-radius:255px 15px 225px 15px/15px 225px 15px 255px}
+.paper{background-image:radial-gradient(#00000010 1px,transparent 1px);background-size:22px 22px}
+/* topo */
+header{position:fixed;inset:0 0 auto 0;z-index:50;background:rgba(253,252,249,.94);backdrop-filter:blur(10px);border-bottom:1px solid #e7e2d8}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 20px;max-width:1120px;margin:0 auto}
+.nav img{width:52px;height:52px;border-radius:50%;object-fit:cover;border:1.5px solid #111;background:#fff}
+.brand{line-height:1.15;min-width:0}
+.brand strong{font-family:Georgia,serif;font-size:1.02rem;display:block;white-space:nowrap}
+.brand span{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:#666;white-space:nowrap}
+.nav nav{margin-left:auto;display:flex;gap:22px;font-size:.9rem;font-weight:600}
+.nav nav a:hover{text-decoration:underline;text-underline-offset:5px}
+@media(max-width:700px){.nav nav{display:none}.brand strong{font-size:.95rem}}
+/* hero */
+.hero{padding:118px 0 0}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center}
+.hero h1{font-size:clamp(2.6rem,8vw,4.6rem);margin:14px 0 18px}
+.hero p{color:#444;font-size:1.08rem;max-width:520px}
+.hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-flex;align-items:center;gap:10px;background:#111;color:#fff;padding:15px 26px;border-radius:999px;font-weight:700;font-size:.95rem;border:1.5px solid #111;transition:.25s}
+.btn:hover{background:#fff;color:#111}
+.btn.ghost{background:transparent;color:#111}
+.btn.ghost:hover{background:#111;color:#fff}
+.btn svg{width:19px;height:19px;flex:none}
+.hero-photo{position:relative}
+.hero-photo img{width:100%;height:620px;object-fit:cover;object-position:center 22%;border-radius:280px 280px 24px 24px;border:1.5px solid #111}
+.hero-badge{position:absolute;left:-14px;bottom:34px;background:#fff;padding:14px 18px;max-width:250px;box-shadow:0 18px 40px #0002}
+.hero-badge strong{font-family:Georgia,serif;font-style:italic;font-size:1.05rem;display:block}
+.hero-badge span{font-size:.82rem;color:#555}
+.hero-strip{margin-top:56px;border-top:1.5px solid #111;border-bottom:1.5px solid #111;padding:16px 0;display:flex;gap:28px;justify-content:center;flex-wrap:wrap;font-family:Georgia,serif;font-style:italic;font-size:1rem;text-align:center}
+@media(max-width:820px){.hero-grid{grid-template-columns:1fr}.hero-photo img{height:520px}.hero-badge{left:10px}}
+/* coleções */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:36px}
+.card{background:#fff;border:1.5px solid #111;border-radius:20px;overflow:hidden;transition:.3s}
+.card:hover{transform:translateY(-5px);box-shadow:0 20px 40px #0002}
+.card img{width:100%;height:230px;object-fit:cover;object-position:center 28%}
+.card div{padding:20px}
+.card h3{font-size:1.25rem;margin-bottom:8px}
+.card p{font-size:.92rem;color:#555}
+.card a{font-weight:700;font-size:.88rem;display:inline-block;margin-top:14px;border-bottom:2px solid #111;padding-bottom:2px}
+@media(max-width:900px){.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.grid4{grid-template-columns:1fr}.card img{height:260px}}
+/* sobre */
+.sobre{background:#111;color:#f7f4ec}
+.sobre .kicker{color:#bbb}.sobre .kicker::before{background:#fff}
+.sobre-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.sobre img{width:100%;height:560px;object-fit:cover;border-radius:24px 24px 280px 280px;border:1.5px solid #fff}
+.sobre p{color:#d8d2c4;margin-bottom:16px}
+.sobre .assinatura{font-family:Georgia,serif;font-style:italic;font-size:1.5rem;color:#fff;margin-top:24px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.chip{border:1px solid #ffffff66;border-radius:999px;padding:8px 16px;font-size:.85rem}
+@media(max-width:820px){.sobre-grid{grid-template-columns:1fr}.sobre img{height:440px}}
+/* galeria */
+.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:38px;max-width:100vw}
+.item{background:#fff;border:1.5px solid #111;border-radius:20px;overflow:hidden}
+.item .foto{position:relative}
+.item img{width:100%;aspect-ratio:4/4.6;object-fit:cover;object-position:center 24%}
+.num{position:absolute;top:14px;left:14px;background:#111;color:#fff;font-family:Georgia,serif;font-style:italic;padding:6px 14px;border-radius:999px;font-size:.9rem}
+.item div{padding:18px}
+.item h3{font-size:1.18rem}
+.item p{font-size:.9rem;color:#555;margin:6px 0 16px}
+.amei{display:inline-flex;align-items:center;gap:8px;background:#111;color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;font-size:.88rem;border:1.5px solid #111;transition:.25s}
+.amei:hover{background:#fff;color:#111}
+.amei svg{width:16px;height:16px}
+@media(max-width:820px){.galeria{grid-template-columns:repeat(2,1fr);gap:14px}}
+@media(max-width:480px){.galeria{grid-template-columns:1fr 1fr;gap:10px}.item div{padding:13px}.item h3{font-size:1rem}.item p{font-size:.82rem}.amei{padding:9px 14px;font-size:.8rem}}
+/* ocasiões e passos */
+.ocasioes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+.oc{background:#fff;padding:30px 26px}
+.oc svg{width:34px;height:34px;margin-bottom:16px}
+.oc h3{font-size:1.3rem;margin-bottom:8px}
+.oc p{color:#555;font-size:.94rem}
+@media(max-width:820px){.ocasioes{grid-template-columns:1fr}}
+.passos{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:38px;counter-reset:passo}
+.passo{border-top:2px dashed #111;padding-top:20px}
+.passo b{font-family:Georgia,serif;font-style:italic;font-size:2.2rem;display:block}
+.passo h3{font-size:1.12rem;margin:8px 0 6px}
+.passo p{font-size:.92rem;color:#555}
+@media(max-width:820px){.passos{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.passos{grid-template-columns:1fr}}
+/* benefícios */
+.beneficios{background:#f3efe5}
+.ben-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:36px}
+.ben{background:#fdfcf9;border:1px solid #ddd5c4;border-radius:18px;padding:26px 22px}
+.ben svg{width:30px;height:30px;margin-bottom:14px}
+.ben h3{font-size:1.12rem;margin-bottom:6px}
+.ben p{font-size:.9rem;color:#555}
+@media(max-width:900px){.ben-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.ben-grid{grid-template-columns:1fr}}
+/* final */
+.final{text-align:center;padding:96px 0}
+.final img{width:150px;height:150px;border-radius:50%;object-fit:cover;border:1.5px solid #111;margin:0 auto 28px;background:#fff}
+.final h2{font-size:clamp(2.2rem,7vw,3.6rem)}
+.final p{color:#555;max-width:540px;margin:14px auto 30px}
+footer{background:#111;color:#cfc9ba;padding:52px 0 110px;text-align:center}
+footer img{width:110px;height:110px;border-radius:50%;object-fit:cover;margin:0 auto 18px;background:#fff;border:1.5px solid #fff}
+footer .serif{color:#fff;font-size:1.3rem;font-style:italic}
+footer p{font-size:.88rem;margin-top:8px}
+footer a{color:#fff;font-weight:700}
+/* flutuantes */
+.floats{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:18px;z-index:60;display:flex;flex-direction:column;gap:12px}
+.floats a{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#111;color:#fff;border:1.5px solid #111;box-shadow:0 14px 30px #0003;transition:.25s}
+.floats a:hover{background:#fff;color:#111}
+.floats svg{width:26px;height:26px}
+/* reveal */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.reveal.on{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <img src="assets/logo.png" alt="Logo Na Loja de Flores">
+    <div class="brand"><strong>Na Loja de Flores</strong><span>Ateliê floral</span></div>
+    <nav>
+      <a href="#colecoes">Coleções</a>
+      <a href="#sobre">O ateliê</a>
+      <a href="#modelos">Modelos</a>
+      <a href="#encomendar">Como encomendar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero paper">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <p class="kicker">Buquês de noiva · Paulista, Olinda e Recife</p>
+      <h1>Seu buquê melhor do que você <em>imaginou.</em></h1>
+      <p>Ateliê Na Loja de Flores, especialista em buquês de noiva. Cada arranjo nasce à mão, flor por flor, para o dia em que você entra e todo mundo olha.</p>
+      <div class="hero-ctas">
+        <a class="btn" href="https://wa.me/5581999834727?text=Ol%C3%A1!%20Quero%20encomendar%20meu%20buqu%C3%AA%20de%20noiva." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.5 0 1.47 1.07 2.9 1.22 3.1.15.2 2.11 3.22 5.1 4.51.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.58-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88a9.82 9.82 0 0 1 6.99 2.9 9.82 9.82 0 0 1 2.9 7c0 5.45-4.45 9.87-9.9 9.87m8.42-18.3A11.8 11.8 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.16-3.48-8.41"/></svg>Encomendar pelo WhatsApp</a>
+        <a class="btn ghost" href="#modelos">Ver os modelos</a>
+      </div>
+    </div>
+    <div class="hero-photo reveal">
+      <img src="assets/hero-noiva.webp" alt="Noiva segurando buquê de flores brancas">
+      <div class="hero-badge sketch"><strong>Apenas dê flores!</strong><span>Por Rebeca Souza, florista</span></div>
+    </div>
+  </div>
+  <div class="wrap"><div class="hero-strip reveal"><span>Buquês de noiva</span><span>Ramalhetes</span><span>Eventos</span><span>Assinatura floral</span></div></div>
+</section>
+
+<!-- COLEÇÕES -->
+<section id="colecoes">
+  <div class="wrap">
+    <p class="kicker reveal">Coleções do ateliê</p>
+    <h2 class="reveal">Flores para cada <em>momento</em></h2>
+    <p class="lead reveal">Do buquê que atravessa a nave com você ao ramalhete que diz tudo sem dizer nada. Escolha a coleção e chame no WhatsApp.</p>
+    <div class="grid4">
+      <article class="card reveal"><img src="assets/buque-1.webp" alt="Buquê de noiva branco clássico"><div><h3>Buquês de noiva</h3><p>A especialidade da casa. Buquês feitos sob encomenda, no seu estilo, nas suas cores, do seu tamanho.</p><a href="https://wa.me/5581999834727?text=Ol%C3%A1!%20Quero%20um%20buqu%C3%AA%20de%20noiva." target="_blank" rel="noopener">Pedir orçamento</a></div></article>
+      <article class="card reveal"><img src="assets/buque-2.webp" alt="Ramalhete em tons de rosa suave"><div><h3>Ramalhetes</h3><p>Para presentear, surpreender e marcar presença. Flores frescas montadas à mão, prontas para entregar.</p><a href="https://wa.me/5581999834727?text=Ol%C3%A1!%20Quero%20encomendar%20um%20ramalhete." target="_blank" rel="noopener">Encomendar</a></div></article>
+      <article class="card reveal"><img src="assets/buque-3.webp" alt="Arranjo em cascata com orquídeas brancas"><div><h3>Eventos</h3><p>Arranjos que vestem a festa. Casamentos e celebrações com flores pensadas para o seu cenário.</p><a href="https://wa.me/5581999834727?text=Ol%C3%A1!%20Quero%20flores%20para%20um%20evento." target="_blank" rel="noopener">Falar do meu evento</a></div></article>
+      <article class="card reveal"><img src="assets/buque-6.webp" alt="Buquê branco com orquídea e rosa claro"><div><h3>Assinatura floral</h3><p>O prazer de receber flores. Sua casa ou seu negócio sempre com arranjo novo, sem você se preocupar.</p><a href="https://wa.me/5581999834727?text=Ol%C3%A1!%20Quero%20saber%20da%20assinatura%20floral." target="_blank" rel="noopener">Quero assinar</a></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- SOBRE -->
+<section class="sobre" id="sobre">
+  <div class="wrap sobre-grid">
+    <img class="reveal" src="assets/atelie-maos.webp" alt="Mãos da florista montando buquê de rosas brancas com fita preta">
+    <div class="reveal">
+      <p class="kicker">O ateliê</p>
+      <h2>Feito à mão, <em>flor por flor</em></h2>
+      <p>A Na Loja de Flores é uma floricultura online de Pau Amarelo, em Paulista, que atende noivas em Paulista, Olinda e Recife.</p>
+      <p>Aqui não tem buquê de prateleira. Você conta como imaginou o seu dia, e o arranjo nasce a partir da sua história, montado um a um no ateliê.</p>
+      <p>É por isso que as noivas voltam para contar: no destaque Feedback Noivas do Instagram, você vê quem já entrou com um buquê nosso nas mãos.</p>
+      <div class="chips"><span class="chip">Pau Amarelo, Paulista PE</span><span class="chip">Floricultura online</span><span class="chip">Paulista · Olinda · Recife</span></div>
+      <p class="assinatura">Rebeca Souza, florista</p>
+    </div>
+  </div>
+</section>
+
+<!-- GALERIA -->
+<section id="modelos" class="paper">
+  <div class="wrap">
+    <p class="kicker reveal">Catálogo de inspiração</p>
+    <h2 class="reveal">Escolha pelo <em>número</em></h2>
+    <p class="lead reveal">Achou o seu estilo? Toque em Amei esse e a mensagem já chega pronta no WhatsApp, citando o modelo. Depois a gente ajusta cores e tamanho do seu jeito.</p>
+    <div class="galeria" id="galeria"></div>
+  </div>
+</section>
+
+<!-- OCASIÕES -->
+<section>
+  <div class="wrap">
+    <p class="kicker reveal">Ocasiões</p>
+    <h2 class="reveal">Quando a flor <em>fala por você</em></h2>
+    <div class="ocasioes">
+      <article class="oc sketch reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="14" r="6"/><circle cx="15" cy="14" r="6"/><path d="M12 3l-2 3h4l-2-3z"/></svg><h3>O grande dia</h3><p>Buquê de noiva sob encomenda para casamentos em Paulista, Olinda e Recife, combinando com vestido, paleta e cenário.</p></article>
+      <article class="oc sketch reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21c-4-3.5-8-6.6-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 3.5C20 14.4 16 17.5 12 21z"/></svg><h3>Para presentear</h3><p>Ramalhetes para aniversário, pedido, agradecimento ou só porque sim. Apenas dê flores, o resto ela entende.</p></article>
+      <article class="oc sketch reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg><h3>Casa e negócio</h3><p>Assinatura floral para manter o ambiente vivo: o prazer de receber flores frescas sem precisar lembrar de pedir.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- COMO ENCOMENDAR -->
+<section id="encomendar" style="padding-top:0">
+  <div class="wrap">
+    <p class="kicker reveal">Como encomendar</p>
+    <h2 class="reveal">Simples, pelo <em>WhatsApp</em></h2>
+    <div class="passos">
+      <div class="passo reveal"><b>1</b><h3>Escolha o modelo</h3><p>Veja os modelos pelo número ou mande uma referência do que você imaginou.</p></div>
+      <div class="passo reveal"><b>2</b><h3>Chame no WhatsApp</h3><p>Toque em Amei esse ou no botão flutuante. A conversa já começa com o modelo citado.</p></div>
+      <div class="passo reveal"><b>3</b><h3>Ajuste do seu jeito</h3><p>Cores, tamanho e estilo são combinados direto com a Rebeca, florista do ateliê.</p></div>
+      <div class="passo reveal"><b>4</b><h3>Receba e brilhe</h3><p>Seu buquê é montado à mão no ateliê, pronto para o seu momento em Paulista, Olinda ou Recife.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- BENEFÍCIOS -->
+<section class="beneficios">
+  <div class="wrap">
+    <p class="kicker reveal">Por que o ateliê</p>
+    <h2 class="reveal">Detalhe que se <em>vê de perto</em></h2>
+    <div class="ben-grid">
+      <article class="ben reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22V12"/><path d="M12 12C12 8 9 5 5 5c0 4 3 7 7 7z"/><path d="M12 12c0-4 3-7 7-7 0 4-3 7-7 7z"/></svg><h3>Especialista em noivas</h3><p>Buquê de noiva é a especialidade da casa, não um item a mais no catálogo.</p></article>
+      <article class="ben reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 11V5a2 2 0 0 1 4 0v5V4a2 2 0 0 1 4 0v6V5a2 2 0 0 1 4 0v8c0 5-3 8-7 8s-6-2-7.5-6L3 11c-.4-1.2.4-2.4 1.6-2.2C5.8 9 7 10 7 11z"/></svg><h3>Montado à mão</h3><p>Cada arranjo é construído flor por flor no ateliê, sem linha de produção.</p></article>
+      <article class="ben reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg><h3>Perto de você</h3><p>Ateliê em Pau Amarelo, Paulista, atendendo Paulista, Olinda e Recife.</p></article>
+      <article class="ben reveal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg><h3>Veja antes de pedir</h3><p>No Instagram @nalojadeflores você acompanha buquês reais e o feedback das noivas.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL -->
+<section class="final paper">
+  <div class="wrap reveal">
+    <img src="assets/logo.png" alt="Logo Na Loja de Flores">
+    <p class="kicker" style="text-align:center">Apenas dê flores</p>
+    <h2>Seu buquê, melhor do que você <em>imaginou.</em></h2>
+    <p>Conte para a Rebeca como é o seu dia e receba um buquê feito só para você. Orçamentos pelo WhatsApp.</p>
+    <a class="btn" href="https://wa.me/5581999834727?text=Ol%C3%A1!%20Quero%20um%20or%C3%A7amento%20de%20buqu%C3%AA." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.5 0 1.47 1.07 2.9 1.22 3.1.15.2 2.11 3.22 5.1 4.51.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.58-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88a9.82 9.82 0 0 1 6.99 2.9 9.82 9.82 0 0 1 2.9 7c0 5.45-4.45 9.87-9.9 9.87m8.42-18.3A11.8 11.8 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.16-3.48-8.41"/></svg>Pedir orçamento no WhatsApp</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/logo.png" alt="Logo Na Loja de Flores">
+    <p class="serif">Na Loja de Flores</p>
+    <p>Ateliê floral · Pau Amarelo, Paulista PE · Paulista, Olinda e Recife</p>
+    <p><a href="https://www.instagram.com/nalojadeflores" target="_blank" rel="noopener">@nalojadeflores</a> · <a href="https://wa.me/5581999834727" target="_blank" rel="noopener">WhatsApp (81) 9983-4727</a></p>
+    <p>Por Rebeca Souza, florista. Apenas dê flores.</p>
+  </div>
+</footer>
+
+<div class="floats">
+  <a href="https://www.instagram.com/nalojadeflores" target="_blank" rel="noopener" aria-label="Instagram Na Loja de Flores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg></a>
+  <a href="https://wa.me/5581999834727?text=Ol%C3%A1!%20Vim%20pelo%20site%20e%20quero%20encomendar." target="_blank" rel="noopener" aria-label="WhatsApp Na Loja de Flores"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.14-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.5 0 1.47 1.07 2.9 1.22 3.1.15.2 2.11 3.22 5.1 4.51.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.58-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88a9.82 9.82 0 0 1 6.99 2.9 9.82 9.82 0 0 1 2.9 7c0 5.45-4.45 9.87-9.9 9.87m8.42-18.3A11.8 11.8 0 0 0 12.04 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.34 11.89-11.9 0-3.18-1.24-6.16-3.48-8.41"/></svg></a>
+</div>
+
+<script>
+var modelos=[
+ {n:1,titulo:"Branco clássico",desc:"Rosas brancas e folhagem verde, o clássico que nunca erra."},
+ {n:2,titulo:"Rosa suave",desc:"Flores rosas e brancas em camadas, romântico e delicado."},
+ {n:3,titulo:"Cascata branca",desc:"Queda longa com orquídeas brancas, para noiva que quer presença."},
+ {n:4,titulo:"Branco e rosa",desc:"Rosas brancas com toque rosa e centro escuro de contraste."},
+ {n:5,titulo:"Marfim e rosa claro",desc:"Tons claros e folhagem solta, leve e natural."},
+ {n:6,titulo:"Orquídea e rosa claro",desc:"Orquídea branca com rosas claras, elegante e moderno."}
+];
+var heart='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21c-4-3.5-8-6.6-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 3.5C20 14.4 16 17.5 12 21z"/></svg>';
+document.getElementById('galeria').innerHTML=modelos.map(function(m){
+ var msg=encodeURIComponent('Olá! Amei o Buquê nº '+m.n+' ('+m.titulo+') que vi no site. Quero saber mais.');
+ return '<article class="item reveal"><div class="foto"><img src="assets/buque-'+m.n+'.webp" alt="Buquê nº '+m.n+', '+m.titulo+'" loading="lazy"><span class="num">Buquê nº '+m.n+'</span></div><div><h3>'+m.titulo+'</h3><p>'+m.desc+'</p><a class="amei" href="https://wa.me/5581999834727?text='+msg+'" target="_blank" rel="noopener">'+heart+'Amei esse</a></div></article>';
+}).join('');
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on')}else{e.target.classList.remove('on')}})},{threshold:.12});
+document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+</script>
+</body>
+</html>
