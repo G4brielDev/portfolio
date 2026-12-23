@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Física com Zanatty — Aulas Particulares, Vestibulares e Concursos</title>
+<title>Física com Zanatty, Aulas Particulares, Vestibulares e Concursos</title>
 <meta name="description" content="Descomplicando a Física: +4 mil alunos, aulas particulares, vestibulares e concursos com o Prof. Zanatty.">
 <style>
 *{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#03142e;color:#f2f8ff;overflow-x:hidden}
@@ -49,48 +49,33 @@ section{scroll-margin-top:90px}footer{padding-bottom:110px!important}
 .logo-icon{height:52px;width:52px;max-width:52px;object-fit:contain;border-radius:50%;background:#c6e600;padding:4px;box-shadow:0 6px 20px rgba(198,230,0,.35)}
 .logo-name{color:#fff;font-weight:900}
 .footer-logo{display:flex;justify-content:center;padding:10px 0 34px}
-.footer-logo-card{position:relative;background:#c6e600;border-radius:28px;padding:14px;max-width:420px;width:min(88vw,420px);overflow:hidden;box-shadow:0 24px 70px rgba(198,230,0,.20),0 16px 44px rgba(0,0,0,.35);animation:logoFloat 4.5s ease-in-out infinite}
-.footer-logo-card img{width:100%;height:auto;display:block;object-fit:contain;border-radius:18px}
-.footer-logo-card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-120%);animation:logoShine 4.5s ease-in-out infinite;pointer-events:none}
-@keyframes logoFloat{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-10px) rotate(.4deg)}}
-@keyframes logoShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.footer-logo-card{background:#c6e600;border-radius:28px;max-width:640px;width:min(92vw,640px);box-shadow:0 24px 70px rgba(198,230,0,.20),0 16px 44px rgba(0,0,0,.35)}
+.footer-logo-card video{width:100%;height:auto;display:block;object-fit:contain;border-radius:28px;background:#c6e600}
 @media(max-width:820px){.logo-icon{height:44px;width:44px;max-width:44px}}
-@media(prefers-reduced-motion:reduce){.footer-logo-card,.footer-logo-card::after{animation:none!important}}
 .btn.ghost{color:#c6e600!important;border:2px solid #c6e600;background:transparent}
 .svg-ico{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
 .ico-lg{width:38px;height:38px;color:#0b6fe0}
 .card .ico{display:grid;place-items:center;width:64px;height:64px;border-radius:18px;background:rgba(11,111,224,.1);border:1px solid rgba(11,111,224,.22)}
 .eyebrow{display:inline-flex;align-items:center;gap:8px}
-/* footer logo: rocket takeoff layers */
-.footer-logo-card{animation:none;padding:0;background:#c6e600}
-.footer-logo-card::after{z-index:4}
-.fl-base{position:relative;z-index:1;border-radius:28px!important}
-.fl-rocket{position:absolute;inset:0;z-index:3;border-radius:28px!important;clip-path:polygon(44.5% 25%,52% 19.5%,58.5% 20.5%,57% 28%,51% 36%,52.5% 41.5%,48% 40%,46% 34%,43.5% 30%);animation:rocketLaunch 4.8s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(6,38,92,.35))}
-.fl-trail{position:absolute;z-index:2;left:43%;top:38%;width:60px;height:60px;pointer-events:none}
-.fl-trail i{position:absolute;left:50%;top:0;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff,0 0 20px rgba(11,111,224,.8);opacity:0;animation:trailP 4.8s ease-in-out infinite}
-.fl-trail i:nth-child(2){animation-delay:.12s;margin-left:-14px}.fl-trail i:nth-child(3){animation-delay:.24s;margin-left:12px}.fl-trail i:nth-child(4){animation-delay:.36s;margin-left:-24px;width:5px;height:5px}.fl-trail i:nth-child(5){animation-delay:.48s;margin-left:22px;width:5px;height:5px}
-@keyframes rocketLaunch{0%,18%{transform:translate(0,0) rotate(0);opacity:1}55%{transform:translate(26px,-30px) rotate(3deg);opacity:1}72%{transform:translate(44px,-52px) rotate(5deg);opacity:0}73%{transform:translate(-10px,12px);opacity:0}88%,100%{transform:translate(0,0);opacity:1}}
-@keyframes trailP{0%,20%{transform:translate(0,0) scale(.5);opacity:0}38%{opacity:.95}62%{transform:translate(-34px,44px) scale(1.15);opacity:0}100%{transform:translate(-34px,44px);opacity:0}}
-@media(prefers-reduced-motion:reduce){.fl-rocket,.fl-trail i{animation:none!important}.fl-trail{display:none}}
 </style><link rel="icon" type="image/webp" href="icone-foguete-hq.webp"></head><body>
 <header><div class="wrap"><nav><a class="logo" href="#" aria-label="Zanatty Souza Física"><img class="logo-img logo-icon" src="icone-foguete-hq.webp" alt="Foguete Zanatty Souza Física" width="800" height="800"><span class="logo-name">Zanatty <b>Souza</b></span></a><div class="links"><a href="#sobre">Sobre</a><a href="#para-quem">Para quem</a><a href="#como">Como funciona</a><a href="#agendar">Agendar</a></div><a class="btn" style="padding:11px 18px" href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener">Agendar aula</a></nav></div></header>
 
 <div class="hero"><canvas id="stars"></canvas><div class="wrap"><div>
 <span class="eyebrow"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="10" ry="4.2"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(120 12 12)"/></svg> Descomplicando a Física</span>
 <h1>Física sem medo.<br><span>Resultado de verdade.</span></h1>
-<p class="lead">Aulas particulares, preparação para vestibulares e concursos — da iniciação ao avançado, com método, prática e aquela explicação que finalmente faz sentido.</p>
+<p class="lead">Aulas particulares, preparação para vestibulares e concursos, da iniciação ao avançado, com método, prática e aquela explicação que finalmente faz sentido.</p>
 <div class="cta"><a class="btn" href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5c3 2 4.8 5.6 4.8 9.7l-4.8 4.3-4.8-4.3C7.2 8.1 9 4.5 12 2.5Z"/><circle cx="12" cy="9" r="2"/><path d="M7.4 13.5 4.5 18l3.6-.8M16.6 13.5l2.9 4.5-3.6-.8M12 17v4.5"/></svg> Agendar minha aula</a><a class="btn ghost" href="#como">Como funciona <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M6 13.5 12 19.5l6-6"/></svg></a></div>
 <div class="stats"><div class="stat"><b>+4 mil</b><span>alunos alcançados</span></div><div class="stat"><b>ENEM</b><span>vestibulares</span></div><div class="stat"><b>Concursos</b><span>preparação focada</span></div></div>
-</div><div class="hero-logo hero-photo"><div class="orbit" aria-hidden="true"><div class="core">F=m·a</div><i class="e e1"></i><i class="e e2"></i><i class="e e3"></i></div><figure class="photo-card"><img src="prof-zanatty-foto.jpg" alt="Prof. Zanatty de jaleco branco apontando para a câmera sobre círculo azul" width="1658" height="1702" fetchpriority="high"></figure><div class="hero-logo-badge"><img src="logo-zanatty-hq.webp" alt="Logo Zanatty Souza Física — foguete azul sobre verde-limão"></div></div></div></div>
+</div><div class="hero-logo hero-photo"><div class="orbit" aria-hidden="true"><div class="core">F=m·a</div><i class="e e1"></i><i class="e e2"></i><i class="e e3"></i></div><figure class="photo-card"><img src="prof-zanatty-foto.jpg" alt="Prof. Zanatty de jaleco branco apontando para a câmera sobre círculo azul" width="1658" height="1702" fetchpriority="high"></figure><div class="hero-logo-badge"><img src="logo-zanatty-hq.webp" alt="Logo Zanatty Souza Física, foguete azul sobre verde-limão"></div></div></div></div>
 
 <section id="sobre"><div class="wrap"><p class="kicker">Sobre o professor</p><h2>Quem ensina é quem vive a sala de aula.</h2>
-<p class="sub">O Prof. Zanatty transforma os temas que mais assustam — mecânica, energia, termodinâmica, eletricidade e óptica — em raciocínio claro, com exemplos do dia a dia, experimentos e muita questão resolvida passo a passo.</p>
+<p class="sub">O Prof. Zanatty transforma os temas que mais assustam, mecânica, energia, termodinâmica, eletricidade e óptica, em raciocínio claro, com exemplos do dia a dia, experimentos e muita questão resolvida passo a passo.</p>
 <div class="formulas"><span>v = ΔS/Δt</span><span>F = m · a</span><span>E = m · c²</span><span>Q = m · c · ΔT</span><span>U = R · i</span><span>λ = v/f</span></div></div></section>
 
 <section id="para-quem" class="light"><div class="wrap"><p class="kicker">Para quem é</p><h2>Um caminho para cada objetivo.</h2><div class="grid">
 <article class="card"><div class="ico"><svg class="svg-ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5 12 5l9.5 4.5L12 14 2.5 9.5Z"/><path d="M6.5 11.8V16c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4.2M21.5 9.5V15"/></svg></div><h3>Vestibulares e ENEM</h3><p>Estratégia de prova, os temas que mais caem e treino de questões no ritmo do exame.</p></article>
 <article class="card"><div class="ico"><svg class="svg-ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a3 3 0 0 0 3.2 4M17 5h3a3 3 0 0 1-3.2 4M12 14v3M8.5 20.5h7M10 17h4l.6 3.5H9.4L10 17Z"/></svg></div><h3>Concursos</h3><p>Conteúdo direto ao edital, revisão inteligente e resolução comentada para ganhar velocidade e precisão.</p></article>
-<article class="card"><div class="ico"><svg class="svg-ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 20.5c.8-3.8 3.8-5.7 7.5-5.7s6.7 1.9 7.5 5.7"/><path d="M17.5 3.5v6M15 6h5"/></svg></div><h3>Aulas particulares</h3><p>Atenção individual, plano no teu ritmo e reforço exatamente onde a matéria travou — da base ao avançado.</p></article>
+<article class="card"><div class="ico"><svg class="svg-ico ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 20.5c.8-3.8 3.8-5.7 7.5-5.7s6.7 1.9 7.5 5.7"/><path d="M17.5 3.5v6M15 6h5"/></svg></div><h3>Aulas particulares</h3><p>Atenção individual, plano no teu ritmo e reforço exatamente onde a matéria travou, da base ao avançado.</p></article>
 </div></div></section>
 
 <section id="como"><div class="wrap"><p class="kicker">Como funciona</p><h2>Simples de começar. Sério no resultado.</h2><div class="steps">
@@ -111,7 +96,7 @@ section{scroll-margin-top:90px}footer{padding-bottom:110px!important}
 <label>O que está travando?<textarea name="msg" rows="3" placeholder="Ex.: termodinâmica, eletricidade, interpretação de questões..."></textarea></label>
 <button class="btn" type="submit">Continuar para o agendamento <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13.5 6l6 6-6 6"/></svg></button></form></div></section>
 
-<footer><div class="wrap"><div class="footer-logo"><div class="footer-logo-card" role="img" aria-label="Logo completa Zanatty Souza Física, foguete decolando"><img class="fl-base" src="logo-zanatty-hq.webp" alt="" loading="lazy"><span class="fl-trail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><img class="fl-rocket" src="logo-zanatty-hq.webp" alt="" loading="lazy"></div></div></div><div class="wrap foot"><span><b style="color:#fff">Física com Zanatty</b> · Descomplicando a Física</span><span><a href="https://www.instagram.com/prof.zanattysouza/" target="_blank" rel="noopener">Instagram @prof.zanattysouza</a> · <a href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener">Agendar aula</a></span></div></footer>
+<footer><div class="wrap"><div class="footer-logo"><div class="footer-logo-card"><video src="logo-animada.mp4" poster="logo-zanatty-hq.webp" autoplay muted loop playsinline preload="metadata" aria-label="Logo completa Zanatty Souza Física, foguete decolando"></video></div></div></div><div class="wrap foot"><span><b style="color:#fff">Física com Zanatty</b> · Descomplicando a Física</span><span><a href="https://www.instagram.com/prof.zanattysouza/" target="_blank" rel="noopener">Instagram @prof.zanattysouza</a> · <a href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener">Agendar aula</a></span></div></footer>
 <a class="btn float" href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener"><svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8.5 15h3"/></svg> Agendar aula</a>
 <script>
 const c=document.getElementById('stars'),x=c.getContext('2d');let p=[];
