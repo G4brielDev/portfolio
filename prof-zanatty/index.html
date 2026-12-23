@@ -1,0 +1,77 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Física com Zanatty — Aulas Particulares, Vestibulares e Concursos</title>
+<meta name="description" content="Descomplicando a Física: +4 mil alunos, aulas particulares, vestibulares e concursos com o Prof. Zanatty.">
+<style>
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#040816;color:#eaf2ff;overflow-x:hidden}
+a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 20px}
+header{position:fixed;inset:0 0 auto;z-index:50;backdrop-filter:blur(14px);background:rgba(4,8,22,.72);border-bottom:1px solid rgba(96,165,250,.18)}
+nav{display:flex;justify-content:space-between;align-items:center;padding:14px 0}.logo{font-weight:900;letter-spacing:-.03em;font-size:1.15rem}.logo b{color:#38bdf8}
+.links{display:flex;gap:22px;font-size:.92rem;color:#bcd6ff}.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:800;padding:14px 22px;border-radius:999px;box-shadow:0 12px 34px rgba(14,165,233,.35);border:0;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid rgba(147,197,253,.45);box-shadow:none}
+.hero{min-height:100svh;display:flex;align-items:center;position:relative;padding:120px 0 70px;background:radial-gradient(900px 500px at 85% 10%,rgba(14,165,233,.28),transparent 60%),radial-gradient(700px 500px at 0 90%,rgba(124,58,237,.22),transparent 60%)}
+#stars{position:absolute;inset:0;width:100%;height:100%;opacity:.8}.hero .wrap{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:center}
+.eyebrow{display:inline-block;padding:7px 13px;border:1px solid rgba(56,189,248,.4);border-radius:999px;color:#7dd3fc;font-weight:700;font-size:.82rem;background:rgba(14,165,233,.1)}
+h1{font-size:clamp(2.6rem,7vw,5.2rem);line-height:.98;letter-spacing:-.045em;margin:20px 0}h1 span{background:linear-gradient(90deg,#38bdf8,#a78bfa);-webkit-background-clip:text;color:transparent}
+.lead{font-size:clamp(1.05rem,2.4vw,1.3rem);color:#c7dcff;line-height:1.65;max-width:620px}.cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+.stats{display:flex;gap:28px;margin-top:38px;flex-wrap:wrap}.stat b{font-size:1.7rem;color:#fff;display:block}.stat span{color:#93b8e8;font-size:.88rem}
+.orbit{aspect-ratio:1;border-radius:50%;position:relative;border:1px solid rgba(56,189,248,.25);background:radial-gradient(circle,rgba(14,165,233,.16),transparent 65%);animation:spin 26s linear infinite}
+.orbit:before,.orbit:after{content:"";position:absolute;inset:14%;border:1px dashed rgba(167,139,250,.45);border-radius:50%}.orbit:after{inset:30%;border-color:rgba(56,189,248,.5)}
+.core{position:absolute;inset:38%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#bae6fd,#0284c7 60%,#1e3a8a);display:grid;place-items:center;font-weight:900;font-size:1.4rem;box-shadow:0 0 60px rgba(14,165,233,.65);animation:none}
+.e{position:absolute;width:16px;height:16px;border-radius:50%;background:#38bdf8;box-shadow:0 0 22px #38bdf8}.e1{top:6%;left:48%}.e2{bottom:12%;left:8%;background:#a78bfa;box-shadow:0 0 22px #a78bfa}.e3{bottom:16%;right:6%}
+@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.orbit{animation:none}}
+section{padding:86px 0}.kicker{color:#38bdf8;font-weight:800;text-transform:uppercase;letter-spacing:.14em;font-size:.8rem}h2{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.035em;line-height:1.05;margin:12px 0 16px}.sub{color:#b9d2f5;line-height:1.7;max-width:700px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:38px}.card{background:linear-gradient(160deg,rgba(30,58,138,.35),rgba(15,23,42,.75));border:1px solid rgba(96,165,250,.22);border-radius:22px;padding:28px}.card .ico{font-size:1.8rem}.card h3{margin:14px 0 9px;font-size:1.2rem}.card p{color:#b9d2f5;line-height:1.65}
+.formulas{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.formulas span{font-family:Georgia,serif;font-style:italic;padding:10px 16px;border-radius:999px;background:rgba(14,165,233,.1);border:1px solid rgba(56,189,248,.28);color:#bae6fd}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:38px}.step{padding:26px;border-radius:22px;background:#08122b;border:1px solid rgba(96,165,250,.18)}.step b{font-size:2rem;color:#38bdf8}.step h3{margin:10px 0}.step p{color:#b9d2f5;line-height:1.6}
+.quote{font-size:clamp(1.5rem,4vw,2.4rem);line-height:1.35;font-weight:750;letter-spacing:-.02em}.proof{background:linear-gradient(135deg,rgba(14,165,233,.18),rgba(124,58,237,.16));border:1px solid rgba(56,189,248,.3);border-radius:28px;padding:42px}
+form{display:grid;gap:14px;margin-top:30px;max-width:620px}input,select,textarea{width:100%;padding:15px 17px;border-radius:14px;border:1px solid rgba(96,165,250,.35);background:#08122b;color:#fff;font:inherit}label{font-weight:700;font-size:.92rem}
+footer{padding:44px 0;border-top:1px solid rgba(96,165,250,.18);color:#93b8e8}.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.float{position:fixed;right:18px;bottom:18px;z-index:60}
+@media(max-width:820px){.links{display:none}.hero .wrap{grid-template-columns:1fr}.orbit{max-width:330px;margin:auto;width:100%}.grid,.steps{grid-template-columns:1fr}.hero{padding-top:105px}section{padding:62px 0}.proof{padding:28px}}
+</style></head><body>
+<header><div class="wrap"><nav><a class="logo" href="#">Física com <b>Zanatty</b> ⚛️</a><div class="links"><a href="#sobre">Sobre</a><a href="#para-quem">Para quem</a><a href="#como">Como funciona</a><a href="#agendar">Agendar</a></div><a class="btn" style="padding:11px 18px" href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener">Agendar aula</a></nav></div></header>
+
+<div class="hero"><canvas id="stars"></canvas><div class="wrap"><div>
+<span class="eyebrow">⚛️ Descomplicando a Física</span>
+<h1>Física sem medo.<br><span>Resultado de verdade.</span></h1>
+<p class="lead">Aulas particulares, preparação para vestibulares e concursos — da iniciação ao avançado, com método, prática e aquela explicação que finalmente faz sentido.</p>
+<div class="cta"><a class="btn" href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener">🚀 Agendar minha aula</a><a class="btn ghost" href="#como">Como funciona ↓</a></div>
+<div class="stats"><div class="stat"><b>+4 mil</b><span>alunos alcançados</span></div><div class="stat"><b>ENEM</b><span>vestibulares</span></div><div class="stat"><b>Concursos</b><span>preparação focada</span></div></div>
+</div><div class="orbit" aria-hidden="true"><div class="core">F=m·a</div><i class="e e1"></i><i class="e e2"></i><i class="e e3"></i></div></div></div>
+
+<section id="sobre"><div class="wrap"><p class="kicker">Sobre o professor</p><h2>Quem ensina é quem vive a sala de aula.</h2>
+<p class="sub">O Prof. Zanatty transforma os temas que mais assustam — mecânica, energia, termodinâmica, eletricidade e óptica — em raciocínio claro, com exemplos do dia a dia, experimentos e muita questão resolvida passo a passo.</p>
+<div class="formulas"><span>v = ΔS/Δt</span><span>F = m · a</span><span>E = m · c²</span><span>Q = m · c · ΔT</span><span>U = R · i</span><span>λ = v/f</span></div></div></section>
+
+<section id="para-quem"><div class="wrap"><p class="kicker">Para quem é</p><h2>Um caminho para cada objetivo.</h2><div class="grid">
+<article class="card"><div class="ico">🎓</div><h3>Vestibulares e ENEM</h3><p>Estratégia de prova, os temas que mais caem e treino de questões no ritmo do exame.</p></article>
+<article class="card"><div class="ico">🏆</div><h3>Concursos</h3><p>Conteúdo direto ao edital, revisão inteligente e resolução comentada para ganhar velocidade e precisão.</p></article>
+<article class="card"><div class="ico">🧑‍🏫</div><h3>Aulas particulares</h3><p>Atenção individual, plano no teu ritmo e reforço exatamente onde a matéria travou — da base ao avançado.</p></article>
+</div></div></section>
+
+<section id="como"><div class="wrap"><p class="kicker">Como funciona</p><h2>Simples de começar. Sério no resultado.</h2><div class="steps">
+<div class="step"><b>01</b><h3>Agenda</h3><p>Escolhe o melhor horário pelo link de agendamento.</p></div>
+<div class="step"><b>02</b><h3>Diagnóstico</h3><p>Identificamos teu nível, teu objetivo e os temas prioritários.</p></div>
+<div class="step"><b>03</b><h3>Aula + prática</h3><p>Explicação clara e questões resolvidas junto contigo.</p></div>
+<div class="step"><b>04</b><h3>Evolução</h3><p>Revisão, listas e acompanhamento até a prova.</p></div>
+</div></div></section>
+
+<section><div class="wrap"><div class="proof"><p class="kicker">Prova social</p><p class="quote">“+4 mil alunos da iniciação ao avançado já passaram por essa Física descomplicada.”</p>
+<p class="sub" style="margin-top:16px">Acompanhe o trabalho, os aulões e as dicas no Instagram <a href="https://www.instagram.com/prof.zanattysouza/" target="_blank" rel="noopener" style="color:#7dd3fc;font-weight:800">@prof.zanattysouza</a>.</p></div></div></section>
+
+<section id="agendar"><div class="wrap"><p class="kicker">Agendar</p><h2>Bora destravar a Física?</h2>
+<p class="sub">Conta teu objetivo e segue para o agendamento oficial. Leva menos de um minuto.</p>
+<form onsubmit="event.preventDefault();location.href='https://zanattysouza.my.canva.site/'">
+<label>Teu nome<input required name="nome" placeholder="Como posso te chamar?" autocomplete="name"></label>
+<label>Objetivo<select name="objetivo"><option>Vestibular / ENEM</option><option>Concurso</option><option>Aula particular / reforço</option><option>Outro</option></select></label>
+<label>O que está travando?<textarea name="msg" rows="3" placeholder="Ex.: termodinâmica, eletricidade, interpretação de questões..."></textarea></label>
+<button class="btn" type="submit">Continuar para o agendamento →</button></form></div></section>
+
+<footer><div class="wrap foot"><span><b style="color:#fff">Física com Zanatty</b> · Descomplicando a Física ⚛️</span><span><a href="https://www.instagram.com/prof.zanattysouza/" target="_blank" rel="noopener">Instagram @prof.zanattysouza</a> · <a href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener">Agendar aula</a></span></div></footer>
+<a class="btn float" href="https://zanattysouza.my.canva.site/" target="_blank" rel="noopener">Agendar aula 🚀</a>
+<script>
+const c=document.getElementById('stars'),x=c.getContext('2d');let p=[];
+function rs(){c.width=c.offsetWidth;c.height=c.offsetHeight;p=Array.from({length:90},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.8+.4,s:Math.random()*.35+.08}))}
+rs();addEventListener('resize',rs);
+(function loop(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(147,197,253,.85)';p.forEach(o=>{x.beginPath();x.arc(o.x,o.y,o.r,0,7);x.fill();o.y-=o.s;if(o.y<0)o.y=c.height});requestAnimationFrame(loop)})();
+</script></body></html>
