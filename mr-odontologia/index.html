@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(251,247,238,.94);backdro
 .hero{padding:34px 0 54px}.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
 .hero p{font-size:1.08rem;color:#66573d;max-width:34rem}
 .hero-img{border-radius:28px;overflow:hidden;border:1px solid #e7dcc4;box-shadow:0 24px 50px rgba(90,70,35,.18)}
-.hero-img img{width:100%;height:620px;object-fit:cover}
+.hero-img video{width:100%;height:620px;object-fit:cover;display:block;background:#f3ead8}
 .badges{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.badge{background:#fff;border:1px solid #e7dcc4;border-radius:999px;padding:8px 14px;font-size:.86rem;font-weight:600}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 section{padding:58px 0}.alt{background:#f3ead8}.lead{color:#66573d;max-width:42rem}
@@ -57,9 +57,9 @@ footer img{width:76px;height:76px;border-radius:50%;margin:0 auto 12px}
 .reveal.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
 @media(max-width:900px){.grid,.steps{grid-template-columns:repeat(2,1fr)}.gallery{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:820px){.hero-grid,.split,.local{grid-template-columns:1fr}.hero-img img{height:460px}.split img{height:420px}.menu{display:none}}
+@media(max-width:820px){.hero-grid,.split,.local{grid-template-columns:1fr}.hero-img video{height:460px}.split img{height:420px}.menu{display:none}}
 @media(max-width:520px){.gallery{grid-template-columns:repeat(2,1fr);gap:12px}.item img{height:220px}.item .body{padding:13px}.grid,.steps{grid-template-columns:1fr}.brand{font-size:.95rem}.local{padding:26px}}
-@media(max-width:700px){header .wrap.nav{padding:10px 24px}.nav img{flex:0 0 auto}.brand{min-width:0}}
+.logo-shine{position:relative;display:inline-block;border-radius:50%;overflow:hidden;line-height:0}.logo-shine::after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,236,180,.75) 50%,transparent 65%);transform:translateX(-120%);animation:goldSweep 3.4s ease-in-out infinite;pointer-events:none}@keyframes goldSweep{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}@media(prefers-reduced-motion:reduce){.logo-shine::after{animation:none;display:none}}@media(max-width:700px){header .wrap.nav{padding:10px 24px}.nav img{flex:0 0 auto}.brand{min-width:0}}
 </style></head><body>
 <header><div class="wrap nav">
 <img src="assets/logo.svg" alt="MR Odontologia">
@@ -78,7 +78,7 @@ footer img{width:76px;height:76px;border-radius:50%;margin:0 auto 12px}
 <a class="btn" href="https://wa.me/5581996786900?text=Ol%C3%A1%2C%20quero%20agendar%20uma%20avalia%C3%A7%C3%A3o%20com%20a%20Dra.%20Michelle%20Ribeiro."><svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1a8.2 8.2 0 0 1-4-3.5c-.3-.5.3-.5.8-1.6.1-.2 0-.4 0-.5l-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.3 5.2 4.6.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.2-.3-.2-.6-.4ZM12 21.8a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8Zm0-21.6A11.8 11.8 0 0 0 2 17.9L.6 23 5.8 21.6A11.8 11.8 0 1 0 12 .2Z"/></svg>Agendar pelo WhatsApp</a>
 <a class="btn ghost" href="#tratamentos">Ver tratamentos</a>
 </div></div>
-<div class="hero-img reveal"><img src="assets/hero-clinica.webp" alt="Consultório odontológico bege e dourado com vista para a cidade"></div>
+<div class="hero-img reveal"><video src="assets/hero-video.mp4" autoplay muted loop playsinline preload="auto" aria-label="Vídeo de clínica odontológica moderna"></video></div>
 </div></section>
 
 <section id="especialidades" class="alt"><div class="wrap">
@@ -159,7 +159,7 @@ footer img{width:76px;height:76px;border-radius:50%;margin:0 auto 12px}
 </div></div></section>
 
 <section class="final reveal">
-<img src="assets/logo.svg" alt="MR Odontologia">
+<span class="logo-shine"><img src="assets/logo.svg" alt="MR Odontologia"></span>
 <div class="eyebrow">MR Odontologia</div>
 <h2>Pronto para cuidar do <em>seu sorriso</em>?</h2>
 <p class="lead" style="margin:0 auto 22px">Chame a clínica no WhatsApp e agende sua avaliação com a Dra. Michelle Ribeiro.</p>
@@ -168,7 +168,7 @@ footer img{width:76px;height:76px;border-radius:50%;margin:0 auto 12px}
 </main>
 
 <footer><div class="wrap">
-<img src="assets/logo.svg" alt="MR Odontologia">
+<span class="logo-shine"><img src="assets/logo.svg" alt="MR Odontologia"></span>
 <div>MR Odontologia · Dra. Michelle Ribeiro</div>
 <div>@dramichelle.ribeiro · RioMar Trade Center Torre 3, Recife</div>
 </div></footer>
