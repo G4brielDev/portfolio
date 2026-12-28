@@ -210,7 +210,29 @@ const hoje=new Date(); const iso=d=>d.toISOString().slice(0,10);
 const emDias=n=>{const d=new Date(hoje);d.setDate(d.getDate()+n);return iso(d)};
 const fmtData=s=>s?s.split("-").reverse().join("/"): "sem data";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const fmtQtd=q=>String(q).replace(".",",");
+const unidadeNorm=u=>{const s=String(u||"un").trim().toLowerCase();if(["l","litro","litros"].includes(s))return"L";if(s==="ml")return"ml";if(s==="kg")return"kg";if(["g","grama","gramas"].includes(s))return"g";if(["un","unidade","unidades"].includes(s))return"un";return s||"un"};
+const unidadeRotulo=u=>({L:"L",ml:"ml",kg:"kg",g:"g",un:"un"}[unidadeNorm(u)]||String(u||"un"));
+const fracionavel=u=>["L","ml","kg","g"].includes(unidadeNorm(u));
+const arredQtd=q=>Math.round((+q||0)*1000)/1000;
+const fmtQtd=(q,u)=>{const n=arredQtd(q);let s=n.toFixed(3).replace(/\.?0+$/,"");if(s==="-0")s="0";s=s.replace(".",",");return u===undefined?s:s+" "+unidadeRotulo(u)};
+function parseQuantidade(valor,unidade){
+ const un=unidadeNorm(unidade);let s=String(valor??"").trim().toLowerCase().replace(/\s+/g,"");
+ if(!s)return NaN;
+ let sufixo="";const m=s.match(/(ml|litros?|kg|gramas?|g|l|unidades?|un)$/);
+ if(m){sufixo=unidadeNorm(m[1]);s=s.slice(0,-m[1].length)}
+ if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");
+ else if(/^\d{1,3}(\.\d{3})+$/.test(s)&&(sufixo==="ml"||sufixo==="g"))s=s.replace(/\./g,"");
+ let q=parseFloat(s);if(!isFinite(q))return NaN;
+ if(sufixo&&sufixo!==un){
+  if(un==="L"&&sufixo==="ml")q/=1000;
+  else if(un==="ml"&&sufixo==="L")q*=1000;
+  else if(un==="kg"&&sufixo==="g")q/=1000;
+  else if(un==="g"&&sufixo==="kg")q*=1000;
+  else return NaN;
+ }
+ return arredQtd(q);
+}
+const erroQuantidade=(q,p)=>{if(!q||q<=0)return"Informe a quantidade usada de "+p.nome+".";if(!fracionavel(p.unidade)&&!Number.isInteger(q))return p.nome+" é por unidade, então a quantidade tem que ser número inteiro, sem fração.";return""};
 const empresa={nome:"Inovar Ambiental Ltda",fantasia:"Inovar Saúde Ambiental",endereco:"Rua Polinésia, 23, Jardim Primavera, Camaragibe/PE",tel:"(81) 3484-5887",email:"contato@inovarambientalpe.com.br"};
 const statusNome={aberta:"Aberta",confirmada:"Confirmada",fechada:"Fechada"};
 
@@ -218,13 +240,14 @@ const seed={
  profissional:{nome:"",email:""},
  ordens:[
   {id:"or-app-1",numero:1,cliente:{nome:"Restaurante Sabor da Casa (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0003",email:"contato@restaurante-exemplo.com.br",endereco:"Recife/PE"},contratoRotulo:"Contrato · Dedetização mensal com certificado",pragas:"Barata, Escorpião, Formigas Doceiras, Rato Camundongo (Catita)",data:emDias(0),hora:"08:00",horaFim:"08:30",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Revisão mensal para controle e desinfestação nas dependências do restaurante (exemplo).",obs:"Aplicação fora do horário de almoço.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Gel mata-baratas 30g",quantidade:2,unidade:"un",aplicacao:"Aplicação em pontos"}]},
-  {id:"or-app-2",numero:2,cliente:{nome:"Condomínio Parque das Águas (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0001",email:"contato@condominio-exemplo.com.br",endereco:"Camaragibe/PE"},contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Inseticida líquido concentrado 1L",quantidade:1,unidade:"un",aplicacao:"Pulverização"}]},
-  {id:"or-app-3",numero:3,cliente:{nome:"Maria do Carmo Silva (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0002",email:"maria@exemplo.com.br",endereco:"São Lourenço da Mata/PE"},contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(0),hora:"14:00",horaFim:"15:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Levar escada.",garantia:emDias(30),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Cupinicida concentrado 1L",quantidade:1,unidade:"un",aplicacao:"Injeção e pulverização"}]}
+  {id:"or-app-2",numero:2,cliente:{nome:"Condomínio Parque das Águas (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0001",email:"contato@condominio-exemplo.com.br",endereco:"Camaragibe/PE"},contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Inseticida líquido concentrado 1L",quantidade:0.5,unidade:"L",aplicacao:"Pulverização"}]},
+  {id:"or-app-3",numero:3,cliente:{nome:"Maria do Carmo Silva (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0002",email:"maria@exemplo.com.br",endereco:"São Lourenço da Mata/PE"},contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(0),hora:"14:00",horaFim:"15:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Levar escada.",garantia:emDias(30),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Cupinicida concentrado 1L",quantidade:0.5,unidade:"L",aplicacao:"Injeção e pulverização"}]}
  ]
 };
 let db;
 try{db=JSON.parse(localStorage.getItem("inovar-app-profissional"))||structuredClone(seed)}catch(e){db=structuredClone(seed)}
 if(!Array.isArray(db.ordens)||!db.ordens.length)db.ordens=structuredClone(seed.ordens);
+if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;(db.ordens||[]).forEach(o=>(o.produtos||[]).forEach(pr=>{if(/líquido concentrado|cupinicida concentrado/i.test(pr.nome||"")&&(!pr.unidade||pr.unidade==="un"))pr.unidade="L"}))}
 const salvar=()=>localStorage.setItem("inovar-app-profissional",JSON.stringify(db));
 
 let filtroStatus="todos", ordemAtual=null, documentoAtual="comprovante";
@@ -250,7 +273,7 @@ function cardOrdem(o,i){
   <div>Pragas<b>${esc(o.pragas||"A preencher")}</b></div>
   <div>Equipe<b>${esc(o.equipe||"A preencher")}</b></div>
  </div>
- ${(o.produtos&&o.produtos.length)?`<div class="lista-prod"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}`).join("<br>")}</p></div>`:""}
+ ${(o.produtos&&o.produtos.length)?`<div class="lista-prod"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)}`).join("<br>")}</p></div>`:""}
  <div class="acoes">
   <button type="button" data-abrir="${i}">Abrir OR</button>
   ${o.status==="aberta"?`<button type="button" data-status="${i}:confirmada">Confirmar</button>`:""}
@@ -299,7 +322,7 @@ function abrirOrdem(indice){
   <div>Data de emissão<b>${fmtData(o.emissao)}</b></div>
   <div>Fim da garantia<b>${o.garantia?fmtData(o.garantia):"A preencher"}</b></div>
  </div>
- ${(o.produtos&&o.produtos.length)?`<div class="lista-prod"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")} · ${esc(pr.aplicacao||"")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:10px">Nenhum produto vinculado a esta OR.</p>`}
+ ${(o.produtos&&o.produtos.length)?`<div class="lista-prod"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)} · ${esc(pr.aplicacao||"")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:10px">Nenhum produto vinculado a esta OR.</p>`}
  <div class="acoes">
   ${o.cliente.tel?`<a href="tel:${esc(o.cliente.tel.replace(/\D/g,""))}">Ligar</a><a target="_blank" rel="noopener" href="https://wa.me/${o.cliente.tel.replace(/\D/g,"").startsWith("55")?o.cliente.tel.replace(/\D/g,""):"55"+o.cliente.tel.replace(/\D/g,"")}">WhatsApp do cliente</a>`:""}
   ${o.cliente.endereco?`<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.cliente.endereco)}">Abrir endereço no mapa</a>`:""}
@@ -476,7 +499,7 @@ function htmlDocumento(o,tipo){
  const valor=(pr,campo)=>esc(pr[campo]||"Conforme rótulo do produto");
  let corpo="";
  if(tipo==="aviso"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="8">Nenhum produto vinculado a esta OR.</td></tr>`;
   corpo=`${cabDoc("Aviso de Desinsetização")}
   <p><b>Será realizado o Controle de Pragas nas áreas comuns do ambiente</b><br><b>${fmtData(o.data)}${o.hora?" às "+esc(o.hora):""}</b></p>
@@ -494,7 +517,7 @@ function htmlDocumento(o,tipo){
   <p><b>Responsável Técnico</b><br>Nome: ${esc(o.resp||"A preencher")}<br>Número do Registro: ${esc(o.registroResp||"A preencher")}</p>
   <div class="assinaturas"><div>Assinatura do Responsável Técnico</div><div>Cliente</div></div>${rodape}`;
  }else if(tipo==="ficha"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td><td></td><td></td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td><td></td><td></td></tr>`).join("")
    :`<tr><td colspan="9">Nenhum produto vinculado a esta OR.</td></tr>`;
   corpo=`${cabDoc("Ficha Técnica Nº "+o.numero)}
   ${cabecalho}${tabelaPragas}
@@ -517,7 +540,7 @@ function htmlDocumento(o,tipo){
   <p>De 1 a 5, qual a nota para o técnico? 1 ( ) 3 ( ) 5 ( )</p>
   ${assinaturas}${rodape}`;
  }else{
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="9">Nenhum produto vinculado a esta OR.</td></tr>`;
   corpo=`${cabDoc("Comprovante de Execução de Serviço Nº "+o.numero)}
   ${cabecalho}${tabelaPragas}

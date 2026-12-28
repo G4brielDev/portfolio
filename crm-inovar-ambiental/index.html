@@ -137,7 +137,11 @@ dialog h3{color:var(--verde);font-size:18px}
 .prod-uso .info{flex:1;min-width:0}
 .prod-uso .info b{display:block;font-size:14px}
 .prod-uso .info span{font-size:12px;color:var(--muted);line-height:1.5}
-.prod-uso .qtd{width:92px;flex:none}
+.prod-uso .qtd{width:150px;flex:none}
+.prod-uso .qtd-linha{display:flex;align-items:center;gap:6px}
+.prod-uso .qtd-linha input{flex:1;min-width:0}
+.prod-uso .qtd-linha span{font-weight:700;color:var(--verde);font-size:13px}
+.prod-uso .qtd small{display:block;margin-top:3px;font-size:11px;color:var(--muted);line-height:1.35}
 .prod-uso .qtd label{margin:0 0 3px;font-size:11px}
 .prod-uso .qtd input{padding:8px}
 .prod-uso.indisponivel{opacity:.55}
@@ -461,10 +465,10 @@ const seed={
   {titulo:"Cliente relatou retorno de formigas",cliente:"João Pereira Santos (exemplo)",data:emDias(-1),status:"ocorrencia",obs:"Verificar ponto de entrada no quintal."}
  ],
  produtos:[
-  {id:"inseticida-liquido",nome:"Inseticida líquido concentrado 1L",tipo:"Inseticida",aplicacao:"Pulverização",validade:emDias(240),estoque:14,minimo:6,unidade:"un"},
+  {id:"inseticida-liquido",nome:"Inseticida líquido concentrado 1L",tipo:"Inseticida",aplicacao:"Pulverização",validade:emDias(240),estoque:14,minimo:6,unidade:"L"},
   {id:"gel-mata-baratas",nome:"Gel mata-baratas 30g",tipo:"Gel inseticida",aplicacao:"Aplicação em pontos",validade:emDias(35),estoque:22,minimo:10,unidade:"un"},
   {id:"raticida-bloco",nome:"Raticida em bloco 1kg",tipo:"Raticida",aplicacao:"Porta-iscas",validade:emDias(12),estoque:3,minimo:8,unidade:"kg"},
-  {id:"cupinicida",nome:"Cupinicida concentrado 1L",tipo:"Cupinicida",aplicacao:"Injeção e pulverização",validade:emDias(-6),estoque:5,minimo:4,unidade:"un"},
+  {id:"cupinicida",nome:"Cupinicida concentrado 1L",tipo:"Cupinicida",aplicacao:"Injeção e pulverização",validade:emDias(-6),estoque:5,minimo:2,unidade:"L"},
   {id:"desinfetante-reservatorio",nome:"Desinfetante para reservatório 5L",tipo:"Sanitizante",aplicacao:"Limpeza de caixa d'água",validade:emDias(180),estoque:9,minimo:5,unidade:"un"}
  ],
  fornecedores:[
@@ -479,14 +483,14 @@ const seed={
  ],
   ordens:[
    {id:"or-1",numero:1,contratoId:"contrato-2",cliente:"Restaurante Sabor da Casa (exemplo)",contratoRotulo:"Contrato · Dedetização mensal com certificado",pragas:"Barata, Escorpião, Formigas Doceiras, Rato Camundongo (Catita)",data:emDias(1),hora:"08:00",horaFim:"08:30",emissao:emDias(0),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Revisão mensal para controle e desinfestação nas dependências do restaurante (exemplo).",obs:"Aplicação fora do horário de almoço.",garantia:emDias(31),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"gel-mata-baratas",nome:"Gel mata-baratas 30g",tipo:"Gel inseticida",aplicacao:"Aplicação em pontos",unidade:"un",quantidade:2}]},
-   {id:"or-2",numero:2,contratoId:"contrato-1",cliente:"Condomínio Parque das Águas (exemplo)",contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"inseticida-liquido",nome:"Inseticida líquido concentrado 1L",tipo:"Inseticida",aplicacao:"Pulverização",unidade:"un",quantidade:1}]},
-   {id:"or-3",numero:3,contratoId:"contrato-3",cliente:"Maria do Carmo Silva (exemplo)",contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(-2),hora:"14:00",horaFim:"15:00",emissao:emDias(-3),equipe:"Equipe Terra (exemplo)",status:"fechada",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Retorno em 30 dias.",garantia:emDias(28),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"Cupins no madeiramento do telhado.",naoconf:"",medidas:"Aplicação localizada e orientação de monitoramento.",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"cupinicida",nome:"Cupinicida concentrado 1L",tipo:"Cupinicida",aplicacao:"Injeção e pulverização",unidade:"un",quantidade:1}]}
+   {id:"or-2",numero:2,contratoId:"contrato-1",cliente:"Condomínio Parque das Águas (exemplo)",contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"inseticida-liquido",nome:"Inseticida líquido concentrado 1L",tipo:"Inseticida",aplicacao:"Pulverização",unidade:"L",quantidade:0.5}]},
+   {id:"or-3",numero:3,contratoId:"contrato-3",cliente:"Maria do Carmo Silva (exemplo)",contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(-2),hora:"14:00",horaFim:"15:00",emissao:emDias(-3),equipe:"Equipe Terra (exemplo)",status:"fechada",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Retorno em 30 dias.",garantia:emDias(28),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"Cupins no madeiramento do telhado.",naoconf:"",medidas:"Aplicação localizada e orientação de monitoramento.",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"cupinicida",nome:"Cupinicida concentrado 1L",tipo:"Cupinicida",aplicacao:"Injeção e pulverização",unidade:"L",quantidade:0.5}]}
   ],
   whatsapps:[],
  whatsappAtivoId:"",
  relatoriosWhatsApp:[],
  entradas:[
-  {produto:"Inseticida líquido concentrado 1L",qtd:10,unidade:"un",data:emDias(-20),validade:emDias(240)},
+  {produto:"Inseticida líquido concentrado 1L",qtd:10,unidade:"L",data:emDias(-20),validade:emDias(240)},
   {produto:"Gel mata-baratas 30g",qtd:12,unidade:"un",data:emDias(-5),validade:emDias(35)},
   {produto:"Raticida em bloco 1kg",qtd:5,unidade:"kg",data:emDias(-2),validade:emDias(12)}
  ],
@@ -509,6 +513,7 @@ if(!Array.isArray(db.ordens))db.ordens=structuredClone(seed.ordens);
 db.clientes.forEach(c=>{if(c.email===undefined)c.email=""});
 db.contratos.forEach((c,i)=>{if(!c.id)c.id="contrato-"+(i+1)+"-"+Date.now()});
 db.ordens.forEach((o,i)=>{if(!o.id)o.id="or-"+(i+1)+"-"+Date.now();if(!o.numero)o.numero=i+1;if(!Array.isArray(o.produtos))o.produtos=[];if(!o.status)o.status="aberta"});
+if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;const liquidos=["inseticida-liquido","cupinicida"];db.produtos.forEach(p=>{if(liquidos.includes(p.id)&&(!p.unidade||p.unidade==="un"))p.unidade="L"});const migrarProd=pr=>{if(liquidos.includes(pr.produtoId)&&(!pr.unidade||pr.unidade==="un"))pr.unidade="L"};(db.chamados||[]).forEach(c=>(c.produtos||[]).forEach(migrarProd));(db.ordens||[]).forEach(o=>(o.produtos||[]).forEach(migrarProd));(db.entradas||[]).forEach(e=>{if(liquidos.includes(e.produtoId)&&(!e.unidade||e.unidade==="un"))e.unidade="L"})}
 db.produtos.forEach((p,i)=>{if(!p.id)p.id="produto-"+(i+1)+"-"+String(p.nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")});
 db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
 (db.entradas||[]).forEach(e=>{if(!e.produtoId){const pr=db.produtos.find(x=>x.nome===e.produto);if(pr)e.produtoId=pr.id}});
@@ -583,7 +588,7 @@ function cardOrdem(o,i){
   <div>Equipe<b>${esc(o.equipe||"A preencher")}</b></div>
   <div>E-mail do cliente<b>${esc(cli.email||"Sem e-mail cadastrado")}</b></div>
  </div>
- ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a esta OR.</p>`}
+ ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a esta OR.</p>`}
  <div class="acoes">
   <button type="button" data-or-ver="${i}">Visualizar OR</button>
   <button type="button" data-editar="ordem:${i}">Editar OR</button>
@@ -607,11 +612,34 @@ function nivelInfo(p){
  const aviso=p.estoque<=p.minimo?" Está acabando, providenciar compra.":"";
  return{pct,classe,aviso};
 }
-const fmtQtd=q=>String(q).replace(".",",");
+const unidadeNorm=u=>{const s=String(u||"un").trim().toLowerCase();if(["l","litro","litros"].includes(s))return"L";if(s==="ml")return"ml";if(s==="kg")return"kg";if(["g","grama","gramas"].includes(s))return"g";if(["un","unidade","unidades"].includes(s))return"un";return s||"un"};
+const unidadeRotulo=u=>({L:"L",ml:"ml",kg:"kg",g:"g",un:"un"}[unidadeNorm(u)]||String(u||"un"));
+const fracionavel=u=>["L","ml","kg","g"].includes(unidadeNorm(u));
+const arredQtd=q=>Math.round((+q||0)*1000)/1000;
+const fmtQtd=(q,u)=>{const n=arredQtd(q);let s=n.toFixed(3).replace(/\.?0+$/,"");if(s==="-0")s="0";s=s.replace(".",",");return u===undefined?s:s+" "+unidadeRotulo(u)};
+function parseQuantidade(valor,unidade){
+ const un=unidadeNorm(unidade);let s=String(valor??"").trim().toLowerCase().replace(/\s+/g,"");
+ if(!s)return NaN;
+ let sufixo="";const m=s.match(/(ml|litros?|kg|gramas?|g|l|unidades?|un)$/);
+ if(m){sufixo=unidadeNorm(m[1]);s=s.slice(0,-m[1].length)}
+ if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");
+ else if(/^\d{1,3}(\.\d{3})+$/.test(s)&&(sufixo==="ml"||sufixo==="g"))s=s.replace(/\./g,"");
+ let q=parseFloat(s);if(!isFinite(q))return NaN;
+ if(sufixo&&sufixo!==un){
+  if(un==="L"&&sufixo==="ml")q/=1000;
+  else if(un==="ml"&&sufixo==="L")q*=1000;
+  else if(un==="kg"&&sufixo==="g")q/=1000;
+  else if(un==="g"&&sufixo==="kg")q*=1000;
+  else return NaN;
+ }
+ return arredQtd(q);
+}
+const erroQuantidade=(q,p)=>{if(!q||q<=0)return"Informe a quantidade usada de "+p.nome+".";if(!fracionavel(p.unidade)&&!Number.isInteger(q))return p.nome+" é por unidade, então a quantidade tem que ser número inteiro, sem fração.";return""};
+const campoQuantidade=(nome,p,valor,disabled)=>{const un=unidadeNorm(p.unidade);const frac=fracionavel(un);const dica=frac?(un==="L"?"Pode fracionar: 0,25, 0,5, 1,5 ou 250 ml.":un==="kg"?"Pode fracionar: 0,25, 0,5, 1,5 ou 500 g.":"Pode fracionar: 0,5, 1,5. Use vírgula."):"Produto por unidade: somente número inteiro.";const exemplo=frac?(un==="L"?"Ex.: 0,5 ou 250 ml":un==="kg"?"Ex.: 0,5 ou 500 g":"Ex.: 0,5"):"Ex.: 2";return `<div class="qtd"><label>Quantidade (${unidadeRotulo(un)})</label><div class="qtd-linha"><input name="${nome}" type="text" inputmode="${frac?"decimal":"numeric"}" autocomplete="off" placeholder="${exemplo}" value="${fmtQtd(valor)}" ${disabled?"disabled":""}><span>${unidadeRotulo(un)}</span></div><small>${dica}</small></div>`};
 const botoesEditarExcluir=(tipo,i)=>`<div class="acoes"><button type="button" data-editar="${tipo}:${i}">Editar</button><button type="button" class="perigo" data-excluir="${tipo}:${i}">Excluir</button></div>`;
 const cardChamado=(c,i)=>`<div class="card"><h3>${esc(c.titulo)} <span class="tag ${c.status}">${statusNome[c.status]}</span></h3>
  <p class="meta">${esc(c.cliente)}<br>Data: ${fmtData(c.data)}${c.obs?"<br>"+esc(c.obs):""}</p>
- ${(c.produtos&&c.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos usados neste chamado</b><p class="meta">${c.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a este chamado.</p>`}
+ ${(c.produtos&&c.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos usados neste chamado</b><p class="meta">${c.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a este chamado.</p>`}
  <div class="acoes">${Object.keys(statusNome).map(s=>`<button data-status="${i}:${s}" class="${c.status===s?"sel":""}">${statusNome[s]}</button>`).join("")}<button data-editar-chamado="${i}">Editar</button><button type="button" class="perigo" data-excluir="chamado:${i}">Excluir</button><button data-doc-chamado="${i}">Gerar documento</button></div></div>`;
 
 function render(){
@@ -629,7 +657,7 @@ function render(){
   <div class="kpi ${baixo?"alerta":""}"><b>${baixo}</b><span>Itens acabando no estoque</span></div>`;
  const alertas=[];
  db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{const v=validadeInfo(p);if(v.classe!=="ok")alertas.push(`<b>${esc(p.nome)}:</b> <span class="validade ${v.classe}">${v.texto}</span>`)});
- db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{if(p.estoque<=p.minimo)alertas.push(`<b>${esc(p.nome)}:</b> estoque em ${p.estoque} ${esc(p.unidade)}, mínimo de ${p.minimo}.`)});
+ db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{if(p.estoque<=p.minimo)alertas.push(`<b>${esc(p.nome)}:</b> estoque em ${fmtQtd(p.estoque,p.unidade)}, mínimo de ${fmtQtd(p.minimo,p.unidade)}.`)});
  $("#alertas").innerHTML=alertas.length?`<div class="aviso"><b>Atenção:</b><br>${alertas.join("<br>")}</div>`:"";
  const pendentes=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(c.status==="pendente"||c.status==="ocorrencia")&&dentroPeriodo(c.data));
  $("#inicio-chamados").innerHTML=pendentes.length?pendentes.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado pendente. Tudo em dia.</div>`;
@@ -650,15 +678,15 @@ function render(){
  const produtos=db.produtos.map((p,i)=>[p,i]).sort((a,b)=>diasAte(a[0].validade)-diasAte(b[0].validade)).filter(([p])=>p.nome.toLowerCase().includes(bp)&&dentroPeriodo(p.validade));
  $("#lista-produtos").innerHTML=produtos.length?produtos.map(([p,i])=>{const v=validadeInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <p class="meta">Tipo: ${esc(p.tipo)} · Modo de aplicação: ${esc(p.aplicacao)}<br>
-  <span class="validade ${v.classe}">${v.texto}</span><br>Estoque: ${p.estoque} ${esc(p.unidade)}</p>${botoesEditarExcluir("produto",i)}</div>`}).join("")
+  <span class="validade ${v.classe}">${v.texto}</span><br>Estoque: ${fmtQtd(p.estoque,p.unidade)}</p>${botoesEditarExcluir("produto",i)}</div>`}).join("")
   :`<div class="vazio">Nenhum produto encontrado.</div>`;
 
  const estoqueFiltrado=db.produtos.map((p,i)=>[p,i]).filter(([p])=>dentroPeriodo(p.validade));
  $("#lista-estoque").innerHTML=estoqueFiltrado.length?estoqueFiltrado.map(([p,i])=>{const v=validadeInfo(p),n=nivelInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <div class="barra"><i class="${n.classe}" style="width:${n.pct}%"></i></div>
-  <p class="meta">${p.estoque} ${esc(p.unidade)} em estoque, mínimo de ${p.minimo}.${n.aviso}<br><span class="validade ${v.classe}">${v.texto}</span></p>${botoesEditarExcluir("produto",i)}</div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
+  <p class="meta">${fmtQtd(p.estoque,p.unidade)} em estoque, mínimo de ${fmtQtd(p.minimo,p.unidade)}.${n.aviso}<br><span class="validade ${v.classe}">${v.texto}</span></p>${botoesEditarExcluir("produto",i)}</div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
  const entradasFiltradas=(db.entradas||[]).map((e,i)=>[e,i]).filter(([e])=>dentroPeriodo(e.data));
- $("#lista-entradas").innerHTML=entradasFiltradas.length?entradasFiltradas.map(([e,i])=>`<div class="card"><h3>${esc(e.produto)}</h3><p class="meta">Entrada de ${fmtQtd(e.qtd)} ${esc(e.unidade||"un")} em ${fmtData(e.data)}${e.validade?" · validade do lote "+fmtData(e.validade):""}</p>${botoesEditarExcluir("entrada",i)}</div>`).join(""):`<div class="vazio">Nenhuma entrada neste período.</div>`;
+ $("#lista-entradas").innerHTML=entradasFiltradas.length?entradasFiltradas.map(([e,i])=>`<div class="card"><h3>${esc(e.produto)}</h3><p class="meta">Entrada de ${fmtQtd(e.qtd,e.unidade)} em ${fmtData(e.data)}${e.validade?" · validade do lote "+fmtData(e.validade):""}</p>${botoesEditarExcluir("entrada",i)}</div>`).join(""):`<div class="vazio">Nenhuma entrada neste período.</div>`;
  const fornecedoresFiltrados=db.fornecedores.map((f,i)=>[f,i]).filter(([f])=>dentroPeriodo(f.criadoEm));
  $("#lista-fornecedores").innerHTML=fornecedoresFiltrados.length?fornecedoresFiltrados.map(([f,i])=>`<div class="card"><h3>${esc(f.nome)}</h3><p class="meta">${esc(f.tel)}${f.obs?"<br>"+esc(f.obs):""}</p>${botoesEditarExcluir("fornecedor",i)}</div>`).join(""):`<div class="vazio">Nenhum fornecedor neste período.</div>`;
 
@@ -720,9 +748,9 @@ function pedirExclusao(tipo,indice){
   produto:()=>{const p=db.produtos[indice];if(!p)return null;
    const chamados=(db.chamados||[]).filter(c=>(c.produtos||[]).some(pr=>pr.produtoId===p.id)).length+(db.ordens||[]).filter(o=>(o.produtos||[]).some(pr=>pr.produtoId===p.id)).length;
    const entradas=(db.entradas||[]).filter(e=>e.produtoId===p.id||e.produto===p.nome).length;
-   return{titulo:"Excluir produto?",nome:p.nome,detalhe:`Estoque atual de ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, validade ${fmtData(p.validade)}.`+((chamados||entradas)?`<br>Existem ${chamados} chamado(s) ou OR(s) e ${entradas} entrada(s) vinculados a este produto. Esses registros antigos não serão apagados, mas o produto sai do cadastro e do estoque.`:""),botao:"Sim, excluir produto",acao:()=>db.produtos.splice(indice,1)}},
+   return{titulo:"Excluir produto?",nome:p.nome,detalhe:`Estoque atual de ${fmtQtd(p.estoque,p.unidade)}, validade ${fmtData(p.validade)}.`+((chamados||entradas)?`<br>Existem ${chamados} chamado(s) ou OR(s) e ${entradas} entrada(s) vinculados a este produto. Esses registros antigos não serão apagados, mas o produto sai do cadastro e do estoque.`:""),botao:"Sim, excluir produto",acao:()=>db.produtos.splice(indice,1)}},
   entrada:()=>{const e=(db.entradas||[])[indice];if(!e)return null;
-   return{titulo:"Excluir entrada do estoque?",nome:e.produto,detalhe:`Entrada de ${fmtQtd(e.qtd)} ${esc(e.unidade||"un")} em ${fmtData(e.data)}. Ao excluir, essa quantidade será retirada do estoque atual do produto.`,botao:"Sim, excluir entrada",acao:()=>{const p=db.produtos.find(x=>x.id===e.produtoId)||db.produtos.find(x=>x.nome===e.produto);if(p)p.estoque=Math.max(0,(+p.estoque||0)-(+e.qtd||0));db.entradas.splice(indice,1)}}},
+   return{titulo:"Excluir entrada do estoque?",nome:e.produto,detalhe:`Entrada de ${fmtQtd(e.qtd,e.unidade)} em ${fmtData(e.data)}. Ao excluir, essa quantidade será retirada do estoque atual do produto.`,botao:"Sim, excluir entrada",acao:()=>{const p=db.produtos.find(x=>x.id===e.produtoId)||db.produtos.find(x=>x.nome===e.produto);if(p)p.estoque=Math.max(0,arredQtd((+p.estoque||0)-(+e.qtd||0)));db.entradas.splice(indice,1)}}},
   fornecedor:()=>{const f=db.fornecedores[indice];if(!f)return null;
    return{titulo:"Excluir fornecedor?",nome:f.nome,detalhe:f.tel?`Telefone: ${esc(f.tel)}.`:"",botao:"Sim, excluir fornecedor",acao:()=>db.fornecedores.splice(indice,1)}},
   chamado:()=>{const c=db.chamados[indice];if(!c)return null;
@@ -763,14 +791,14 @@ function secaoProdutosChamado(chamado,rotulo="Produtos do estoque usados neste c
  if(!db.produtos.length)return `<div class="secao-produtos"><label>${rotulo}</label><div class="vazio">Nenhum produto cadastrado no estoque. Cadastre em Produtos para poder adicionar aqui.</div></div>`;
  const marcados=Object.keys(usados).length;
  return `<div class="secao-produtos"><label>${rotulo}</label>
- <p class="meta">Adicione aqui os produtos do estoque que vão neste registro: marque o produto e informe a quantidade, antes de salvar. Ao salvar, a quantidade sai do estoque.</p>
+ <p class="meta">Adicione aqui os produtos do estoque que vão neste registro: marque o produto e informe a quantidade, antes de salvar. Ao salvar, a quantidade sai do estoque. Produto em litro ou kg pode fracionar, por exemplo 0,5 L, 1,5 L ou 250 ml. Produto por unidade aceita só número inteiro.</p>
  ${db.produtos.map(p=>{
   const usado=usados[p.id];const qtdAtual=usado?+usado.quantidade||0:0;
   const disponivel=(+p.estoque||0)+qtdAtual;const v=validadeInfo(p);
   return `<div class="prod-uso ${disponivel<=0?"indisponivel":""}">
    <input type="checkbox" name="produtoUsado" value="${esc(p.id)}" ${usado?"checked":""} ${disponivel<=0?"disabled":""} aria-label="Usar ${esc(p.nome)}">
-   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel)} ${esc(p.unidade||"un")}</b>${qtdAtual?` (estoque atual ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, já vinculados aqui ${fmtQtd(qtdAtual)} ${esc(p.unidade||"un")})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
-   <div class="qtd"><label>Quantidade</label><input name="qtd_${esc(p.id)}" type="number" min="0" step="any" max="${disponivel}" value="${usado?qtdAtual:1}" ${usado?"":"disabled"}></div>
+   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel,p.unidade)}</b>${qtdAtual?` (estoque atual ${fmtQtd(p.estoque,p.unidade)}, já vinculados aqui ${fmtQtd(qtdAtual,p.unidade)})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
+   ${campoQuantidade("qtd_"+esc(p.id),p,usado?qtdAtual:1,!usado)}
   </div>`}).join("")}
  <p class="meta resumo-produtos" data-resumo-produtos>${marcados?marcados+" produto(s) marcado(s) para este registro.":"Nenhum produto marcado ainda. Marque acima para adicionar."}</p></div>`;
 }
@@ -780,17 +808,17 @@ function lerProdutosChamado(form,chamadoAnterior){
  for(const caixa of form.querySelectorAll('input[name="produtoUsado"]:checked')){
   const p=db.produtos.find(x=>x.id===caixa.value);if(!p)continue;
   const campoQtd=form.querySelector(`input[name="qtd_${CSS.escape(p.id)}"]`);
-  const quantidade=parseFloat(String(campoQtd&&campoQtd.value||"").replace(",","."));
-  const disponivel=(+p.estoque||0)+(anteriores[p.id]||0);
-  if(!quantidade||quantidade<=0){alert("Informe a quantidade usada de "+p.nome+".");return null}
-  if(quantidade>disponivel){alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel)+" "+(p.unidade||"un")+".");return null}
-  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:p.unidade||"un",quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
+  const quantidade=parseQuantidade(campoQtd&&campoQtd.value,p.unidade);
+  const disponivel=arredQtd((+p.estoque||0)+(anteriores[p.id]||0));
+  const erro=erroQuantidade(quantidade,p);if(erro){alert(erro);return null}
+  if(quantidade>disponivel){alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel,p.unidade)+".");return null}
+  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:unidadeNorm(p.unidade),quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
  }
  return escolhidos;
 }
 function baixarEstoqueChamado(anterior,novos){
- (anterior&&anterior.produtos||[]).forEach(pr=>{const p=db.produtos.find(x=>x.id===pr.produtoId);if(p)p.estoque=(+p.estoque||0)+(+pr.quantidade||0)});
- novos.forEach(pr=>{const p=db.produtos.find(x=>x.id===pr.produtoId);if(p)p.estoque=Math.max(0,(+p.estoque||0)-pr.quantidade)});
+ (anterior&&anterior.produtos||[]).forEach(pr=>{const p=db.produtos.find(x=>x.id===pr.produtoId);if(p)p.estoque=arredQtd((+p.estoque||0)+(+pr.quantidade||0))});
+ novos.forEach(pr=>{const p=db.produtos.find(x=>x.id===pr.produtoId);if(p)p.estoque=Math.max(0,arredQtd((+p.estoque||0)-pr.quantidade))});
 }
 function htmlChamado(chamado){
  chamado=chamado||{};
@@ -836,9 +864,10 @@ const formularios={
    <label>Nome do produto</label><input name="nome" required value="${esc(pr.nome||"")}">
    <div class="grade"><div><label>Tipo</label><input name="tipo" value="${esc(pr.tipo||"")}"></div><div><label>Modo de aplicação</label><input name="aplicacao" value="${esc(pr.aplicacao||"")}"></div></div>
    <label>Data de validade</label><input name="validade" type="date" required value="${esc(pr.validade||"")}">
-   <div class="grade"><div><label>Quantidade em estoque</label><input name="estoque" type="number" step="any" min="0" value="${pr.estoque??0}"></div>
-   <div><label>Estoque mínimo</label><input name="minimo" type="number" step="any" min="0" value="${pr.minimo??5}"></div></div>
-   <label>Unidade</label><input name="unidade" value="${esc(pr.unidade||"un")}">
+   <label>Unidade do produto</label><select name="unidade">${[["L","Litro (L), pode fracionar"],["ml","Mililitro (ml), pode fracionar"],["kg","Quilo (kg), pode fracionar"],["g","Grama (g), pode fracionar"],["un","Unidade (un), só número inteiro"]].map(([v,n])=>`<option value="${v}" ${unidadeNorm(pr.unidade||"un")===v?"selected":""}>${n}</option>`).join("")}</select>
+   <div class="grade"><div><label>Quantidade em estoque</label><input name="estoque" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 14, 0,5 ou 250 ml" value="${fmtQtd(pr.estoque??0)}"></div>
+   <div><label>Estoque mínimo</label><input name="minimo" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6 ou 0,5" value="${fmtQtd(pr.minimo??5)}"></div></div>
+   <p class="meta">Produto em litro ou kg aceita quantidade fracionada com vírgula, por exemplo 0,5 e 1,5, e também 250 ml ou 500 g convertido. Produto por unidade aceita só número inteiro.</p>
    <details style="margin-top:14px"><summary style="font-weight:700;color:var(--verde);cursor:pointer">Dados técnicos para aviso, ficha e comprovante</summary>
    <div class="grade"><div><label>Grupo químico</label><input name="grupoQuimico" value="${esc(pr.grupoQuimico||"")}"></div>
    <div><label>Princípio ativo</label><input name="principioAtivo" value="${esc(pr.principioAtivo||"")}"></div>
@@ -849,7 +878,9 @@ const formularios={
    <div><label>Diluição</label><input name="diluicao" value="${esc(pr.diluicao||"")}"></div></div>
    <label>Informações médicas e antídotos</label><textarea name="infoMedica" rows="2">${esc(pr.infoMedica||"")}</textarea></details>`,
    salvar:(d,form,indice)=>{
-    d.estoque=+d.estoque||0;d.minimo=+d.minimo||0;
+    d.unidade=unidadeNorm(d.unidade);d.estoque=parseQuantidade(d.estoque,d.unidade);d.minimo=parseQuantidade(d.minimo,d.unidade);
+    if(isNaN(d.estoque)||d.estoque<0||isNaN(d.minimo)||d.minimo<0){alert("Informe a quantidade em estoque e o estoque mínimo usando a unidade do produto. Exemplo: 0,5, 1,5 ou 250 ml.");return false}
+    if(!fracionavel(d.unidade)&&(!Number.isInteger(d.estoque)||!Number.isInteger(d.minimo))){alert("Produto por unidade aceita só número inteiro no estoque e no mínimo, sem fração.");return false}
     if(indice===null||indice===undefined){d.id="produto-"+Date.now();d.criadoEm=iso(hoje);db.produtos.unshift(d);return true}
     const anterior=db.produtos[indice];if(!anterior)return false;
     db.produtos[indice]={...anterior,...d};
@@ -861,23 +892,23 @@ const formularios={
    }},
  entrada:{titulo:"Registrar entrada no estoque",html:(en=null)=>`
    <label>Produto</label><select name="produto">${db.produtos.map((p,i)=>`<option value="${i}" ${en&&(en.produtoId===p.id||(!en.produtoId&&en.produto===p.nome))?"selected":""}>${esc(p.nome)}</option>`).join("")}</select>
-   <label>Quantidade que entrou</label><input name="qtd" type="number" step="any" min="0" value="${en?en.qtd:1}" required>
+   <label>Quantidade que entrou, na unidade do produto</label><input name="qtd" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 0,5, 1,5, 250 ml ou 2" value="${fmtQtd(en?en.qtd:1)}" required><p class="meta">Produto em litro ou kg pode fracionar, com vírgula ou em ml e g convertido. Produto por unidade aceita só número inteiro.</p>
    <label>Data da entrada</label><input name="data" type="date" value="${en?esc(en.data||iso(hoje)):iso(hoje)}" required>
    <label>Data de validade do lote</label><input name="validade" type="date" value="${en?esc(en.validade||""):""}">`,
    salvar:(d,form,indice)=>{
     const p=db.produtos[+d.produto];if(!p){alert("Cadastre um produto antes de registrar a entrada.");return false}
-    const qtd=+d.qtd||0;if(qtd<=0){alert("Informe a quantidade que entrou.");return false}
+    const qtd=parseQuantidade(d.qtd,p.unidade);const erroQtd=erroQuantidade(qtd,p);if(erroQtd){alert(erroQtd.replace("quantidade usada","quantidade que entrou"));return false}
     if(!Array.isArray(db.entradas))db.entradas=[];
     if(indice===null||indice===undefined){
-     p.estoque=(+p.estoque||0)+qtd;if(d.validade)p.validade=d.validade;
-     db.entradas.unshift({produtoId:p.id,produto:p.nome,qtd,unidade:p.unidade||"un",data:d.data||iso(hoje),validade:d.validade||p.validade||""});
+     p.estoque=arredQtd((+p.estoque||0)+qtd);if(d.validade)p.validade=d.validade;
+     db.entradas.unshift({produtoId:p.id,produto:p.nome,qtd,unidade:unidadeNorm(p.unidade),data:d.data||iso(hoje),validade:d.validade||p.validade||""});
      return true;
     }
     const anterior=db.entradas[indice];if(!anterior)return false;
     const produtoAnterior=db.produtos.find(x=>x.id===anterior.produtoId)||db.produtos.find(x=>x.nome===anterior.produto);
-    if(produtoAnterior)produtoAnterior.estoque=Math.max(0,(+produtoAnterior.estoque||0)-(+anterior.qtd||0));
-    p.estoque=(+p.estoque||0)+qtd;if(d.validade)p.validade=d.validade;
-    db.entradas[indice]={...anterior,produtoId:p.id,produto:p.nome,qtd,unidade:p.unidade||"un",data:d.data||iso(hoje),validade:d.validade||p.validade||""};
+    if(produtoAnterior)produtoAnterior.estoque=Math.max(0,arredQtd((+produtoAnterior.estoque||0)-(+anterior.qtd||0)));
+    p.estoque=arredQtd((+p.estoque||0)+qtd);if(d.validade)p.validade=d.validade;
+    db.entradas[indice]={...anterior,produtoId:p.id,produto:p.nome,qtd,unidade:unidadeNorm(p.unidade),data:d.data||iso(hoje),validade:d.validade||p.validade||""};
     return true;
    }},
  fornecedor:{titulo:"Novo fornecedor",html:(f={})=>`
@@ -1062,7 +1093,7 @@ function htmlDocumento(d){
  const toxicologia=`<p><b>Informações toxicológicas da cidade:</b> Centro de Informações Toxicológicas, CEATOX, fone 81 3421-5444 e 0800-722-6001, emergência e teleatendimento 24 horas por dia, e-mail ceatox@saude.pe.gov.br.</p>`;
  let corpo="";
  if(d.tipo==="aviso"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${esc(pr.diluicao||"")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${esc(pr.diluicao||"")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="9">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
   corpo=`${cabDoc("Aviso de Desinsetização")}
   <p><b>${empresa.nome}</b> · Fone: ${empresa.tel} · E-mail: ${empresa.email}</p>
@@ -1083,7 +1114,7 @@ function htmlDocumento(d){
   <div class="assin"><div>Assinatura do Responsável Técnico</div><div>Cliente</div></div>
   ${rodape}`;
  }else if(d.tipo==="ficha"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td><td></td><td></td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td><td></td><td></td></tr>`).join("")
    :`<tr><td colspan="9">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
   corpo=`${cabDoc("Ficha Técnica Nº "+numero)}
   ${cabecalhoTres}
@@ -1108,7 +1139,7 @@ function htmlDocumento(d){
   ${respTecnico}
   ${blocoAssin}${rodape}`;
  }else if(d.tipo==="comprovante"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.diluicao||"")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.diluicao||"")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="10">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
   corpo=`${cabDoc("Comprovante de Execução de Serviço Nº "+numero)}
   ${cabecalhoTres}
@@ -1133,7 +1164,7 @@ function htmlDocumento(d){
   ${cabecalhoTres}
   <table><tr><th>Serviço solicitado</th><td>${esc(d.servico||"Controle integrado de pragas")}</td></tr>
   <tr><th>Pragas controladas</th><td>${esc(d.pragas||"A preencher")}</td></tr>
-  <tr><th>Produtos que vai usar</th><td>${produtos.length?produtos.map(pr=>esc(pr.nome)+" ("+fmtQtd(pr.quantidade)+" "+esc(pr.unidade||"un")+")").join(", "):"Nenhum produto vinculado"}</td></tr></table>
+  <tr><th>Produtos que vai usar</th><td>${produtos.length?produtos.map(pr=>esc(pr.nome)+" ("+fmtQtd(pr.quantidade,pr.unidade)+")").join(", "):"Nenhum produto vinculado"}</td></tr></table>
   ${blocoDescricao}${blocoObs}${blocoFoto}
   <p>Declaro que o serviço descrito foi executado no local e na data acima, conforme as orientações técnicas da ${empresa.fantasia}.</p>
   ${blocoAssin}${rodape}`;
@@ -1204,7 +1235,7 @@ function abrirOrdem(indice){
  ${o.campoLivre?`<p style="margin-top:10px"><b>Campo livre do cadastro:</b> ${esc(o.campoLivre)}</p>`:""}
  ${o.descricao?`<p style="margin-top:12px"><b>Descrição do serviço:</b> ${esc(o.descricao)}</p>`:""}
  ${o.obs?`<p style="margin-top:8px"><b>Observação de serviço:</b> ${esc(o.obs)}</p>`:""}
- ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")} · ${esc(pr.aplicacao||"")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:10px">Nenhum produto do estoque vinculado a esta OR.</p>`}
+ ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)} · ${esc(pr.aplicacao||"")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:10px">Nenhum produto do estoque vinculado a esta OR.</p>`}
  <div class="acoes">
   <button type="button" data-editar="ordem:${indice}">Editar OR</button>
   ${o.status==="aberta"?`<button type="button" data-or-status="${indice}:confirmada">Confirmar OR</button>`:""}
@@ -1220,7 +1251,7 @@ function resumoOrdem(o,tituloDoc){
  const linhas=[(tituloDoc||"Ordem de Repasse")+" Nº "+o.numero+" - "+empresa.fantasia,"Cliente: "+o.cliente,"Contrato ou serviço: "+(o.contratoRotulo||""),"Pragas controladas: "+(o.pragas||""),"Data do serviço: "+fmtData(o.data)+(o.hora?" às "+o.hora:""),"Equipe: "+(o.equipe||""),"Status da OR: "+(statusOrdemNome[o.status]||o.status)];
  if(o.descricao)linhas.push("Descrição do serviço: "+o.descricao);
  if(o.obs)linhas.push("Observação de serviço: "+o.obs);
- if(o.produtos&&o.produtos.length)linhas.push("Produtos que vai usar: "+o.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade)+" "+(pr.unidade||"un")+")").join(", "));
+ if(o.produtos&&o.produtos.length)linhas.push("Produtos que vai usar: "+o.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade,pr.unidade)+")").join(", "));
  linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+". Para anexar, abra a OR no CRM, escolha aviso, ficha técnica ou comprovante e use Imprimir ou salvar PDF.");
  return linhas.join("\n");
 }
@@ -1342,7 +1373,7 @@ function resumoDoc(){
  if($("#doc-descricao").value)linhas.push("Descrição do serviço: "+$("#doc-descricao").value);
  if($("#doc-obs").value)linhas.push("Observação de serviço: "+$("#doc-obs").value);
  const produtosResumo=lerProdutosDoc(false)||[];
- if(produtosResumo.length)linhas.push("Produtos do documento: "+produtosResumo.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade)+" "+(pr.unidade||"un")+")").join(", "));
+ if(produtosResumo.length)linhas.push("Produtos do documento: "+produtosResumo.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade,pr.unidade)+")").join(", "));
  if($("#doc-aplicador").value)linhas.push("Aplicador: "+$("#doc-aplicador").value);
  linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
  return{titulo,texto:linhas.join("\n"),cliente:c};
@@ -1370,7 +1401,7 @@ function renderProdutosDoc(){
  const vinculados=produtosVinculadosDoc();
  if(!db.produtos.length){caixa.innerHTML=`<label>Produtos que entram no documento</label><div class="vazio">Nenhum produto cadastrado no estoque. Cadastre em Produtos para poder colocar no documento.</div>`;return}
  caixa.innerHTML=`<label>Produtos que entram no documento</label>
- <p class="meta">Marque os produtos do estoque cadastrado que vão sair neste documento e informe a quantidade de cada um, igual ao chamado e à OR. Se o documento vier de um chamado ou de uma OR, os produtos deles já vêm marcados e dá para ajustar. Gerar o documento não baixa o estoque de novo: a baixa acontece ao salvar o chamado ou a OR.</p>
+ <p class="meta">Marque os produtos do estoque cadastrado que vão sair neste documento e informe a quantidade de cada um, igual ao chamado e à OR. Se o documento vier de um chamado ou de uma OR, os produtos deles já vêm marcados e dá para ajustar. Gerar o documento não baixa o estoque de novo: a baixa acontece ao salvar o chamado ou a OR. Produto em litro ou kg pode fracionar, por exemplo 0,5 L ou 250 ml, e sai no documento com a unidade. Produto por unidade aceita só número inteiro.</p>
  ${db.produtos.map(p=>{
   const marcado=Object.prototype.hasOwnProperty.call(docProdutosEstado,p.id);
   const vinculado=vinculados[p.id]||0;
@@ -1378,8 +1409,8 @@ function renderProdutosDoc(){
   const tecnicos=[p.grupoQuimico,p.principioAtivo].filter(Boolean).join(" · ");
   return `<div class="prod-uso ${disponivel<=0&&!marcado?"indisponivel":""}">
    <input type="checkbox" name="docProdutoUsado" value="${esc(p.id)}" ${marcado?"checked":""} ${disponivel<=0&&!marcado?"disabled":""} aria-label="Colocar ${esc(p.nome)} no documento">
-   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel)} ${esc(p.unidade||"un")}</b>${vinculado?` (estoque atual ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, já vinculados aqui ${fmtQtd(vinculado)} ${esc(p.unidade||"un")})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")}${tecnicos?" · "+esc(tecnicos):""} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
-   <div class="qtd"><label>Quantidade</label><input name="doc_qtd_${esc(p.id)}" type="number" min="0" step="any" max="${disponivel}" value="${marcado?docProdutosEstado[p.id]:1}" ${marcado?"":"disabled"}></div>
+   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel,p.unidade)}</b>${vinculado?` (estoque atual ${fmtQtd(p.estoque,p.unidade)}, já vinculados aqui ${fmtQtd(vinculado,p.unidade)})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")}${tecnicos?" · "+esc(tecnicos):""} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
+   ${campoQuantidade("doc_qtd_"+esc(p.id),p,marcado?parseQuantidade(docProdutosEstado[p.id],p.unidade):1,!marcado)}
   </div>`}).join("")}`;
 }
 function lerProdutosDoc(validar=true){
@@ -1389,11 +1420,11 @@ function lerProdutosDoc(validar=true){
  for(const marca of caixa.querySelectorAll('input[name="docProdutoUsado"]:checked')){
   const p=db.produtos.find(x=>x.id===marca.value);if(!p)continue;
   const campoQtd=caixa.querySelector(`input[name="doc_qtd_${CSS.escape(p.id)}"]`);
-  const quantidade=parseFloat(String(campoQtd&&campoQtd.value||"").replace(",","."));
-  const disponivel=(+p.estoque||0)+(vinculados[p.id]||0);
-  if(!quantidade||quantidade<=0){if(validar)alert("Informe a quantidade de "+p.nome+" que entra no documento.");return validar?null:escolhidos}
-  if(quantidade>disponivel){if(validar)alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel)+" "+(p.unidade||"un")+".");return validar?null:escolhidos}
-  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:p.unidade||"un",quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
+  const quantidade=parseQuantidade(campoQtd&&campoQtd.value,p.unidade);
+  const disponivel=arredQtd((+p.estoque||0)+(vinculados[p.id]||0));
+  const erro=erroQuantidade(quantidade,p);if(erro){if(validar)alert(erro);return validar?null:escolhidos}
+  if(quantidade>disponivel){if(validar)alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel,p.unidade)+".");return validar?null:escolhidos}
+  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:unidadeNorm(p.unidade),quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
  }
  return escolhidos;
 }
@@ -1725,7 +1756,7 @@ document.addEventListener("click",e=>{
   if(sel.chamado&&sel.chamado.obs)linhas.push("Observação: "+sel.chamado.obs);
   else if($("#doc-obs").value)linhas.push("Observação: "+$("#doc-obs").value);
   if(sel.chamado&&sel.chamado.produtos&&sel.chamado.produtos.length)
-   linhas.push("Produtos usados: "+sel.chamado.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade)+" "+(pr.unidade||"un")+")").join(", "));
+   linhas.push("Produtos usados: "+sel.chamado.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade,pr.unidade)+")").join(", "));
   linhas.push("Relatório enviado pelo WhatsApp "+fmtTel(sel.remetente.numero)+" da "+empresa.fantasia+".");
   linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
   if(!Array.isArray(db.relatoriosWhatsApp))db.relatoriosWhatsApp=[];
