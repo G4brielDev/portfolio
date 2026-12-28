@@ -117,7 +117,7 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
     <input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password">
     <p class="erro" id="login-erro">Informe e-mail e senha para entrar.</p>
     <button class="btn" type="submit">Entrar</button>
-    <p class="sub" style="margin-top:14px">Nesta prévia, qualquer e-mail e senha entram. O login de verdade entra com o Supabase conectado.</p>
+    <p class="sub" style="margin-top:14px">Login do prestador de serviço. Você vê só as suas ordens de serviço. Sem a chave do Supabase neste aparelho, entra o modo demonstração com dados de exemplo.</p>
   </form>
 </div>
 
@@ -216,7 +216,7 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
   e o CRM enxerga todas. Confirmar e fechar no app atualiza o status da OR
   e o CRM ve na hora.
 */
-const SUPABASE_CONFIG={url:"",anonKey:"",ativado:false};
+const SUPABASE_CONFIG={url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"",ativado:false};
 async function supabaseRest(caminho,opcoes={}){
  if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
  const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{
@@ -281,9 +281,103 @@ const salvar=()=>{localStorage.setItem("inovar-app-profissional",JSON.stringify(
 
 let filtroStatus="todos", ordemAtual=null, documentoAtual="comprovante";
 
-$("#form-login").addEventListener("submit",e=>{
+
+/* ===== Versao final: Supabase Auth por perfil =====
+   Perfis: admin (CRM, acesso total), financeiro (app financeiro),
+   profissional (app da rua, so as proprias ORs via profissionais.user_id).
+   A chave publica publishable/anon entra em SUPABASE_CONFIG.anonKey ou,
+   sem editar codigo, em localStorage "inovar-supabase-anon-key".
+   Nunca service_role no front. Sem chave: modo demonstracao separado. */
+try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONFIG.anonKey=k;SUPABASE_CONFIG.ativado=true}}catch(e){}
+let sessaoSupabase=null,perfilSupabase=null;
+
+async function carregarDadosSupabase(){
+ const uid=sessaoSupabase&&sessaoSupabase.user&&sessaoSupabase.user.id;
+ if(!uid)return;
+ const profs=await supabaseRestAuth("profissionais?select=*&user_id=eq."+encodeURIComponent(uid)).catch(()=>null);
+ const prof=Array.isArray(profs)&&profs[0]?profs[0]:null;
+ if(!prof)return;
+ window.__inovarProfissionalId=prof.id;
+ const ordens=await supabaseRestAuth("ordens_repasse?select=*&profissional_id=eq."+encodeURIComponent(prof.id)+"&order=data.asc,hora.asc&limit=500").catch(()=>null);
+ if(Array.isArray(ordens)){
+  db.ordens=ordens.map(o=>({id:o.id,numero:o.numero||"",cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",endereco:o.endereco||""},
+   data:(o.data||"").slice(0,10),hora:o.hora||"",status:o.status||"aberta",descricao:o.descricao||"",obs:o.observacao||o.obs||"",
+   pragas:o.pragas||"",fotos:o.fotos||[],produtos:o.produtos||[]}));
+  salvar();
+ }
+}
+
+function normalizarPapel(p){p=String(p||"").toLowerCase();
+ if(["admin","administrador","adm"].includes(p))return "admin";
+ if(["financeiro","financas"].includes(p))return "financeiro";
+ if(["profissional","prestador","prestador de servico","tecnico","campo","rua"].includes(p))return "profissional";
+ return p}
+async function supabaseAuthLogin(email,senha){
+ const r=await fetch(SUPABASE_CONFIG.url+"/auth/v1/token?grant_type=password",{method:"POST",
+  headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json"},
+  body:JSON.stringify({email,password:senha})});
+ const dados=await r.json().catch(()=>({}));
+ if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
+ sessaoSupabase=dados;
+ try{localStorage.setItem("inovar-supabase-sessao",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token,user:dados.user}))}catch(e){}
+ const perfis=await supabaseRestAuth("perfis_usuario?select=*&user_id=eq."+encodeURIComponent(dados.user.id));
+ perfilSupabase=Array.isArray(perfis)&&perfis[0]?perfis[0]:null;
+ return {sessao:dados,perfil:perfilSupabase,papel:normalizarPapel(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil||perfilSupabase.tipo||perfilSupabase.role))};
+}
+async function supabaseRestAuth(caminho,opcoes={}){
+ const token=sessaoSupabase&&sessaoSupabase.access_token;
+ const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
+  headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+(token||SUPABASE_CONFIG.anonKey),"Content-Type":"application/json",...(opcoes.headers||{})}});
+ if(!r.ok)throw new Error("Supabase respondeu "+r.status);
+ const txt=await r.text();return txt?JSON.parse(txt):null;
+}
+async function supabaseSair(){
+ try{if(sessaoSupabase)await fetch(SUPABASE_CONFIG.url+"/auth/v1/logout",{method:"POST",headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+sessaoSupabase.access_token}})}catch(e){}
+ sessaoSupabase=null;perfilSupabase=null;
+ try{localStorage.removeItem("inovar-supabase-sessao")}catch(e){}
+}
+function restaurarSessaoSupabase(){
+ try{const s=JSON.parse(localStorage.getItem("inovar-supabase-sessao")||"null");
+  if(s&&s.access_token){sessaoSupabase=s;return true}}catch(e){}
+ return false;
+}
+
+$("#form-login").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!$("#email").value.trim()||!$("#senha").value.trim()){$("#login-erro").style.display="block";return}
+ if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey){
+  try{
+   const r=await supabaseAuthLogin($("#email").value.trim(),$("#senha").value);
+   if(r.papel!=="profissional"){
+    await supabaseSair();
+    $("#login-erro").textContent="Este login não tem acesso ao app do prestador de serviço. Entre com o login do perfil certo.";
+    $("#login-erro").style.display="block";return;
+   }
+   window.__inovarPapel=r.papel;
+   if(typeof carregarDadosSupabase==="function")await carregarDadosSupabase().catch(()=>{});
+  }catch(err){
+   $("#login-erro").textContent=err.message||"Não foi possível entrar. Confira e-mail e senha.";
+   $("#login-erro").style.display="block";return;
+  }
+ }else{window.__inovarPapel="profissional-demo"}
+
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey)){
+  let reg=[];try{reg=JSON.parse(localStorage.getItem("inovar-acessos-demo")||"[]")}catch(e){}
+  const conta=reg.find(a=>a.email===$("#email").value.trim().toLowerCase());
+  if(conta){
+   const dados=new TextEncoder().encode(conta.sal+":"+$("#senha").value);
+   const hash=await crypto.subtle.digest("SHA-256",dados);
+   const resumo=[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+   if(conta.ativo===false||resumo!==conta.resumo||conta.perfil!=="profissional"){
+    $("#login-erro").textContent=conta.ativo===false?"Este acesso está desativado. Fale com o ADM.":
+     resumo!==conta.resumo?"E-mail ou senha incorretos.":
+     "Este login não tem acesso a este aplicativo. Entre com o login do perfil certo.";
+    $("#login-erro").style.display="block";return;
+   }
+   window.__inovarPapel=conta.perfil;
+  }
+ }
+
  db.profissional={nome:$("#nome").value.trim(),email:$("#email").value.trim()};
  salvar();
  $("#profissional-nome").textContent=db.profissional.nome||db.profissional.email;
@@ -291,7 +385,7 @@ $("#form-login").addEventListener("submit",e=>{
  $("#filtro-data").value=iso(hoje);$("#filtro-data-ate").value=iso(hoje);
  render();
 });
-$("#sair").addEventListener("click",()=>{$("#app").style.display="none";$("#login").style.display="flex"});
+$("#sair").addEventListener("click",async ()=>{if(typeof supabaseSair==="function")await supabaseSair();$("#app").style.display="none";$("#login").style.display="flex"});
 
 function cardOrdem(o,i){
  return `<div class="card"><h3>OR Nº ${esc(o.numero)} <span class="tag ${o.status}">${statusNome[o.status]||esc(o.status)}</span></h3>

@@ -438,6 +438,28 @@ dialog h3{color:var(--verde);font-size:18px}
         <div class="nota-rascunho">Versão de demonstração: o QR code desta tela é demonstrativo e o status fica salvo neste navegador. A conexão real do número e o envio automático pelo sistema dependem do servidor de WhatsApp, que ainda não está ativado. Por enquanto, os botões de documento continuam abrindo a conversa com o resumo preenchido, sem envio automático.</div>
       </div>
     </section>
+
+    <section id="sec-acessos">
+      <h2>Acessos aos aplicativos</h2>
+      <p class="desc">Só o ADM cria e gerencia login. Financeiro entra só no app financeiro, prestador de serviço entra só no app da rua e vê só as ORs dele, ADM entra no CRM. A senha é definida na criação e nunca aparece de novo em tela.</p>
+      <div class="aviso" id="acessos-aviso">Com o Supabase ativo, a criação roda na função de servidor gerenciar-acessos. Sem a chave neste aparelho, vale o modo demonstração neste navegador, com senha guardada só como resumo criptográfico.</div>
+      <form id="form-acesso" class="card" style="padding:16px;margin:14px 0">
+        <h3 style="margin:0 0 12px">Criar cadastro de login</h3>
+        <label>Nome<input id="acesso-nome" required placeholder="Nome da pessoa ou do setor"></label>
+        <label>E-mail de login<input id="acesso-email" type="email" required placeholder="nome@inovarambientalpe.com.br"></label>
+        <label>Senha inicial<input id="acesso-senha" type="password" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password"></label>
+        <label>Perfil<select id="acesso-perfil">
+          <option value="financeiro">Financeiro, app financeiro</option>
+          <option value="profissional">Prestador de serviço, app da rua</option>
+          <option value="admin">ADM, CRM</option>
+        </select></label>
+        <label id="acesso-prof-wrap" style="display:none">Profissional vinculado<input id="acesso-profissional" placeholder="Nome do profissional cadastrado"></label>
+        <button class="btn" type="submit">Criar acesso</button>
+        <p class="meta" id="acesso-msg"></p>
+      </form>
+      <h3 style="margin:18px 0 10px">Acessos criados</h3>
+      <div id="lista-acessos"></div>
+    </section>
   </main>
 </div>
 
@@ -676,6 +698,7 @@ const abas=[
  ["documentos","Documentos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"],
  ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"],
  ["ordens","Ordens de Repasse","M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"],
+ ["acessos","Acessos","M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"],
  ["whatsapp","WhatsApp","M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"]
 ];
 $("#menu").innerHTML=abas.map(([id,nome,p])=>`<button data-aba="${id}">${icone(p)}${nome}</button>`).join("");
@@ -683,15 +706,112 @@ function abrirAba(id){
  $$("section").forEach(s=>s.classList.toggle("ativa",s.id==="sec-"+id));
  $$("#menu button").forEach(b=>b.classList.toggle("ativo",b.dataset.aba===id));
  window.scrollTo({top:0});
+ if(id==="acessos"&&typeof renderAcessos==="function")renderAcessos();
 }
 $("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");if(b)abrirAba(b.dataset.aba)});
 
-$("#form-login").addEventListener("submit",e=>{
+
+/* ===== Versao final: Supabase Auth por perfil =====
+   Perfis: admin (CRM, acesso total), financeiro (app financeiro),
+   profissional (app da rua, so as proprias ORs via profissionais.user_id).
+   A chave publica publishable/anon entra em SUPABASE_CONFIG.anonKey ou,
+   sem editar codigo, em localStorage "inovar-supabase-anon-key".
+   Nunca service_role no front. Sem chave: modo demonstracao separado. */
+try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONFIG.anonKey=k;SUPABASE_CONFIG.ativado=true}}catch(e){}
+let sessaoSupabase=null,perfilSupabase=null;
+
+async function carregarDadosSupabase(){
+ const [clientes,produtos]=await Promise.all([
+  supabaseRestAuth("clientes?select=*&order=nome.asc&limit=5000").catch(()=>null),
+  supabaseRestAuth("produtos?select=*&order=nome.asc&limit=1000").catch(()=>null)]);
+ if(Array.isArray(clientes)&&clientes.length){
+  db.clientes=clientes.map(c=>({id:c.id,idIpragas:c.id_ipragas||"",nome:c.nome||c.cliente||"",tipo:c.tipo||"PJ",
+   doc:c.doc||c.documento||c.cpf_cnpj||"",tel:c.tel||c.telefone||"",email:c.email||"",
+   endereco:c.endereco||"",ocorrencia:c.ocorrencia||c.observacoes||"",criadoEm:(c.criado_em||"").slice(0,10)}));
+ }
+ if(Array.isArray(produtos)&&produtos.length){
+  db.produtos=produtos.map(p=>({id:p.id,nome:p.nome||"",tipo:p.tipo||p.categoria||p.grupo_quimico||"",
+   aplicacao:p.aplicacao||p.modo_aplicacao||"",validade:(p.validade||"").slice(0,10),
+   estoque:Number(p.estoque||0),minimo:Number(p.minimo||p.estoque_minimo||0),unidade:p.unidade||"un",
+   principioAtivo:p.principio_ativo||"",grupoQuimico:p.grupo_quimico||"",concentracao:p.ativo||p.concentracao||""}));
+ }
+ salvar();
+}
+
+function normalizarPapel(p){p=String(p||"").toLowerCase();
+ if(["admin","administrador","adm"].includes(p))return "admin";
+ if(["financeiro","financas"].includes(p))return "financeiro";
+ if(["profissional","prestador","prestador de servico","tecnico","campo","rua"].includes(p))return "profissional";
+ return p}
+async function supabaseAuthLogin(email,senha){
+ const r=await fetch(SUPABASE_CONFIG.url+"/auth/v1/token?grant_type=password",{method:"POST",
+  headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json"},
+  body:JSON.stringify({email,password:senha})});
+ const dados=await r.json().catch(()=>({}));
+ if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
+ sessaoSupabase=dados;
+ try{localStorage.setItem("inovar-supabase-sessao",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token,user:dados.user}))}catch(e){}
+ const perfis=await supabaseRestAuth("perfis_usuario?select=*&user_id=eq."+encodeURIComponent(dados.user.id));
+ perfilSupabase=Array.isArray(perfis)&&perfis[0]?perfis[0]:null;
+ return {sessao:dados,perfil:perfilSupabase,papel:normalizarPapel(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil||perfilSupabase.tipo||perfilSupabase.role))};
+}
+async function supabaseRestAuth(caminho,opcoes={}){
+ const token=sessaoSupabase&&sessaoSupabase.access_token;
+ const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
+  headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+(token||SUPABASE_CONFIG.anonKey),"Content-Type":"application/json",...(opcoes.headers||{})}});
+ if(!r.ok)throw new Error("Supabase respondeu "+r.status);
+ const txt=await r.text();return txt?JSON.parse(txt):null;
+}
+async function supabaseSair(){
+ try{if(sessaoSupabase)await fetch(SUPABASE_CONFIG.url+"/auth/v1/logout",{method:"POST",headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+sessaoSupabase.access_token}})}catch(e){}
+ sessaoSupabase=null;perfilSupabase=null;
+ try{localStorage.removeItem("inovar-supabase-sessao")}catch(e){}
+}
+function restaurarSessaoSupabase(){
+ try{const s=JSON.parse(localStorage.getItem("inovar-supabase-sessao")||"null");
+  if(s&&s.access_token){sessaoSupabase=s;return true}}catch(e){}
+ return false;
+}
+
+$("#form-login").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!$("#email").value.trim()||!$("#senha").value.trim()){$("#login-erro").style.display="block";return}
+ if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey){
+  try{
+   const r=await supabaseAuthLogin($("#email").value.trim(),$("#senha").value);
+   if(r.papel!=="admin"){
+    await supabaseSair();
+    $("#login-erro").textContent="Este login não tem acesso ao CRM. Entre com o login do perfil certo.";
+    $("#login-erro").style.display="block";return;
+   }
+   window.__inovarPapel=r.papel;
+   if(typeof carregarDadosSupabase==="function")await carregarDadosSupabase().catch(()=>{});
+  }catch(err){
+   $("#login-erro").textContent=err.message||"Não foi possível entrar. Confira e-mail e senha.";
+   $("#login-erro").style.display="block";return;
+  }
+ }else{window.__inovarPapel="admin-demo"}
+
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey)){
+  let reg=[];try{reg=JSON.parse(localStorage.getItem("inovar-acessos-demo")||"[]")}catch(e){}
+  const conta=reg.find(a=>a.email===$("#email").value.trim().toLowerCase());
+  if(conta){
+   const dados=new TextEncoder().encode(conta.sal+":"+$("#senha").value);
+   const hash=await crypto.subtle.digest("SHA-256",dados);
+   const resumo=[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+   if(conta.ativo===false||resumo!==conta.resumo||conta.perfil!=="admin"){
+    $("#login-erro").textContent=conta.ativo===false?"Este acesso está desativado. Fale com o ADM.":
+     resumo!==conta.resumo?"E-mail ou senha incorretos.":
+     "Este login não tem acesso a este aplicativo. Entre com o login do perfil certo.";
+    $("#login-erro").style.display="block";return;
+   }
+   window.__inovarPapel=conta.perfil;
+  }
+ }
+
  $("#login").style.display="none";$("#app").style.display="block";abrirAba("inicio");render();
 });
-$("#sair").addEventListener("click",()=>{$("#app").style.display="none";$("#login").style.display="flex"});
+$("#sair").addEventListener("click",async ()=>{if(typeof supabaseSair==="function")await supabaseSair();$("#app").style.display="none";$("#login").style.display="flex"});
 
 let filtroChamado="todos", filtroContrato="todos", filtroOrdem="todos";
 const statusOrdemNome={aberta:"Aberta",confirmada:"Confirmada",fechada:"Fechada"};
@@ -1183,7 +1303,7 @@ $("#modal-form").addEventListener("submit",e=>{
   O profissional so ve as ORs dele, profissional_id, e confirmar ou fechar
   no app atualiza o status aqui no CRM.
 */
-const SUPABASE_CONFIG={url:"",anonKey:"",ativado:false};
+const SUPABASE_CONFIG={url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"",ativado:false};
 async function supabaseRest(caminho,opcoes={}){
  if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
  const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{...opcoes,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+SUPABASE_CONFIG.anonKey,"Content-Type":"application/json",...(opcoes.headers||{})}});
@@ -2056,6 +2176,92 @@ window.addEventListener("focus",()=>{if(aplicarEspelhoSync())render()});
 aplicarEspelhoSync();
 const renderBaseSync=render;
 render=function(){aplicarEspelhoSync();renderBaseSync();atualizarStatusSync()};
+
+
+/* ===== Gestao de acessos, so ADM ===== */
+function acessosDemo(){try{return JSON.parse(localStorage.getItem("inovar-acessos-demo")||"[]")}catch(e){return[]}}
+function salvarAcessosDemo(a){localStorage.setItem("inovar-acessos-demo",JSON.stringify(a))}
+async function resumoSenha(senha,sal){
+ const dados=new TextEncoder().encode(sal+":"+senha);
+ const hash=await crypto.subtle.digest("SHA-256",dados);
+ return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function chamarFuncaoAcessos(acao,dados){
+ const r=await fetch(SUPABASE_CONFIG.url+"/functions/v1/gerenciar-acessos",{method:"POST",
+  headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+(sessaoSupabase&&sessaoSupabase.access_token),"Content-Type":"application/json"},
+  body:JSON.stringify({acao,...dados})});
+ const resp=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(resp.erro||resp.error||"Função de acessos respondeu "+r.status);
+ return resp;
+}
+function rotuloPerfil(p){return p==="admin"?"ADM, CRM":p==="financeiro"?"Financeiro, app financeiro":"Prestador de serviço, app da rua"}
+async function renderAcessos(){
+ const caixa=$("#lista-acessos");if(!caixa)return;
+ let lista=[];
+ if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
+  try{lista=(await chamarFuncaoAcessos("listar",{})).acessos||[]}catch(e){caixa.innerHTML=`<div class="aviso">${esc(e.message)}</div>`;return}
+ }else lista=acessosDemo();
+ if(!lista.length){caixa.innerHTML=`<div class="aviso">Nenhum acesso criado ainda. Crie o primeiro no formulário acima.</div>`;return}
+ caixa.innerHTML=lista.map(a=>`<div class="card" style="padding:14px;margin:0 0 10px">
+  <b>${esc(a.nome||"")}</b> <span class="meta">${esc(a.email||"")}</span><br>
+  <span class="meta">${rotuloPerfil(a.perfil||a.papel)} · ${a.ativo===false?"Desativado":"Ativo"}${a.profissional?" · Profissional: "+esc(a.profissional):""}</span><br>
+  <button class="btn sec peq" data-acesso-toggle="${esc(a.email||"")}">${a.ativo===false?"Reativar":"Desativar"}</button>
+  <button class="btn sec peq" data-acesso-senha="${esc(a.email||"")}">Redefinir senha</button>
+ </div>`).join("");
+}
+document.addEventListener("click",async e=>{
+ const tog=e.target.closest("[data-acesso-toggle]"),sen=e.target.closest("[data-acesso-senha]");
+ if(tog){
+  const email=tog.dataset.acessoToggle;
+  if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
+   const lista=(await chamarFuncaoAcessos("listar",{})).acessos||[];
+   const atual=lista.find(a=>a.email===email);
+   await chamarFuncaoAcessos(atual&&atual.ativo===false?"reativar":"desativar",{email});
+  }else{
+   const lista=acessosDemo();const a=lista.find(x=>x.email===email);
+   if(a)a.ativo=a.ativo===false?true:false;salvarAcessosDemo(lista);
+  }
+  renderAcessos();
+ }
+ if(sen){
+  const nova=prompt("Nova senha para "+sen.dataset.acessoSenha+" (mínimo 8 caracteres). Ela não fica visível depois.");
+  if(!nova||nova.length<8)return;
+  if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
+   await chamarFuncaoAcessos("redefinir_senha",{email:sen.dataset.acessoSenha,senha:nova});
+  }else{
+   const lista=acessosDemo();const a=lista.find(x=>x.email===sen.dataset.acessoSenha);
+   if(a){a.sal=Math.random().toString(36).slice(2);a.resumo=await resumoSenha(nova,a.sal);salvarAcessosDemo(lista)}
+  }
+  alert("Senha redefinida.");
+ }
+});
+const perfilAcesso=$("#acesso-perfil");
+if(perfilAcesso)perfilAcesso.addEventListener("change",()=>{
+ $("#acesso-prof-wrap").style.display=perfilAcesso.value==="profissional"?"block":"none";
+});
+const formAcesso=$("#form-acesso");
+if(formAcesso)formAcesso.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const dados={nome:$("#acesso-nome").value.trim(),email:$("#acesso-email").value.trim().toLowerCase(),
+  senha:$("#acesso-senha").value,perfil:$("#acesso-perfil").value,
+  profissional:$("#acesso-profissional").value.trim()};
+ const msg=$("#acesso-msg");
+ try{
+  if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
+   await chamarFuncaoAcessos("criar",dados);
+  }else{
+   const lista=acessosDemo();
+   if(lista.some(a=>a.email===dados.email))throw new Error("Já existe acesso com esse e-mail.");
+   const sal=Math.random().toString(36).slice(2);
+   lista.push({nome:dados.nome,email:dados.email,perfil:dados.perfil,profissional:dados.profissional,
+    ativo:true,sal,resumo:await resumoSenha(dados.senha,sal)});
+   salvarAcessosDemo(lista);
+  }
+  formAcesso.reset();$("#acesso-prof-wrap").style.display="none";
+  msg.textContent="Acesso criado para "+dados.email+" como "+rotuloPerfil(dados.perfil)+". A pessoa já entra no aplicativo dela com esse login e senha.";
+  renderAcessos();
+ }catch(err){msg.textContent=err.message}
+});
 
 </script>
 </body>

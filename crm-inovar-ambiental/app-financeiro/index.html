@@ -105,7 +105,7 @@ dialog::backdrop{background:rgba(10,25,14,.55)}
     <input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password">
     <p class="erro" id="login-erro">Informe e-mail e senha para entrar.</p>
     <button class="btn" type="submit">Entrar</button>
-    <p class="sub" style="margin-top:14px">Nesta prévia, qualquer e-mail e senha entram. O login de verdade entra com o Supabase conectado.</p>
+    <p class="sub" style="margin-top:14px">Login do financeiro. Acesso só ao financeiro. Sem a chave do Supabase neste aparelho, entra o modo demonstração com valores fictícios.</p>
   </form>
 </div>
 
@@ -240,7 +240,7 @@ dialog::backdrop{background:rgba(10,25,14,.55)}
   numerico cadastrados no CRM no mesmo navegador aparecem como contas a
   receber para conferencia.
 */
-const SUPABASE_CONFIG={projeto:"crm-inovar-ambiental",url:"",anonKey:"",ativado:false};
+const SUPABASE_CONFIG={projeto:"crm-inovar-ambiental",url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"",ativado:false};
 async function supabaseRest(caminho,opcoes={}){
  if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
  const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{
@@ -323,16 +323,105 @@ const salvar=()=>{
 
 let presetAtual="tudo", indiceEdicao=null, indiceExclusao=null;
 
-$("#form-login").addEventListener("submit",e=>{
+
+/* ===== Versao final: Supabase Auth por perfil =====
+   Perfis: admin (CRM, acesso total), financeiro (app financeiro),
+   profissional (app da rua, so as proprias ORs via profissionais.user_id).
+   A chave publica publishable/anon entra em SUPABASE_CONFIG.anonKey ou,
+   sem editar codigo, em localStorage "inovar-supabase-anon-key".
+   Nunca service_role no front. Sem chave: modo demonstracao separado. */
+try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONFIG.anonKey=k;SUPABASE_CONFIG.ativado=true}}catch(e){}
+let sessaoSupabase=null,perfilSupabase=null;
+
+async function carregarDadosSupabase(){
+ const contas=await supabaseRestAuth("contas_receber?select=*&order=vencimento.asc&limit=2000").catch(()=>null);
+ if(Array.isArray(contas)&&contas.length){
+  db.contas=contas.map(c=>({id:c.id,cliente:c.cliente||c.cliente_nome||"",tipo:c.tipo||"avulso",
+   descricao:c.descricao||"",valor:Number(c.valor||0),vencimento:(c.vencimento||"").slice(0,10),
+   status:c.status||"pendente",dataPagamento:(c.data_pagamento||"").slice(0,10),
+   formaPagamento:c.forma_pagamento||"",obs:c.obs||c.observacao||""}));
+  salvar();
+ }
+}
+
+function normalizarPapel(p){p=String(p||"").toLowerCase();
+ if(["admin","administrador","adm"].includes(p))return "admin";
+ if(["financeiro","financas"].includes(p))return "financeiro";
+ if(["profissional","prestador","prestador de servico","tecnico","campo","rua"].includes(p))return "profissional";
+ return p}
+async function supabaseAuthLogin(email,senha){
+ const r=await fetch(SUPABASE_CONFIG.url+"/auth/v1/token?grant_type=password",{method:"POST",
+  headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json"},
+  body:JSON.stringify({email,password:senha})});
+ const dados=await r.json().catch(()=>({}));
+ if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
+ sessaoSupabase=dados;
+ try{localStorage.setItem("inovar-supabase-sessao",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token,user:dados.user}))}catch(e){}
+ const perfis=await supabaseRestAuth("perfis_usuario?select=*&user_id=eq."+encodeURIComponent(dados.user.id));
+ perfilSupabase=Array.isArray(perfis)&&perfis[0]?perfis[0]:null;
+ return {sessao:dados,perfil:perfilSupabase,papel:normalizarPapel(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil||perfilSupabase.tipo||perfilSupabase.role))};
+}
+async function supabaseRestAuth(caminho,opcoes={}){
+ const token=sessaoSupabase&&sessaoSupabase.access_token;
+ const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
+  headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+(token||SUPABASE_CONFIG.anonKey),"Content-Type":"application/json",...(opcoes.headers||{})}});
+ if(!r.ok)throw new Error("Supabase respondeu "+r.status);
+ const txt=await r.text();return txt?JSON.parse(txt):null;
+}
+async function supabaseSair(){
+ try{if(sessaoSupabase)await fetch(SUPABASE_CONFIG.url+"/auth/v1/logout",{method:"POST",headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+sessaoSupabase.access_token}})}catch(e){}
+ sessaoSupabase=null;perfilSupabase=null;
+ try{localStorage.removeItem("inovar-supabase-sessao")}catch(e){}
+}
+function restaurarSessaoSupabase(){
+ try{const s=JSON.parse(localStorage.getItem("inovar-supabase-sessao")||"null");
+  if(s&&s.access_token){sessaoSupabase=s;return true}}catch(e){}
+ return false;
+}
+
+$("#form-login").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!$("#email").value.trim()||!$("#senha").value.trim()){$("#login-erro").style.display="block";return}
+ if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey){
+  try{
+   const r=await supabaseAuthLogin($("#email").value.trim(),$("#senha").value);
+   if(r.papel!=="financeiro"){
+    await supabaseSair();
+    $("#login-erro").textContent="Este login não tem acesso ao app financeiro. Entre com o login do perfil certo.";
+    $("#login-erro").style.display="block";return;
+   }
+   window.__inovarPapel=r.papel;
+   if(typeof carregarDadosSupabase==="function")await carregarDadosSupabase().catch(()=>{});
+  }catch(err){
+   $("#login-erro").textContent=err.message||"Não foi possível entrar. Confira e-mail e senha.";
+   $("#login-erro").style.display="block";return;
+  }
+ }else{window.__inovarPapel="financeiro-demo"}
+
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey)){
+  let reg=[];try{reg=JSON.parse(localStorage.getItem("inovar-acessos-demo")||"[]")}catch(e){}
+  const conta=reg.find(a=>a.email===$("#email").value.trim().toLowerCase());
+  if(conta){
+   const dados=new TextEncoder().encode(conta.sal+":"+$("#senha").value);
+   const hash=await crypto.subtle.digest("SHA-256",dados);
+   const resumo=[...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+   if(conta.ativo===false||resumo!==conta.resumo||conta.perfil!=="financeiro"){
+    $("#login-erro").textContent=conta.ativo===false?"Este acesso está desativado. Fale com o ADM.":
+     resumo!==conta.resumo?"E-mail ou senha incorretos.":
+     "Este login não tem acesso a este aplicativo. Entre com o login do perfil certo.";
+    $("#login-erro").style.display="block";return;
+   }
+   window.__inovarPapel=conta.perfil;
+  }
+ }
+
  db.usuario={nome:$("#nome").value.trim(),email:$("#email").value.trim()};
  salvar();
  $("#usuario-nome").textContent=db.usuario.nome||db.usuario.email||"Financeiro";
  $("#login").style.display="none";$("#app").style.display="block";
  render();
 });
-$("#sair").addEventListener("click",()=>{$("#app").style.display="none";$("#login").style.display="flex"});
+$("#sair").addEventListener("click",async ()=>{if(typeof supabaseSair==="function")await supabaseSair();$("#app").style.display="none";$("#login").style.display="flex"});
 
 function contasFiltradas(){
  const busca=($("#busca").value||"").toLowerCase();
