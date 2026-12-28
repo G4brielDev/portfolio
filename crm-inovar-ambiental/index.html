@@ -635,6 +635,9 @@ function parseQuantidade(valor,unidade){
  return arredQtd(q);
 }
 const erroQuantidade=(q,p)=>{if(!q||q<=0)return"Informe a quantidade usada de "+p.nome+".";if(!fracionavel(p.unidade)&&!Number.isInteger(q))return p.nome+" é por unidade, então a quantidade tem que ser número inteiro, sem fração.";return""};
+const opcoesComAtual=(opcoes,atual)=>{const lista=atual&&!opcoes.includes(atual)?[atual,...opcoes]:opcoes;return lista.map(v=>`<option value="${esc(v)}" ${v===atual?"selected":""}>${esc(v||"Selecione")}</option>`).join("")};
+const fmtValor=v=>(v===""||v===null||v===undefined||isNaN(+v))?"":"R$ "+(+v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const parseValor=s=>{s=String(s??"").trim().replace(/R\$\s*/i,"");if(!s)return"";if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");const n=parseFloat(s);return isFinite(n)&&n>=0?Math.round(n*100)/100:NaN};
 const campoQuantidade=(nome,p,valor,disabled)=>{const un=unidadeNorm(p.unidade);const frac=fracionavel(un);const dica=frac?(un==="L"?"Pode fracionar: 0,25, 0,5, 1,5 ou 250 ml.":un==="kg"?"Pode fracionar: 0,25, 0,5, 1,5 ou 500 g.":"Pode fracionar: 0,5, 1,5. Use vírgula."):"Produto por unidade: somente número inteiro.";const exemplo=frac?(un==="L"?"Ex.: 0,5 ou 250 ml":un==="kg"?"Ex.: 0,5 ou 500 g":"Ex.: 0,5"):"Ex.: 2";return `<div class="qtd"><label>Quantidade (${unidadeRotulo(un)})</label><div class="qtd-linha"><input name="${nome}" type="text" inputmode="${frac?"decimal":"numeric"}" autocomplete="off" placeholder="${exemplo}" value="${fmtQtd(valor)}" ${disabled?"disabled":""}><span>${unidadeRotulo(un)}</span></div><small>${dica}</small></div>`};
 const botoesEditarExcluir=(tipo,i)=>`<div class="acoes"><button type="button" data-editar="${tipo}:${i}">Editar</button><button type="button" class="perigo" data-excluir="${tipo}:${i}">Excluir</button></div>`;
 const cardChamado=(c,i)=>`<div class="card"><h3>${esc(c.titulo)} <span class="tag ${c.status}">${statusNome[c.status]}</span></h3>
@@ -677,14 +680,14 @@ function render(){
  const bp=($("#busca-produto").value||"").toLowerCase();
  const produtos=db.produtos.map((p,i)=>[p,i]).sort((a,b)=>diasAte(a[0].validade)-diasAte(b[0].validade)).filter(([p])=>p.nome.toLowerCase().includes(bp)&&dentroPeriodo(p.validade));
  $("#lista-produtos").innerHTML=produtos.length?produtos.map(([p,i])=>{const v=validadeInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
-  <p class="meta">Tipo: ${esc(p.tipo)} · Modo de aplicação: ${esc(p.aplicacao)}<br>
+  <p class="meta">Tipo: ${esc(p.tipo)} · Modo de aplicação: ${esc(p.aplicacao)}${p.principioAtivo?"<br>Princípio ativo: "+esc(p.principioAtivo)+(p.concentracao?" ("+esc(p.concentracao)+")":""):""}${p.grupoQuimico?" · Grupo químico: "+esc(p.grupoQuimico):""}${p.registro?"<br>Registro Ministério da Saúde: "+esc(p.registro):""}${p.classeToxicologica?" · "+esc(p.classeToxicologica):""}${p.fornecedor?"<br>Fornecedor: "+esc(p.fornecedor):""}${fmtValor(p.valor)?" · Valor por unidade: "+fmtValor(p.valor)+" / "+unidadeRotulo(p.unidade):""}<br>
   <span class="validade ${v.classe}">${v.texto}</span><br>Estoque: ${fmtQtd(p.estoque,p.unidade)}</p>${botoesEditarExcluir("produto",i)}</div>`}).join("")
   :`<div class="vazio">Nenhum produto encontrado.</div>`;
 
  const estoqueFiltrado=db.produtos.map((p,i)=>[p,i]).filter(([p])=>dentroPeriodo(p.validade));
  $("#lista-estoque").innerHTML=estoqueFiltrado.length?estoqueFiltrado.map(([p,i])=>{const v=validadeInfo(p),n=nivelInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <div class="barra"><i class="${n.classe}" style="width:${n.pct}%"></i></div>
-  <p class="meta">${fmtQtd(p.estoque,p.unidade)} em estoque, mínimo de ${fmtQtd(p.minimo,p.unidade)}.${n.aviso}<br><span class="validade ${v.classe}">${v.texto}</span></p>${botoesEditarExcluir("produto",i)}</div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
+  <p class="meta">${fmtQtd(p.estoque,p.unidade)} em estoque, mínimo de ${fmtQtd(p.minimo,p.unidade)}.${n.aviso}${p.fornecedor?"<br>Fornecedor: "+esc(p.fornecedor):""}${fmtValor(p.valor)?" · Valor por unidade: "+fmtValor(p.valor)+" / "+unidadeRotulo(p.unidade):""}<br><span class="validade ${v.classe}">${v.texto}</span></p>${botoesEditarExcluir("produto",i)}</div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
  const entradasFiltradas=(db.entradas||[]).map((e,i)=>[e,i]).filter(([e])=>dentroPeriodo(e.data));
  $("#lista-entradas").innerHTML=entradasFiltradas.length?entradasFiltradas.map(([e,i])=>`<div class="card"><h3>${esc(e.produto)}</h3><p class="meta">Entrada de ${fmtQtd(e.qtd,e.unidade)} em ${fmtData(e.data)}${e.validade?" · validade do lote "+fmtData(e.validade):""}</p>${botoesEditarExcluir("entrada",i)}</div>`).join(""):`<div class="vazio">Nenhuma entrada neste período.</div>`;
  const fornecedoresFiltrados=db.fornecedores.map((f,i)=>[f,i]).filter(([f])=>dentroPeriodo(f.criadoEm));
@@ -812,7 +815,7 @@ function lerProdutosChamado(form,chamadoAnterior){
   const disponivel=arredQtd((+p.estoque||0)+(anteriores[p.id]||0));
   const erro=erroQuantidade(quantidade,p);if(erro){alert(erro);return null}
   if(quantidade>disponivel){alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel,p.unidade)+".");return null}
-  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:unidadeNorm(p.unidade),quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
+  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:unidadeNorm(p.unidade),quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",antidotos:p.antidotos||p.infoMedica||"",infoMedica:p.antidotos||p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
  }
  return escolhidos;
 }
@@ -861,31 +864,37 @@ const formularios={
     return true;
    }},
  produto:{titulo:"Novo produto",html:(pr={})=>`
-   <label>Nome do produto</label><input name="nome" required value="${esc(pr.nome||"")}">
-   <div class="grade"><div><label>Tipo</label><input name="tipo" value="${esc(pr.tipo||"")}"></div><div><label>Modo de aplicação</label><input name="aplicacao" value="${esc(pr.aplicacao||"")}"></div></div>
-   <label>Data de validade</label><input name="validade" type="date" required value="${esc(pr.validade||"")}">
-   <label>Unidade do produto</label><select name="unidade">${[["L","Litro (L), pode fracionar"],["ml","Mililitro (ml), pode fracionar"],["kg","Quilo (kg), pode fracionar"],["g","Grama (g), pode fracionar"],["un","Unidade (un), só número inteiro"]].map(([v,n])=>`<option value="${v}" ${unidadeNorm(pr.unidade||"un")===v?"selected":""}>${n}</option>`).join("")}</select>
-   <div class="grade"><div><label>Quantidade em estoque</label><input name="estoque" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 14, 0,5 ou 250 ml" value="${fmtQtd(pr.estoque??0)}"></div>
-   <div><label>Estoque mínimo</label><input name="minimo" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6 ou 0,5" value="${fmtQtd(pr.minimo??5)}"></div></div>
-   <p class="meta">Produto em litro ou kg aceita quantidade fracionada com vírgula, por exemplo 0,5 e 1,5, e também 250 ml ou 500 g convertido. Produto por unidade aceita só número inteiro.</p>
-   <details style="margin-top:14px"><summary style="font-weight:700;color:var(--verde);cursor:pointer">Dados técnicos para aviso, ficha e comprovante</summary>
-   <div class="grade"><div><label>Grupo químico</label><input name="grupoQuimico" value="${esc(pr.grupoQuimico||"")}"></div>
-   <div><label>Princípio ativo</label><input name="principioAtivo" value="${esc(pr.principioAtivo||"")}"></div>
-   <div><label>Solvente</label><input name="solvente" value="${esc(pr.solvente||"")}"></div>
-   <div><label>Classe toxicológica</label><input name="classeToxicologica" value="${esc(pr.classeToxicologica||"")}"></div>
-   <div><label>Número do registro</label><input name="registro" value="${esc(pr.registro||"")}"></div>
-   <div><label>Concentração</label><input name="concentracao" value="${esc(pr.concentracao||"")}"></div>
-   <div><label>Diluição</label><input name="diluicao" value="${esc(pr.diluicao||"")}"></div></div>
-   <label>Informações médicas e antídotos</label><textarea name="infoMedica" rows="2">${esc(pr.infoMedica||"")}</textarea></details>`,
+   <p class="meta"><b>Ficha completa do produto químico</b><br>Preencha todos os dados da ficha. Eles alimentam o aviso de dedetização, a ficha técnica e o comprovante de execução.</p>
+   <label>Nome do produto químico</label><input name="nome" required placeholder="Ex.: Inseticida líquido concentrado 1L" value="${esc(pr.nome||"")}">
+   <div class="grade"><div><label>Nome do princípio ativo</label><input name="principioAtivo" placeholder="Conforme o rótulo do produto" value="${esc(pr.principioAtivo||"")}"></div>
+   <div><label>Grupo químico</label><input name="grupoQuimico" placeholder="Conforme o rótulo do produto" value="${esc(pr.grupoQuimico||"")}"></div></div>
+   <label>Antídotos</label><textarea name="antidotos" rows="2" placeholder="Antídotos e informações médicas, conforme o rótulo do produto">${esc(pr.antidotos||pr.infoMedica||"")}</textarea>
+   <div class="grade"><div><label>Diluição em ml</label><input name="diluicao" placeholder="Ex.: 10 ml por litro de água" value="${esc(pr.diluicao||"")}"></div>
+   <div><label>Número do registro do Ministério da Saúde</label><input name="registro" placeholder="Número do registro do produto" value="${esc(pr.registro||"")}"></div></div>
+   <div class="grade"><div><label>Tipo de solvente</label><select name="solvente">${opcoesComAtual(["","Água","Álcool","Solvente orgânico","Óleo mineral","Gel","Pó","Outro, conforme rótulo"],pr.solvente||"")}</select></div>
+   <div><label>Modo de aplicação</label><select name="aplicacao">${opcoesComAtual(["","Pulverização","Aplicação em pontos","Porta-iscas","Injeção e pulverização","Atomização","Nebulização","Polvilhamento","Limpeza de caixa d'água","Outro, conforme rótulo"],pr.aplicacao||"")}</select></div></div>
+   <div class="grade"><div><label>Classe toxicológica</label><select name="classeToxicologica">${opcoesComAtual(["","Classe I, extremamente tóxico","Classe II, altamente tóxico","Classe III, moderadamente tóxico","Classe IV, pouco tóxico","Classe V, improvável de causar dano agudo","Não classificado"],pr.classeToxicologica||"")}</select></div>
+   <div><label>Concentração do princípio ativo</label><input name="concentracao" placeholder="Ex.: 25% ou conforme o rótulo" value="${esc(pr.concentracao||"")}"></div></div>
+   <div class="grade"><div><label>Tipo do produto</label><input name="tipo" placeholder="Ex.: Inseticida, raticida, cupinicida" value="${esc(pr.tipo||"")}"></div>
+   <div><label>Data de validade</label><input name="validade" type="date" required value="${esc(pr.validade||"")}"></div></div>
+   <label>Unidade de medida</label><select name="unidade">${[["L","Litro (L), pode fracionar"],["ml","Mililitro (ml), pode fracionar"],["kg","Quilo (kg), pode fracionar"],["g","Grama (g), pode fracionar"],["un","Unidade (un), só número inteiro"]].map(([v,n])=>`<option value="${v}" ${unidadeNorm(pr.unidade||"un")===v?"selected":""}>${n}</option>`).join("")}</select>
+   <div class="grade"><div><label>Estoque mínimo</label><input name="minimo" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 6 ou 0,5" value="${fmtQtd(pr.minimo??5)}"></div>
+   <div><label>Estoque inicial</label><input name="estoque" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 14, 0,5 ou 250 ml" value="${fmtQtd(pr.estoque??0)}"></div></div>
+   <p class="meta">Produto em litro ou kg aceita quantidade fracionada com vírgula, por exemplo 0,5 e 1,5, e também 250 ml ou 500 g convertido. Produto por unidade aceita só número inteiro. Na edição, o estoque inicial mostra a quantidade atual em estoque.</p>
+   <div class="grade"><div><label>Valor do produto por unidade</label><input name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: R$ 85,90" value="${pr.valor===""||pr.valor===undefined||pr.valor===null?"":fmtValor(pr.valor)}"></div>
+   <div><label>Fornecedor</label><select name="fornecedor"><option value="">Selecione o fornecedor</option>${(pr.fornecedor&&!(db.fornecedores||[]).some(f=>f.nome===pr.fornecedor)?[pr.fornecedor]:[]).concat((db.fornecedores||[]).map(f=>f.nome)).map(n=>`<option value="${esc(n)}" ${n===pr.fornecedor?"selected":""}>${esc(n)}</option>`).join("")}</select></div></div>
+   <p class="meta">Valor e fornecedor são controle interno da empresa e não saem nos documentos do cliente. Se o fornecedor ainda não estiver cadastrado, cadastre em Estoque e fornecedores.</p>`,
    salvar:(d,form,indice)=>{
     d.unidade=unidadeNorm(d.unidade);d.estoque=parseQuantidade(d.estoque,d.unidade);d.minimo=parseQuantidade(d.minimo,d.unidade);
     if(isNaN(d.estoque)||d.estoque<0||isNaN(d.minimo)||d.minimo<0){alert("Informe a quantidade em estoque e o estoque mínimo usando a unidade do produto. Exemplo: 0,5, 1,5 ou 250 ml.");return false}
     if(!fracionavel(d.unidade)&&(!Number.isInteger(d.estoque)||!Number.isInteger(d.minimo))){alert("Produto por unidade aceita só número inteiro no estoque e no mínimo, sem fração.");return false}
+    d.valor=parseValor(d.valor);if(isNaN(d.valor)){alert("Informe o valor do produto por unidade em reais, por exemplo R$ 85,90, ou deixe em branco.");return false}
+    d.antidotos=(d.antidotos||"").trim();d.infoMedica=d.antidotos;
     if(indice===null||indice===undefined){d.id="produto-"+Date.now();d.criadoEm=iso(hoje);db.produtos.unshift(d);return true}
     const anterior=db.produtos[indice];if(!anterior)return false;
     db.produtos[indice]={...anterior,...d};
     (db.entradas||[]).forEach(e=>{if(e.produtoId===anterior.id){e.produto=d.nome;e.unidade=d.unidade}});
-    const atualizarProd=pr=>{if(pr.produtoId===anterior.id){Object.assign(pr,{nome:d.nome,tipo:d.tipo,aplicacao:d.aplicacao,unidade:d.unidade,grupoQuimico:d.grupoQuimico||"",principioAtivo:d.principioAtivo||"",solvente:d.solvente||"",classeToxicologica:d.classeToxicologica||"",infoMedica:d.infoMedica||"",registro:d.registro||"",concentracao:d.concentracao||"",diluicao:d.diluicao||""})}};
+    const atualizarProd=pr=>{if(pr.produtoId===anterior.id){Object.assign(pr,{nome:d.nome,tipo:d.tipo,aplicacao:d.aplicacao,unidade:d.unidade,grupoQuimico:d.grupoQuimico||"",principioAtivo:d.principioAtivo||"",solvente:d.solvente||"",classeToxicologica:d.classeToxicologica||"",antidotos:d.antidotos||"",infoMedica:d.infoMedica||"",registro:d.registro||"",concentracao:d.concentracao||"",diluicao:d.diluicao||""})}};
     (db.chamados||[]).forEach(c=>(c.produtos||[]).forEach(atualizarProd));
     (db.ordens||[]).forEach(o=>(o.produtos||[]).forEach(atualizarProd));
     return true;
@@ -1093,7 +1102,7 @@ function htmlDocumento(d){
  const toxicologia=`<p><b>Informações toxicológicas da cidade:</b> Centro de Informações Toxicológicas, CEATOX, fone 81 3421-5444 e 0800-722-6001, emergência e teleatendimento 24 horas por dia, e-mail ceatox@saude.pe.gov.br.</p>`;
  let corpo="";
  if(d.tipo==="aviso"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${esc(pr.diluicao||"")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.antidotos||pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${esc(pr.diluicao||"")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="9">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
   corpo=`${cabDoc("Aviso de Desinsetização")}
   <p><b>${empresa.nome}</b> · Fone: ${empresa.tel} · E-mail: ${empresa.email}</p>
@@ -1139,7 +1148,7 @@ function htmlDocumento(d){
   ${respTecnico}
   ${blocoAssin}${rodape}`;
  }else if(d.tipo==="comprovante"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.diluicao||"")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.antidotos||pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.diluicao||"")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="10">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
   corpo=`${cabDoc("Comprovante de Execução de Serviço Nº "+numero)}
   ${cabecalhoTres}
@@ -1424,7 +1433,7 @@ function lerProdutosDoc(validar=true){
   const disponivel=arredQtd((+p.estoque||0)+(vinculados[p.id]||0));
   const erro=erroQuantidade(quantidade,p);if(erro){if(validar)alert(erro);return validar?null:escolhidos}
   if(quantidade>disponivel){if(validar)alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel,p.unidade)+".");return validar?null:escolhidos}
-  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:unidadeNorm(p.unidade),quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
+  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:unidadeNorm(p.unidade),quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",antidotos:p.antidotos||p.infoMedica||"",infoMedica:p.antidotos||p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
  }
  return escolhidos;
 }

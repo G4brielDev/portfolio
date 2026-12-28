@@ -499,7 +499,7 @@ function htmlDocumento(o,tipo){
  const valor=(pr,campo)=>esc(pr[campo]||"Conforme rótulo do produto");
  let corpo="";
  if(tipo==="aviso"){
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.antidotos||pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="8">Nenhum produto vinculado a esta OR.</td></tr>`;
   corpo=`${cabDoc("Aviso de Desinsetização")}
   <p><b>Será realizado o Controle de Pragas nas áreas comuns do ambiente</b><br><b>${fmtData(o.data)}${o.hora?" às "+esc(o.hora):""}</b></p>
@@ -540,7 +540,7 @@ function htmlDocumento(o,tipo){
   <p>De 1 a 5, qual a nota para o técnico? 1 ( ) 3 ( ) 5 ( )</p>
   ${assinaturas}${rodape}`;
  }else{
-  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valor(pr,"grupoQuimico")}</td><td>${valor(pr,"principioAtivo")}</td><td>${valor(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.antidotos||pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade,pr.unidade)}</td></tr>`).join("")
    :`<tr><td colspan="9">Nenhum produto vinculado a esta OR.</td></tr>`;
   corpo=`${cabDoc("Comprovante de Execução de Serviço Nº "+o.numero)}
   ${cabecalho}${tabelaPragas}
