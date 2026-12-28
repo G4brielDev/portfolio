@@ -80,6 +80,19 @@ dialog h3{color:var(--verde);font-size:18px}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:560px){.grade{grid-template-columns:1fr}header .tit{font-size:14px}nav{top:64px}}
 .aviso{background:#fdf6e0;border:1px solid #ecd9a0;color:#6b5510;border-radius:10px;padding:11px 14px;font-size:13px;margin-bottom:16px}
+
+.doc{background:#fff;border:1px solid var(--borda);border-radius:6px;padding:34px 30px;max-width:760px;margin:18px auto;color:#222;line-height:1.65}
+.doc .cab{text-align:center;border-bottom:3px solid var(--verde);padding-bottom:14px;margin-bottom:20px}
+.doc .cab img{width:170px}
+.doc .cab p{font-size:13px;color:#444}
+.doc h1{text-align:center;font-size:21px;color:var(--verde);letter-spacing:1px;margin:8px 0 18px;text-transform:uppercase}
+.doc table{width:100%;border-collapse:collapse;margin:12px 0}
+.doc td,.doc th{border:1px solid #c9d4cb;padding:8px 10px;font-size:14px;text-align:left}
+.doc th{background:var(--verde-claro);color:var(--verde);width:34%}
+.doc .assin{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px;font-size:13px;text-align:center}
+.doc .assin div{border-top:1px solid #888;padding-top:7px}
+.doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:30px;padding-top:12px}
+@media print{body>*{display:none!important}#area-doc{display:block!important}.doc{border:0;margin:0;max-width:none}}
 </style>
 </head>
 <body>
@@ -140,6 +153,35 @@ dialog h3{color:var(--verde);font-size:18px}
       <div id="lista-estoque"></div>
       <h2 style="font-size:17px;margin:22px 0 10px">Fornecedores</h2>
       <div id="lista-fornecedores"></div>
+    </section>
+
+
+    <section id="sec-documentos">
+      <div class="topo"><h2>Documentos</h2></div>
+      <p class="desc">Gere o documento no padrão da empresa, confira na tela e imprima ou salve em PDF.</p>
+      <div class="card">
+        <label>Documento</label>
+        <select id="doc-tipo">
+          <option value="aviso">Aviso de dedetização</option>
+          <option value="ficha">Ficha técnica da OS</option>
+          <option value="os">Ordem de serviço</option>
+        </select>
+        <label>Cliente</label>
+        <select id="doc-cliente"></select>
+        <div class="grade">
+          <div><label>Serviço</label><input id="doc-servico" value="Controle integrado de pragas"></div>
+          <div><label>Data do serviço</label><input id="doc-data" type="date"></div>
+        </div>
+        <label>Pragas controladas</label>
+        <input id="doc-pragas" value="Baratas, formigas e roedores">
+        <label>Observações</label>
+        <textarea id="doc-obs" rows="2" placeholder="Ex.: manter o local fechado por 2 horas após a aplicação"></textarea>
+        <div class="acoes">
+          <button class="btn peq" id="doc-gerar" type="button">Gerar documento</button>
+          <button class="btn sec peq" id="doc-imprimir" type="button">Imprimir ou salvar PDF</button>
+        </div>
+      </div>
+      <div id="area-doc"></div>
     </section>
 
     <section id="sec-contratos">
@@ -203,6 +245,7 @@ const abas=[
  ["chamados","Chamados","M4 4h16v16H4zM8 2v4M16 2v4M8 12h8M8 16h5"],
  ["produtos","Produtos","M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"],
  ["estoque","Estoque","M3 9l9-6 9 6v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"],
+ ["documentos","Documentos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"],
  ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"]
 ];
 $("#menu").innerHTML=abas.map(([id,nome,p])=>`<button data-aba="${id}">${icone(p)}${nome}</button>`).join("");
@@ -354,6 +397,70 @@ $("#modal-form").addEventListener("submit",e=>{
  const dados=Object.fromEntries(new FormData(e.target).entries());
  formAtual.salvar(dados);salvar();render();
 });
+
+const empresa={nome:"Inovar Ambiental Ltda",fantasia:"Inovar Saúde Ambiental",endereco:"Rua Polinésia, 23, Jardim Primavera, Camaragibe/PE",tel:"(81) 3484-5887",email:"contato@inovarambientalpe.com.br"};
+function cabDoc(titulo){
+ return `<div class="cab"><img src="${document.querySelector("#login img").src}" alt="Inovar Ambiental">
+ <p><b>${empresa.nome}</b><br>${empresa.endereco}<br>Telefone ${empresa.tel} · ${empresa.email}</p></div><h1>${titulo}</h1>`;
+}
+function gerarDoc(){
+ const tipo=$("#doc-tipo").value;
+ const c=db.clientes[+$("#doc-cliente").value]||{};
+ const servico=$("#doc-servico").value, data=fmtData($("#doc-data").value||iso(hoje));
+ const pragas=$("#doc-pragas").value, obs=$("#doc-obs").value;
+ const dadosCliente=`<table><tr><th>Cliente</th><td>${esc(c.nome||"")}</td></tr>
+ <tr><th>Tipo</th><td>${c.tipo==="PJ"?"Pessoa jurídica":"Pessoa física"}</td></tr>
+ <tr><th>Telefone</th><td>${esc(c.tel||"")}</td></tr>
+ <tr><th>Endereço</th><td>${esc(c.endereco||"")}</td></tr></table>`;
+ const rodape=`<div class="rodape">${empresa.fantasia} · ${empresa.endereco} · ${empresa.tel}<br>Controle Integrado de Pragas, Limpeza de Reservatórios e Consultoria Ambiental</div>`;
+ let corpo="";
+ if(tipo==="aviso"){
+  corpo=`${cabDoc("Aviso de dedetização")}
+  <p>Informamos que será realizado o serviço de <b>${esc(servico)}</b> no local abaixo, na data de <b>${data}</b>.</p>
+  ${dadosCliente}
+  <table><tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr></table>
+  <p><b>Orientações:</b> manter pessoas e animais afastados do local durante a aplicação e pelo período orientado pelo técnico. Guardar alimentos e utensílios de cozinha. Após o retorno, ventilar o ambiente.</p>
+  ${obs?`<p><b>Observações:</b> ${esc(obs)}</p>`:""}
+  <p>Em caso de dúvida, fale com a ${empresa.fantasia} pelo telefone ${empresa.tel}.</p>${rodape}`;
+ }else if(tipo==="ficha"){
+  corpo=`${cabDoc("Ficha técnica da ordem de serviço")}
+  <h3 style="color:var(--verde)">Dados da empresa</h3>
+  <table><tr><th>Empresa</th><td>${empresa.nome}</td></tr>
+  <tr><th>Endereço</th><td>${empresa.endereco}</td></tr>
+  <tr><th>Telefone</th><td>${empresa.tel}</td></tr></table>
+  <h3 style="color:var(--verde)">Dados do cliente</h3>${dadosCliente}
+  <h3 style="color:var(--verde)">Serviço realizado</h3>
+  <table><tr><th>Serviço</th><td>${esc(servico)}</td></tr>
+  <tr><th>Data</th><td>${data}</td></tr>
+  <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
+  <tr><th>Produtos utilizados</th><td>${db.produtos.slice(0,3).map(p=>esc(p.nome)).join(", ")}</td></tr>
+  ${obs?`<tr><th>Observações</th><td>${esc(obs)}</td></tr>`:""}</table>
+  <div class="assin"><div>Técnico responsável</div><div>Cliente</div></div>${rodape}`;
+ }else{
+  corpo=`${cabDoc("Ordem de serviço")}
+  <table><tr><th>Empresa</th><td>${empresa.nome}</td></tr>
+  <tr><th>Endereço</th><td>${empresa.endereco}</td></tr>
+  <tr><th>Telefone</th><td>${empresa.tel}</td></tr>
+  <tr><th>Data</th><td>${data}</td></tr></table>
+  ${dadosCliente}
+  <table><tr><th>Serviço solicitado</th><td>${esc(servico)}</td></tr>
+  <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
+  ${obs?`<tr><th>Observações</th><td>${esc(obs)}</td></tr>`:""}</table>
+  <p>Declaro que o serviço descrito foi executado no local e na data acima, conforme as orientações técnicas da ${empresa.fantasia}.</p>
+  <div class="assin"><div>Técnico responsável</div><div>Cliente</div></div>${rodape}`;
+ }
+ $("#area-doc").innerHTML=`<div class="doc">${corpo}</div>`;
+}
+function prepararDocs(){
+ $("#doc-cliente").innerHTML=db.clientes.map((c,i)=>`<option value="${i}">${esc(c.nome)}</option>`).join("");
+ if(!$("#doc-data").value)$("#doc-data").value=iso(hoje);
+}
+document.addEventListener("click",e=>{
+ if(e.target.id==="doc-gerar")gerarDoc();
+ if(e.target.id==="doc-imprimir"){if(!$("#area-doc").innerHTML)gerarDoc();window.print()}
+});
+const renderBase=render;
+render=function(){renderBase();prepararDocs()};
 </script>
 </body>
 </html>
