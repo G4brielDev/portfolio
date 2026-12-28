@@ -248,7 +248,7 @@ let db;
 try{db=JSON.parse(localStorage.getItem("inovar-app-profissional"))||structuredClone(seed)}catch(e){db=structuredClone(seed)}
 if(!Array.isArray(db.ordens)||!db.ordens.length)db.ordens=structuredClone(seed.ordens);
 if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;(db.ordens||[]).forEach(o=>(o.produtos||[]).forEach(pr=>{if(/líquido concentrado|cupinicida concentrado/i.test(pr.nome||"")&&(!pr.unidade||pr.unidade==="un"))pr.unidade="L"}))}
-const salvar=()=>localStorage.setItem("inovar-app-profissional",JSON.stringify(db));
+const salvar=()=>{localStorage.setItem("inovar-app-profissional",JSON.stringify(db));if(typeof publicarEspelhoSync==="function")publicarEspelhoSync()};
 
 let filtroStatus="todos", ordemAtual=null, documentoAtual="comprovante";
 
@@ -284,7 +284,7 @@ function cardOrdem(o,i){
 function render(){
  $("#sync-aviso").textContent=SUPABASE_CONFIG.ativado
   ?"Conectado ao Supabase. As ORs vêm do CRM e confirmar ou fechar aqui atualiza o site."
-  :"Prévia com dados de exemplo salvos neste aparelho. A conexão com o Supabase está preparada no código e entra quando o acesso for liberado, aí as ORs vêm do CRM e o status volta para o site.";
+  :"Prévia ligada ao CRM no mesmo navegador: OR, status, fotos, assinaturas e produtos conversam aqui. Em aparelhos diferentes, a conversa depende do Supabase crm-inovar-ambiental ativo. A baixa de estoque acontece no CRM ao salvar a OR.";
  $("#filtro-status").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button type="button" data-filtro="${v}" class="${filtroStatus===v?"sel":""}">${n}</button>`).join("");
  const data=$("#filtro-data").value||iso(hoje);
  const lista=db.ordens.map((o,i)=>[o,i]).filter(([o])=>o.data===data&&(filtroStatus==="todos"||o.status===filtroStatus))
@@ -304,7 +304,7 @@ async function mudarStatus(indice,status){
  recolherExecucao();
  o.status=status;salvar();render();
  if(ordemAtual===indice)abrirOrdem(indice);
- try{await atualizarOrdemNoSupabase(o.id,{status,descricao:o.descricao,obs:o.obs})}catch(err){console.warn(err)}
+ try{await sincronizarOrdemCompleta(o)}catch(err){console.warn(err)}
 }
 function abrirOrdem(indice){
  const o=db.ordens[indice];if(!o)return;
@@ -350,7 +350,7 @@ function recolherExecucao(){
 $("#or-salvar").addEventListener("click",async()=>{
  recolherExecucao();salvar();gerarDocumento();
  const o=db.ordens[ordemAtual];
- try{await atualizarOrdemNoSupabase(o.id,{descricao:o.descricao,obs:o.obs})}catch(err){console.warn(err)}
+ try{await sincronizarOrdemCompleta(o)}catch(err){console.warn(err)}
  alert("Execução salva nesta OR.");
 });
 $("#or-confirmar").addEventListener("click",()=>mudarStatus(ordemAtual,"confirmada"));
@@ -588,6 +588,85 @@ document.addEventListener("click",e=>{
   }
  }
 });
+
+/*
+  LIGACAO APP DO PROFISSIONAL, CRM E FINANCEIRO
+  Projeto Supabase previsto: crm-inovar-ambiental.
+  Nenhuma chave inventada. Para ativar entre aparelhos diferentes, preencher
+  url e anonKey vindas do painel do projeto e mudar ativado para true.
+  Nesta previa, sem Supabase ativo, app e CRM conversam no mesmo navegador
+  por um espelho local. Isso nao sincroniza aparelhos diferentes.
+*/
+SUPABASE_CONFIG.projeto="crm-inovar-ambiental";
+SUPABASE_CONFIG.canalRealtime="inovar-ordens-repasse";
+const SYNC_ESPELHO="inovar-sync-espelho";
+const SYNC_FILA="inovar-sync-fila-app";
+let syncUltimoAplicado=0;
+let syncPublicando=false;
+function supabaseAtivo(){return !!(SUPABASE_CONFIG.ativado&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey)}
+function publicarEspelhoSync(){
+ if(syncPublicando)return;
+ try{
+  const anterior=JSON.parse(localStorage.getItem(SYNC_ESPELHO)||"{}");
+  const espelho={...anterior,origem:"app-profissional",quando:Date.now(),projeto:SUPABASE_CONFIG.projeto,
+   ordens:(db.ordens||[]).map(o=>({...o,clienteDados:o.cliente}))};
+  localStorage.setItem(SYNC_ESPELHO,JSON.stringify(espelho));
+  syncUltimoAplicado=espelho.quando;
+  const fila=JSON.parse(localStorage.getItem(SYNC_FILA)||"[]");
+  fila.push({tipo:"ordens",quando:new Date().toISOString(),projeto:SUPABASE_CONFIG.projeto});
+  localStorage.setItem(SYNC_FILA,JSON.stringify(fila.slice(-200)));
+ }catch(e){console.warn(e)}
+}
+function ordemDoCrmParaApp(o){
+ const cliente=o.clienteDados||(typeof o.cliente==="object"?o.cliente:{nome:o.cliente||""});
+ return {...o,cliente:{nome:cliente.nome||o.cliente||"",tipo:cliente.tipo||"",doc:cliente.doc||"",tel:cliente.tel||"",email:cliente.email||"",endereco:cliente.endereco||o.localExecucao||""},
+  fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[]),assinaturaAplicador:o.assinaturaAplicador||"",assinaturaCliente:o.assinaturaCliente||""};
+}
+function aplicarEspelhoSync(){
+ let espelho=null;
+ try{espelho=JSON.parse(localStorage.getItem(SYNC_ESPELHO)||"null")}catch(e){}
+ if(!espelho||espelho.origem!=="crm"||!espelho.quando||espelho.quando<=syncUltimoAplicado||!Array.isArray(espelho.ordens))return false;
+ syncUltimoAplicado=espelho.quando;
+ const atuais=db.ordens||[];
+ db.ordens=espelho.ordens.map(remota=>{
+  const nome=(remota.clienteDados&&remota.clienteDados.nome)||remota.cliente||"";
+  const local=atuais.find(o=>String(o.id)===String(remota.id))
+   ||atuais.find(o=>String(o.numero)===String(remota.numero)&&o.cliente&&o.cliente.nome===nome);
+  const convertida=ordemDoCrmParaApp(remota);
+  if(!local)return convertida;
+  return {...local,...convertida,
+   fotos:convertida.fotos.length?convertida.fotos:(local.fotos||[]),
+   assinaturaAplicador:convertida.assinaturaAplicador||local.assinaturaAplicador||"",
+   assinaturaCliente:convertida.assinaturaCliente||local.assinaturaCliente||""};
+ });
+ syncPublicando=true;
+ localStorage.setItem("inovar-app-profissional",JSON.stringify(db));
+ syncPublicando=false;
+ return true;
+}
+async function sincronizarOrdemCompleta(o){
+ if(!supabaseAtivo())return null;
+ const resultado=await atualizarOrdemNoSupabase(o.id,{
+  status:o.status,descricao:o.descricao,obs:o.obs,fotos:o.fotos||[],
+  assinatura_aplicador:o.assinaturaAplicador||"",assinatura_cliente:o.assinaturaCliente||"",
+  aplicador:o.aplicador||"",atualizado_em:new Date().toISOString()
+ });
+ await supabaseRest("or_produtos?ordem_id=eq."+encodeURIComponent(o.id),{method:"DELETE"});
+ if((o.produtos||[]).length){
+  await supabaseRest("or_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(o.produtos.map(pr=>({
+   ordem_id:o.id,produto_id:pr.produtoId||null,produto_nome:pr.nome,quantidade:pr.quantidade,unidade:pr.unidade
+  })))});
+ }
+ return resultado;
+}
+window.addEventListener("storage",e=>{
+ if(e.key===SYNC_ESPELHO&&aplicarEspelhoSync()&&$("#app").style.display==="block")render();
+});
+window.addEventListener("focus",()=>{if(aplicarEspelhoSync()&&$("#app").style.display==="block")render()});
+aplicarEspelhoSync();
+const renderBaseSync=render;
+render=function(){aplicarEspelhoSync();renderBaseSync()};
+
 </script>
 </body>
 </html>

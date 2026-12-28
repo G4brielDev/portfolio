@@ -220,6 +220,8 @@ dialog h3{color:var(--verde);font-size:18px}
     </div>
     <section id="sec-inicio">
       <h2>Início</h2><p class="desc">Resumo da operação de hoje.</p>
+      <div class="aviso" id="sync-status">Ligação com o app do profissional preparada para o Supabase crm-inovar-ambiental. Nesta prévia, CRM e app conversam no mesmo navegador. Em aparelhos diferentes, a conversa entra com o Supabase ativo.</div>
+      <div class="acoes" style="margin:0 0 14px"><a class="btn sec peq" style="text-decoration:none" href="app-profissional/">App do profissional de campo</a><a class="btn sec peq" style="text-decoration:none" href="app-financeiro/">App do financeiro</a></div>
       <div class="kpis" id="kpis"></div>
       <div id="alertas"></div>
       <h2 style="font-size:17px;margin:18px 0 10px">Chamados pendentes</h2>
@@ -348,6 +350,7 @@ dialog h3{color:var(--verde);font-size:18px}
     <section id="sec-ordens">
       <div class="topo"><h2>Ordens de Repasse</h2><a class="btn sec peq" style="text-decoration:none" href="app-profissional/">App do profissional de campo</a><input class="busca" id="busca-or" placeholder="Buscar OR, contrato ou cliente"><button class="btn peq" data-or-novo-tipo="contrato">Nova OR de contrato</button><button class="btn sec peq" data-or-novo-tipo="avulso">Nova OR de serviço avulso</button></div>
       <p class="desc">Controle total da OR ligada ao contrato ou ao serviço avulso: produtos do estoque, confirmar, fechar, documentos e envio para o e-mail cadastrado do cliente.</p>
+      <div class="aviso" id="sync-status-or">OR, status, fotos, assinaturas, produtos e baixa de estoque estão mapeados para conversar com o app do profissional. Nesta prévia, a conversa vale no mesmo navegador. Entre aparelhos diferentes, depende do Supabase ativo.</div>
       <div class="topo" id="filtro-ordens"></div>
       <div id="lista-ordens"></div>
     </section>
@@ -517,7 +520,7 @@ if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;const liquidos=["insetici
 db.produtos.forEach((p,i)=>{if(!p.id)p.id="produto-"+(i+1)+"-"+String(p.nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")});
 db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
 (db.entradas||[]).forEach(e=>{if(!e.produtoId){const pr=db.produtos.find(x=>x.nome===e.produto);if(pr)e.produtoId=pr.id}});
-const salvar=()=>localStorage.setItem("inovar-crm",JSON.stringify(db));
+const salvar=()=>{localStorage.setItem("inovar-crm",JSON.stringify(db));if(typeof publicarEspelhoSync==="function")publicarEspelhoSync("crm")};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let periodo={de:"",ate:""};
 try{periodo={...periodo,...JSON.parse(localStorage.getItem("inovar-crm-periodo")||"{}")}}catch(e){}
@@ -1815,6 +1818,126 @@ formularios.whatsapp={titulo:"Editar número de WhatsApp",html:(w={})=>`
  }};
 const renderBase3=render;
 render=function(){renderBase3();renderWhatsApp()};
+
+/*
+  LIGACAO CRM, APP DO PROFISSIONAL E APP DO FINANCEIRO
+  Projeto Supabase previsto: crm-inovar-ambiental.
+  Nenhuma chave inventada. Para ativar entre aparelhos diferentes, preencher
+  url e anonKey vindas do painel do projeto e mudar ativado para true.
+  Tabelas previstas: profissionais, clientes, contratos, produtos,
+  ordens_repasse, or_produtos e contas_receber.
+  Nesta previa, sem Supabase ativo, CRM e apps conversam no mesmo navegador
+  por um espelho local. Isso prova o fluxo na aprovacao, mas nao sincroniza
+  aparelhos diferentes.
+*/
+SUPABASE_CONFIG.projeto="crm-inovar-ambiental";
+SUPABASE_CONFIG.canalRealtime="inovar-ordens-repasse";
+const SYNC_ESPELHO="inovar-sync-espelho";
+const SYNC_FILA="inovar-sync-fila-crm";
+let syncUltimoAplicado=0;
+let syncPublicando=false;
+function supabaseAtivo(){return !!(SUPABASE_CONFIG.ativado&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey)}
+function filaSync(){try{return JSON.parse(localStorage.getItem(SYNC_FILA)||"[]")}catch(e){return[]}}
+function enfileirarSync(tipo,id){
+ const fila=filaSync().filter(x=>!(x.tipo===tipo&&String(x.id)===String(id)));
+ fila.push({tipo,id:String(id||""),quando:new Date().toISOString(),projeto:SUPABASE_CONFIG.projeto});
+ localStorage.setItem(SYNC_FILA,JSON.stringify(fila.slice(-200)));
+}
+function ordemParaEspelho(o){
+ const cli=clientePorNome(o.cliente);
+ return {...o,clienteDados:{nome:o.cliente,tipo:cli.tipo||"",doc:cli.doc||"",tel:cli.tel||"",email:cli.email||"",endereco:cli.endereco||o.localExecucao||""}};
+}
+function publicarEspelhoSync(origem){
+ if(syncPublicando)return;
+ try{
+  const espelho={origem,quando:Date.now(),projeto:SUPABASE_CONFIG.projeto,
+   ordens:(db.ordens||[]).map(ordemParaEspelho),
+   produtos:(db.produtos||[]).map(p=>({id:p.id,nome:p.nome,estoque:p.estoque,minimo:p.minimo,unidade:p.unidade,validade:p.validade})),
+   contratos:(db.contratos||[]).map(c=>({...c}))};
+  localStorage.setItem(SYNC_ESPELHO,JSON.stringify(espelho));
+  syncUltimoAplicado=espelho.quando;
+  enfileirarSync("ordens_e_estoque",origem);
+  sincronizarComSupabase().catch(err=>console.warn("Sincronizacao Supabase pendente",err));
+ }catch(e){console.warn(e)}
+}
+function aplicarEspelhoSync(){
+ let espelho=null;
+ try{espelho=JSON.parse(localStorage.getItem(SYNC_ESPELHO)||"null")}catch(e){}
+ if(!espelho||espelho.origem!=="app-profissional"||!espelho.quando||espelho.quando<=syncUltimoAplicado)return false;
+ syncUltimoAplicado=espelho.quando;
+ let mudou=false;
+ (espelho.ordens||[]).forEach(remota=>{
+  const nome=typeof remota.cliente==="string"?remota.cliente:(remota.cliente&&remota.cliente.nome)||"";
+  let local=(db.ordens||[]).find(o=>String(o.id)===String(remota.id))
+   ||(db.ordens||[]).find(o=>String(o.numero)===String(remota.numero)&&o.cliente===nome);
+  if(!local){
+   local={...remota,cliente:nome};
+   delete local.clienteDados;
+   db.ordens.unshift(local);mudou=true;return;
+  }
+  const produtosAntes=JSON.stringify(local.produtos||[]);
+  ["status","descricao","obs","fotos","foto","assinaturaAplicador","assinaturaCliente","aplicador","produtos"].forEach(campo=>{
+   if(remota[campo]!==undefined&&JSON.stringify(local[campo])!==JSON.stringify(remota[campo])){local[campo]=remota[campo];mudou=true}
+  });
+  if(produtosAntes!==JSON.stringify(local.produtos||[])){
+   const antes=JSON.parse(produtosAntes);
+   (local.produtos||[]).forEach(pr=>{
+    const antigo=antes.find(x=>String(x.produtoId||x.nome)===String(pr.produtoId||pr.nome));
+    const diferenca=(+pr.quantidade||0)-(+((antigo||{}).quantidade)||0);
+    const produto=(db.produtos||[]).find(p=>String(p.id)===String(pr.produtoId)||p.nome===pr.nome);
+    if(produto&&diferenca)produto.estoque=Math.round(((+produto.estoque||0)-diferenca)*1000)/1000;
+   });
+   antes.forEach(pr=>{
+    if(!(local.produtos||[]).some(x=>String(x.produtoId||x.nome)===String(pr.produtoId||pr.nome))){
+     const produto=(db.produtos||[]).find(p=>String(p.id)===String(pr.produtoId)||p.nome===pr.nome);
+     if(produto)produto.estoque=Math.round(((+produto.estoque||0)+(+pr.quantidade||0))*1000)/1000;
+    }
+   });
+  }
+ });
+ if(mudou){
+  syncPublicando=true;
+  localStorage.setItem("inovar-crm",JSON.stringify(db));
+  syncPublicando=false;
+ }
+ return mudou;
+}
+async function sincronizarComSupabase(){
+ if(!supabaseAtivo())return null;
+ for(const ordem of (db.ordens||[])){
+  await supabaseRest("ordens_repasse?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
+   id:ordem.id,numero:ordem.numero,status:ordem.status,data:ordem.data,hora:ordem.hora,hora_fim:ordem.horaFim,
+   pragas:ordem.pragas,descricao:ordem.descricao,obs:ordem.obs,fotos:ordem.fotos||[],
+   assinatura_aplicador:ordem.assinaturaAplicador||"",assinatura_cliente:ordem.assinaturaCliente||"",
+   aplicador:ordem.aplicador||"",atualizado_em:new Date().toISOString()
+  })});
+  await supabaseRest("or_produtos?ordem_id=eq."+encodeURIComponent(ordem.id),{method:"DELETE"});
+  if((ordem.produtos||[]).length){
+   await supabaseRest("or_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(ordem.produtos.map(pr=>({
+    ordem_id:ordem.id,produto_id:pr.produtoId||null,produto_nome:pr.nome,quantidade:pr.quantidade,unidade:pr.unidade
+   })))});
+  }
+ }
+ for(const produto of (db.produtos||[])){
+  if(produto.id)await supabaseRest("produtos?id=eq."+encodeURIComponent(produto.id),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({estoque:produto.estoque,atualizado_em:new Date().toISOString()})});
+ }
+ localStorage.removeItem(SYNC_FILA);
+ return true;
+}
+function atualizarStatusSync(){
+ const texto=supabaseAtivo()
+  ?"Supabase ativo no projeto crm-inovar-ambiental. OR, status, fotos, assinaturas, produtos e baixa de estoque conversam entre CRM, app do profissional e financeiro."
+  :"Ligação preparada para o Supabase crm-inovar-ambiental, sem chave inventada. Nesta prévia, CRM e app do profissional conversam no mesmo navegador: OR, status, fotos, assinaturas e produtos. Em aparelhos diferentes, essa conversa depende do Supabase ativo. A baixa de estoque já acontece no CRM ao salvar a OR.";
+ ["#sync-status","#sync-status-or"].forEach(sel=>{const el=$(sel);if(el)el.textContent=texto});
+}
+window.addEventListener("storage",e=>{
+ if(e.key===SYNC_ESPELHO&&aplicarEspelhoSync())render();
+});
+window.addEventListener("focus",()=>{if(aplicarEspelhoSync())render()});
+aplicarEspelhoSync();
+const renderBaseSync=render;
+render=function(){aplicarEspelhoSync();renderBaseSync();atualizarStatusSync()};
+
 </script>
 </body>
 </html>
