@@ -713,7 +713,7 @@ $("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");i
 
 /* ===== Versao final: Supabase Auth por perfil =====
    Perfis: admin (CRM, acesso total), financeiro (app financeiro),
-   profissional (app da rua, so as proprias ORs via profissionais.user_id).
+   profissional (app da rua, so as proprias ORs via funcionarios.user_id).
    A chave publica publishable/anon entra em SUPABASE_CONFIG.anonKey ou,
    sem editar codigo, em localStorage "inovar-supabase-anon-key".
    Nunca service_role no front. Sem chave: modo demonstracao separado. */
@@ -751,14 +751,15 @@ async function supabaseAuthLogin(email,senha){
  if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
  sessaoSupabase=dados;
  try{localStorage.setItem("inovar-supabase-sessao",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token,user:dados.user}))}catch(e){}
- const perfis=await supabaseRestAuth("perfis_usuario?select=*&user_id=eq."+encodeURIComponent(dados.user.id));
+ let perfis=await supabaseRestAuth("profiles?select=*&id=eq."+encodeURIComponent(dados.user.id)).catch(()=>null);
+ if(!Array.isArray(perfis)||!perfis[0])perfis=await supabaseRestAuth("profiles?select=*&user_id=eq."+encodeURIComponent(dados.user.id)).catch(()=>null);
  perfilSupabase=Array.isArray(perfis)&&perfis[0]?perfis[0]:null;
  return {sessao:dados,perfil:perfilSupabase,papel:normalizarPapel(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil||perfilSupabase.tipo||perfilSupabase.role))};
 }
 async function supabaseRestAuth(caminho,opcoes={}){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
  const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
-  headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+(token||SUPABASE_CONFIG.anonKey),"Content-Type":"application/json",...(opcoes.headers||{})}});
+  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}});
  if(!r.ok)throw new Error("Supabase respondeu "+r.status);
  const txt=await r.text();return txt?JSON.parse(txt):null;
 }
@@ -1297,16 +1298,16 @@ $("#modal-form").addEventListener("submit",e=>{
 /*
   PONTO DE CONEXAO COM O SUPABASE
   CRM e app do profissional leem e gravam nas mesmas tabelas:
-  profissionais, clientes, contratos, produtos, ordens_repasse e or_produtos.
+  profissionais, clientes, contratos, produtos, ordens_servico e os_produtos.
   Para ativar, preencher url e anonKey do projeto e mudar ativado para true.
   Nenhuma chave inventada: o acesso ao Supabase ainda esta travado na senha.
   O profissional so ve as ORs dele, profissional_id, e confirmar ou fechar
   no app atualiza o status aqui no CRM.
 */
-const SUPABASE_CONFIG={url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"",ativado:false};
+const SUPABASE_CONFIG={url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"sb_publishable_Bpm43uTRqiUsS5oZIj5iXA_CgEI6zBp",ativado:true};
 async function supabaseRest(caminho,opcoes={}){
  if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
- const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{...opcoes,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+SUPABASE_CONFIG.anonKey,"Content-Type":"application/json",...(opcoes.headers||{})}});
+ const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{...opcoes,headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json",...(opcoes.headers||{})}});
  if(!resposta.ok)throw new Error("Supabase respondeu "+resposta.status);
  return resposta.status===204?null:resposta.json();
 }
@@ -2064,7 +2065,7 @@ render=function(){renderBase3();renderWhatsApp()};
   Nenhuma chave inventada. Para ativar entre aparelhos diferentes, preencher
   url e anonKey vindas do painel do projeto e mudar ativado para true.
   Tabelas previstas: profissionais, clientes, contratos, produtos,
-  ordens_repasse, or_produtos e contas_receber.
+  ordens_servico, os_produtos e contas_receber.
   Nesta previa, sem Supabase ativo, CRM e apps conversam no mesmo navegador
   por um espelho local. Isso prova o fluxo na aprovacao, mas nao sincroniza
   aparelhos diferentes.
@@ -2144,15 +2145,15 @@ function aplicarEspelhoSync(){
 async function sincronizarComSupabase(){
  if(!supabaseAtivo())return null;
  for(const ordem of (db.ordens||[])){
-  await supabaseRest("ordens_repasse?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
+  await supabaseRest("ordens_servico?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
    id:ordem.id,numero:ordem.numero,status:ordem.status,data:ordem.data,hora:ordem.hora,hora_fim:ordem.horaFim,
    pragas:ordem.pragas,descricao:ordem.descricao,obs:ordem.obs,fotos:ordem.fotos||[],
    assinatura_aplicador:ordem.assinaturaAplicador||"",assinatura_cliente:ordem.assinaturaCliente||"",
    aplicador:ordem.aplicador||"",atualizado_em:new Date().toISOString()
   })});
-  await supabaseRest("or_produtos?ordem_id=eq."+encodeURIComponent(ordem.id),{method:"DELETE"});
+  await supabaseRest("os_produtos?ordem_id=eq."+encodeURIComponent(ordem.id),{method:"DELETE"});
   if((ordem.produtos||[]).length){
-   await supabaseRest("or_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(ordem.produtos.map(pr=>({
+   await supabaseRest("os_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(ordem.produtos.map(pr=>({
     ordem_id:ordem.id,produto_id:pr.produtoId||null,produto_nome:pr.nome,quantidade:pr.quantidade,unidade:pr.unidade
    })))});
   }
