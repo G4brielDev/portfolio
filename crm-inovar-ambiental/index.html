@@ -178,6 +178,21 @@ dialog h3{color:var(--verde);font-size:18px}
 .wa-item .info{flex:1;min-width:180px}
 .wa-item .info b{display:block}
 .wa-item.ativo{border-color:var(--verde2);background:var(--verde-claro)}
+
+.dash-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:20px}
+.grafico{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px}
+.grafico h3{font-size:16px;color:var(--verde);margin-bottom:4px}
+.grafico .meta{margin-bottom:12px}
+.barra-grafico{display:grid;grid-template-columns:minmax(92px,1.1fr) 2fr minmax(74px,auto);gap:9px;align-items:center;margin-top:9px;font-size:13px}
+.barra-grafico .rotulo{color:var(--muted);font-weight:600;line-height:1.35}
+.barra-grafico .trilha{height:14px;background:#e6ece7;border-radius:99px;overflow:hidden}
+.barra-grafico .preenchimento{display:block;height:100%;min-width:0;background:var(--verde2);border-radius:99px}
+.barra-grafico .preenchimento.ambar{background:#d99a26}
+.barra-grafico .preenchimento.vermelho{background:var(--vermelho)}
+.barra-grafico .preenchimento.azul{background:var(--azul)}
+.barra-grafico .preenchimento.cinza{background:#8a978d}
+.barra-grafico .valor{text-align:right;font-weight:800;color:var(--texto);white-space:nowrap}
+@media(max-width:560px){.barra-grafico{grid-template-columns:1fr;gap:4px}.barra-grafico .valor{text-align:left}}
 </style>
 </head>
 <body>
@@ -208,6 +223,7 @@ dialog h3{color:var(--verde);font-size:18px}
     <div class="card periodo" id="filtro-periodo">
       <div class="campo-data"><label for="periodo-de">Filtrar por data, de</label><input id="periodo-de" type="date"></div>
       <div class="campo-data"><label for="periodo-ate">Até</label><input id="periodo-ate" type="date"></div>
+      <div class="campo-data"><label for="periodo-status">Status</label><select id="periodo-status"><option value="todos">Todos os status</option><option value="pendente">Pendente, aberta ou confirmada</option><option value="feito">Feito, fechada ou pago</option><option value="vencido">Vencido ou atrasado</option><option value="ocorrencia">Ocorrência</option></select></div>
       <div class="presets">
         <button type="button" data-periodo-preset="tudo">Tudo</button>
         <button type="button" data-periodo-preset="hoje">Hoje</button>
@@ -216,13 +232,14 @@ dialog h3{color:var(--verde);font-size:18px}
         <button type="button" data-periodo-preset="mes">Este mês</button>
         <button type="button" id="periodo-limpar">Limpar filtro</button>
       </div>
-      <p class="meta" id="periodo-rotulo" style="width:100%">Sem filtro de data, mostrando tudo. O período vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos, ordens de repasse e relatórios de WhatsApp.</p>
+      <p class="meta" id="periodo-rotulo" style="width:100%">Sem filtro de data e status, mostrando tudo. Os filtros valem para o dashboard, as listas com status, o controle de serviços e os relatórios de WhatsApp.</p>
     </div>
     <section id="sec-inicio">
-      <h2>Início</h2><p class="desc">Resumo da operação de hoje.</p>
+      <h2>Dashboard</h2><p class="desc">Financeiro, serviços feitos e pendentes no mês, chamados, produtos e estoque, respeitando os filtros de data e status acima.</p>
       <div class="aviso" id="sync-status">Ligação com o app do profissional preparada para o Supabase crm-inovar-ambiental. Nesta prévia, CRM e app conversam no mesmo navegador. Em aparelhos diferentes, a conversa entra com o Supabase ativo.</div>
       <div class="acoes" style="margin:0 0 14px"><a class="btn sec peq" style="text-decoration:none" href="app-profissional/">App do profissional de campo</a><a class="btn sec peq" style="text-decoration:none" href="app-financeiro/">App do financeiro</a></div>
       <div class="kpis" id="kpis"></div>
+      <div class="dash-grade" id="dashboard-graficos"></div>
       <div id="alertas"></div>
       <h2 style="font-size:17px;margin:18px 0 10px">Chamados pendentes</h2>
       <div id="inicio-chamados"></div>
@@ -522,7 +539,7 @@ db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
 (db.entradas||[]).forEach(e=>{if(!e.produtoId){const pr=db.produtos.find(x=>x.nome===e.produto);if(pr)e.produtoId=pr.id}});
 const salvar=()=>{localStorage.setItem("inovar-crm",JSON.stringify(db));if(typeof publicarEspelhoSync==="function")publicarEspelhoSync("crm")};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let periodo={de:"",ate:""};
+let periodo={de:"",ate:"",status:"todos"};
 try{periodo={...periodo,...JSON.parse(localStorage.getItem("inovar-crm-periodo")||"{}")}}catch(e){}
 const periodoAtivo=()=>Boolean(periodo.de||periodo.ate);
 function dentroPeriodo(data){
@@ -542,9 +559,110 @@ function salvarPeriodo(){localStorage.setItem("inovar-crm-periodo",JSON.stringif
 function renderPeriodo(){
  if(document.activeElement!==$("#periodo-de"))$("#periodo-de").value=periodo.de||"";
  if(document.activeElement!==$("#periodo-ate"))$("#periodo-ate").value=periodo.ate||"";
- $("#periodo-rotulo").textContent=periodoAtivo()
-  ?`Período filtrado: ${periodo.de?fmtData(periodo.de):"início"} até ${periodo.ate?fmtData(periodo.ate):"hoje"}. Vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos, ordens de repasse e relatórios de WhatsApp. Registro sem data fica fora do filtro.`
-  :"Sem filtro de data, mostrando tudo. O período vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos, ordens de repasse e relatórios de WhatsApp.";
+ if(document.activeElement!==$("#periodo-status"))$("#periodo-status").value=periodo.status||"todos";
+ $("#periodo-rotulo").textContent=(periodoAtivo()||(periodo.status&&periodo.status!=="todos"))
+  ?`Filtro ativo: ${periodo.de||periodo.ate?("de "+(periodo.de?fmtData(periodo.de):"início")+" até "+(periodo.ate?fmtData(periodo.ate):"hoje")):"todas as datas"}, status ${periodo.status==="todos"?"todos":periodo.status}. Vale para o dashboard, as listas com status e o controle de serviços. Registro sem data fica fora quando há filtro de data.`
+  :"Sem filtro de data e status, mostrando tudo. Os filtros valem para o dashboard, as listas com status, o controle de serviços e os relatórios de WhatsApp.";
+}
+
+const statusFiltroNome={todos:"Todos os status",pendente:"Pendente",feito:"Feito",vencido:"Vencido",ocorrencia:"Ocorrência"};
+function dentroStatus(categoria){
+ const st=periodo.status||"todos";
+ if(st==="todos")return true;
+ const grupos={pendente:["pendente","aberta","confirmada","mes-atual","a-fazer"],feito:["feito","finalizado","fechada","pago","encerrado"],vencido:["vencido","atrasado"],ocorrencia:["ocorrencia"]};
+ return (grupos[st]||[]).includes(categoria);
+}
+function statusProduto(p){
+ if(diasAte(p.validade)<0)return"vencido";
+ if(diasAte(p.validade)<=45||p.estoque<=p.minimo)return"pendente";
+ return"feito";
+}
+function graficoBarras(titulo,descricao,itens,formatar){
+ const max=Math.max(0,...itens.map(i=>+i[1]||0));
+ return `<div class="grafico"><h3>${titulo}</h3><p class="meta">${descricao}</p>${itens.map(([rotulo,valor,classe,detalhe])=>{
+  const pct=max?Math.max(valor?3:0,Math.round(valor/max*100)):0;
+  return `<div class="barra-grafico"><span class="rotulo">${rotulo}${detalhe?`<br><small>${detalhe}</small>`:""}</span><span class="trilha"><span class="preenchimento ${classe||""}" style="width:${pct}%"></span></span><span class="valor">${formatar(valor)}</span></div>`;
+ }).join("")}</div>`;
+}
+function contasDashboard(){
+ let bruto=null;
+ try{bruto=localStorage.getItem("inovar-financeiro")}catch(e){}
+ if(bruto!==null){
+  try{
+   const fin=JSON.parse(bruto);
+   const contas=Array.isArray(fin&&fin.contas)?fin.contas:[];
+   return {fonte:"Contas do app do financeiro neste aparelho.",contas:contas.map(c=>({...c,valor:+c.valor||0,statusReal:c.status==="pago"?"pago":(c.vencimento&&c.vencimento<iso(hoje)?"vencido":"pendente")}))};
+  }catch(e){}
+ }
+ const dosContratos=(db.contratos||[]).map(c=>({cliente:c.cliente,tipo:c.tipo,descricao:c.servico,valor:parseValor(c.valor),vencimento:c.renovacao||c.inicio,status:"pendente",dataPagamento:""})).filter(c=>!isNaN(c.valor)&&c.valor>0);
+ if(dosContratos.length)return{fonte:"Contas geradas dos contratos com valor numérico cadastrados no CRM.",contas:dosContratos.map(c=>({...c,statusReal:c.vencimento&&c.vencimento<iso(hoje)?"vencido":"pendente"}))};
+ const exemplos=[
+  {cliente:"Condomínio Parque das Águas (exemplo)",tipo:"contrato",descricao:"Mensalidade do controle de pragas (exemplo)",valor:850,vencimento:emDias(3),status:"pendente",dataPagamento:""},
+  {cliente:"Restaurante Sabor da Casa (exemplo)",tipo:"contrato",descricao:"Mensalidade da dedetização com certificado (exemplo)",valor:450,vencimento:emDias(-5),status:"pendente",dataPagamento:""},
+  {cliente:"Maria do Carmo Silva (exemplo)",tipo:"avulso",descricao:"Tratamento de cupins, serviço único (exemplo)",valor:600,vencimento:emDias(-2),status:"pago",dataPagamento:emDias(-2)},
+  {cliente:"João Pereira Santos (exemplo)",tipo:"avulso",descricao:"Dedetização residencial, serviço único (exemplo)",valor:280,vencimento:emDias(7),status:"pendente",dataPagamento:""}
+ ];
+ return{fonte:"Valores fictícios de demonstração, iguais aos do app do financeiro. Cadastre as contas reais no financeiro para o dashboard usar os valores da empresa.",contas:exemplos.map(c=>({...c,statusReal:c.status==="pago"?"pago":(c.vencimento<iso(hoje)?"vencido":"pendente")}))};
+}
+function renderDashboard(){
+ renderPeriodo();
+ const caixa=$("#dashboard-graficos");if(!caixa)return;
+ const mesAtual=iso(hoje).slice(0,7);
+ const {fonte,contas}=contasDashboard();
+ const dataConta=c=>c.statusReal==="pago"?(c.dataPagamento||c.vencimento):c.vencimento;
+ const contasFiltradas=contas.filter(c=>dentroPeriodo(dataConta(c))&&dentroStatus(c.statusReal));
+ const somaContas=lista=>lista.reduce((t,c)=>t+(+c.valor||0),0);
+ const pagas=contasFiltradas.filter(c=>c.statusReal==="pago");
+ const pendentesFin=contasFiltradas.filter(c=>c.statusReal==="pendente");
+ const vencidasFin=contasFiltradas.filter(c=>c.statusReal==="vencido");
+ const recebidoMes=contas.filter(c=>c.statusReal==="pago"&&String(dataConta(c)||"").startsWith(mesAtual)&&dentroPeriodo(dataConta(c))&&dentroStatus("pago"));
+ const mesesReceita=[];
+ for(let i=5;i>=0;i--){
+  const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1);
+  const chave=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  const total=somaContas(contas.filter(c=>c.statusReal==="pago"&&String(dataConta(c)||"").startsWith(chave)&&dentroPeriodo(dataConta(c))&&dentroStatus("pago")));
+  mesesReceita.push([nomeMes[d.getMonth()].slice(0,3)+"/"+String(d.getFullYear()).slice(2),total,i===0?"":"azul",""]);
+ }
+ const controles=db.controles||[];
+ const feitosControleMes=controles.filter(c=>c.feitos&&c.feitos[mesAtual]&&dentroPeriodo(c.feitos[mesAtual].data||mesAtual+"-01")).length;
+ const pendentesControleMes=controles.filter(c=>{
+  if(!mesDentroPeriodo(mesAtual))return false;
+  const meses=mesesDoControle(c);
+  return meses.some(m=>m.chave===mesAtual&&!m.feito);
+ }).length;
+ const ordens=db.ordens||[];
+ const feitosMes=(dentroStatus("fechada")?ordens.filter(o=>o.status==="fechada"&&String(o.data||"").startsWith(mesAtual)&&dentroPeriodo(o.data)).length+feitosControleMes:0);
+ const pendentesMes=(dentroStatus("pendente")?ordens.filter(o=>o.status!=="fechada"&&String(o.data||"").startsWith(mesAtual)&&dentroPeriodo(o.data)).length+pendentesControleMes:0);
+ const chamadosFiltrados=db.chamados.filter(c=>dentroPeriodo(c.data)&&dentroStatus(c.status));
+ const ordensFiltradas=ordens.filter(o=>dentroPeriodo(o.data)&&dentroStatus(o.status));
+ const produtosFiltrados=db.produtos.filter(p=>dentroPeriodo(p.validade)&&dentroStatus(statusProduto(p)));
+ const fmtDinheiro=v=>fmtValor(v)||"R$ 0,00";
+ caixa.innerHTML=
+  graficoBarras("Financeiro","Recebido, pendente e vencido no filtro de data e status. "+fonte,[
+   ["Recebido",somaContas(pagas),"",pagas.length+" conta(s)"],
+   ["Pendente",somaContas(pendentesFin),"ambar",pendentesFin.length+" conta(s)"],
+   ["Vencido",somaContas(vencidasFin),"vermelho",vencidasFin.length+" conta(s)"],
+   ["Recebido neste mês",somaContas(recebidoMes),"azul",recebidoMes.length+" conta(s)"]
+  ],fmtDinheiro)+
+  graficoBarras("Receitas dos últimos 6 meses","Valores recebidos por mês de pagamento, respeitando os filtros.",mesesReceita,fmtDinheiro)+
+  graficoBarras("Serviços do mês","Feitos: ORs fechadas e controles marcados como feitos neste mês. Pendentes: ORs abertas ou confirmadas e controles do mês ainda não feitos.",[
+   ["Feitos neste mês",feitosMes,"",""],
+   ["Pendentes neste mês",pendentesMes,"ambar",""],
+   ["ORs abertas",ordensFiltradas.filter(o=>o.status==="aberta").length,"azul","no filtro"],
+   ["ORs confirmadas",ordensFiltradas.filter(o=>o.status==="confirmada").length,"ambar","no filtro"],
+   ["ORs fechadas",ordensFiltradas.filter(o=>o.status==="fechada").length,"","no filtro"]
+  ],v=>String(v))+
+  graficoBarras("Chamados por status","Chamados no filtro de data e status.",Object.keys(statusNome).map(st=>[statusNome[st],chamadosFiltrados.filter(c=>c.status===st).length,st==="ocorrencia"?"vermelho":st==="pendente"?"ambar":st==="encerrado"?"cinza":"",""]),v=>String(v))+
+  graficoBarras("Produtos e estoque","Validade e nível de estoque no filtro.",[
+   ["Vencidos",produtosFiltrados.filter(p=>diasAte(p.validade)<0).length,"vermelho",""],
+   ["Vencendo em até 45 dias",produtosFiltrados.filter(p=>diasAte(p.validade)>=0&&diasAte(p.validade)<=45).length,"ambar",""],
+   ["Acabando no estoque",produtosFiltrados.filter(p=>p.estoque<=p.minimo).length,"ambar","estoque no mínimo ou abaixo"],
+   ["Em dia",produtosFiltrados.filter(p=>diasAte(p.validade)>45&&p.estoque>p.minimo).length,"",""]
+  ],v=>String(v))+
+  graficoBarras("Financeiro por origem","Contas a receber de contratos e serviços avulsos no filtro.",[
+   ["Contratos",somaContas(contasFiltradas.filter(c=>c.tipo!=="avulso")),"",contasFiltradas.filter(c=>c.tipo!=="avulso").length+" conta(s)"],
+   ["Serviços avulsos",somaContas(contasFiltradas.filter(c=>c.tipo==="avulso")),"azul",contasFiltradas.filter(c=>c.tipo==="avulso").length+" conta(s)"]
+  ],fmtDinheiro);
 }
 
 const icone=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
@@ -665,7 +783,8 @@ function render(){
  db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{const v=validadeInfo(p);if(v.classe!=="ok")alertas.push(`<b>${esc(p.nome)}:</b> <span class="validade ${v.classe}">${v.texto}</span>`)});
  db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{if(p.estoque<=p.minimo)alertas.push(`<b>${esc(p.nome)}:</b> estoque em ${fmtQtd(p.estoque,p.unidade)}, mínimo de ${fmtQtd(p.minimo,p.unidade)}.`)});
  $("#alertas").innerHTML=alertas.length?`<div class="aviso"><b>Atenção:</b><br>${alertas.join("<br>")}</div>`:"";
- const pendentes=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(c.status==="pendente"||c.status==="ocorrencia")&&dentroPeriodo(c.data));
+ renderDashboard();
+ const pendentes=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(c.status==="pendente"||c.status==="ocorrencia")&&dentroPeriodo(c.data)&&dentroStatus(c.status));
  $("#inicio-chamados").innerHTML=pendentes.length?pendentes.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado pendente. Tudo em dia.</div>`;
 
  const bc=($("#busca-cliente").value||"").toLowerCase();
@@ -677,17 +796,17 @@ function render(){
 
  $("#filtro-chamados").innerHTML=["todos",...Object.keys(statusNome)].map(s=>`<button class="btn sec peq" data-filtro-chamado="${s}" style="${filtroChamado===s?"background:var(--verde);color:#fff":""}">${s==="todos"?"Todos":statusNome[s]}</button>`).join("");
  const bch=($("#busca-chamado").value||"").toLowerCase();
- const chamados=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(filtroChamado==="todos"||c.status===filtroChamado)&&(c.titulo+" "+c.cliente).toLowerCase().includes(bch)&&dentroPeriodo(c.data));
+ const chamados=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(filtroChamado==="todos"||c.status===filtroChamado)&&(c.titulo+" "+c.cliente).toLowerCase().includes(bch)&&dentroPeriodo(c.data)&&dentroStatus(c.status));
  $("#lista-chamados").innerHTML=chamados.length?chamados.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado neste filtro.</div>`;
 
  const bp=($("#busca-produto").value||"").toLowerCase();
- const produtos=db.produtos.map((p,i)=>[p,i]).sort((a,b)=>diasAte(a[0].validade)-diasAte(b[0].validade)).filter(([p])=>p.nome.toLowerCase().includes(bp)&&dentroPeriodo(p.validade));
+ const produtos=db.produtos.map((p,i)=>[p,i]).sort((a,b)=>diasAte(a[0].validade)-diasAte(b[0].validade)).filter(([p])=>p.nome.toLowerCase().includes(bp)&&dentroPeriodo(p.validade)&&dentroStatus(statusProduto(p)));
  $("#lista-produtos").innerHTML=produtos.length?produtos.map(([p,i])=>{const v=validadeInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <p class="meta">Tipo: ${esc(p.tipo)} · Modo de aplicação: ${esc(p.aplicacao)}${p.principioAtivo?"<br>Princípio ativo: "+esc(p.principioAtivo)+(p.concentracao?" ("+esc(p.concentracao)+")":""):""}${p.grupoQuimico?" · Grupo químico: "+esc(p.grupoQuimico):""}${p.registro?"<br>Registro Ministério da Saúde: "+esc(p.registro):""}${p.classeToxicologica?" · "+esc(p.classeToxicologica):""}${p.fornecedor?"<br>Fornecedor: "+esc(p.fornecedor):""}${fmtValor(p.valor)?" · Valor por unidade: "+fmtValor(p.valor)+" / "+unidadeRotulo(p.unidade):""}<br>
   <span class="validade ${v.classe}">${v.texto}</span><br>Estoque: ${fmtQtd(p.estoque,p.unidade)}</p>${botoesEditarExcluir("produto",i)}</div>`}).join("")
   :`<div class="vazio">Nenhum produto encontrado.</div>`;
 
- const estoqueFiltrado=db.produtos.map((p,i)=>[p,i]).filter(([p])=>dentroPeriodo(p.validade));
+ const estoqueFiltrado=db.produtos.map((p,i)=>[p,i]).filter(([p])=>dentroPeriodo(p.validade)&&dentroStatus(statusProduto(p)));
  $("#lista-estoque").innerHTML=estoqueFiltrado.length?estoqueFiltrado.map(([p,i])=>{const v=validadeInfo(p),n=nivelInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <div class="barra"><i class="${n.classe}" style="width:${n.pct}%"></i></div>
   <p class="meta">${fmtQtd(p.estoque,p.unidade)} em estoque, mínimo de ${fmtQtd(p.minimo,p.unidade)}.${n.aviso}${p.fornecedor?"<br>Fornecedor: "+esc(p.fornecedor):""}${fmtValor(p.valor)?" · Valor por unidade: "+fmtValor(p.valor)+" / "+unidadeRotulo(p.unidade):""}<br><span class="validade ${v.classe}">${v.texto}</span></p>${botoesEditarExcluir("produto",i)}</div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
@@ -706,7 +825,7 @@ function render(){
 
  $("#filtro-ordens").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button class="btn sec peq" data-filtro-or="${v}" style="${filtroOrdem===v?"background:var(--verde);color:#fff":""}">${n}</button>`).join("");
  const bor=($("#busca-or").value||"").toLowerCase();
- const ordens=(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>(filtroOrdem==="todos"||o.status===filtroOrdem)&&(String(o.numero)+" "+o.cliente+" "+(o.contratoRotulo||"")+" "+(o.pragas||"")+" "+(o.equipe||"")).toLowerCase().includes(bor)&&dentroPeriodo(o.data));
+ const ordens=(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>(filtroOrdem==="todos"||o.status===filtroOrdem)&&dentroStatus(o.status)&&(String(o.numero)+" "+o.cliente+" "+(o.contratoRotulo||"")+" "+(o.pragas||"")+" "+(o.equipe||"")).toLowerCase().includes(bor)&&dentroPeriodo(o.data));
  $("#lista-ordens").innerHTML=ordens.length?ordens.map(([o,i])=>cardOrdem(o,i)).join(""):`<div class="vazio">Nenhuma Ordem de Repasse neste filtro.</div>`;
 }
 document.addEventListener("click",e=>{
@@ -1545,8 +1664,8 @@ function renderControles(){
   :"Sem filtro nesta tela, mostrando todos os meses, feitos, mês atual, a fazer e atrasados quando houver.";
  const controlesHtml=db.controles.map((c,i)=>{
    const meses=mesesDoControle(c);
-  const mesesFiltrados=meses.filter(m=>mesDentroControle(m.chave)&&(filtroControleStatus==="todos"||statusDoMes(m,atual)===filtroControleStatus));
-  if((periodoAtivo()||controlePeriodo.de||controlePeriodo.ate||filtroControleStatus!=="todos")&&!mesesFiltrados.length)return "";
+  const mesesFiltrados=meses.filter(m=>mesDentroControle(m.chave)&&(filtroControleStatus==="todos"||statusDoMes(m,atual)===filtroControleStatus)&&dentroStatus(statusDoMes(m,atual)));
+  if((periodoAtivo()||(periodo.status&&periodo.status!=="todos")||controlePeriodo.de||controlePeriodo.ate||filtroControleStatus!=="todos")&&!mesesFiltrados.length)return "";
   const feitos=meses.filter(m=>m.feito).length;
   const restantes=c.meses-feitos;
   const proximo=meses.find(m=>!m.feito);
@@ -1784,18 +1903,18 @@ document.addEventListener("click",e=>{
  const preset=e.target.closest("[data-periodo-preset]");
  if(preset){
   const tipo=preset.dataset.periodoPreset;
-  if(tipo==="tudo")periodo={de:"",ate:""};
-  else if(tipo==="hoje")periodo={de:iso(hoje),ate:iso(hoje)};
-  else if(tipo==="7")periodo={de:emDias(-6),ate:iso(hoje)};
-  else if(tipo==="30")periodo={de:emDias(-29),ate:iso(hoje)};
-  else if(tipo==="mes")periodo={de:iso(hoje).slice(0,8)+"01",ate:iso(hoje)};
+  if(tipo==="tudo")periodo={de:"",ate:"",status:periodo.status||"todos"};
+  else if(tipo==="hoje")periodo={de:iso(hoje),ate:iso(hoje),status:periodo.status||"todos"};
+  else if(tipo==="7")periodo={de:emDias(-6),ate:iso(hoje),status:periodo.status||"todos"};
+  else if(tipo==="30")periodo={de:emDias(-29),ate:iso(hoje),status:periodo.status||"todos"};
+  else if(tipo==="mes")periodo={de:iso(hoje).slice(0,8)+"01",ate:iso(hoje),status:periodo.status||"todos"};
   salvarPeriodo();render();return;
  }
- if(e.target.id==="periodo-limpar"){periodo={de:"",ate:""};salvarPeriodo();render();return}
+ if(e.target.id==="periodo-limpar"){periodo={de:"",ate:"",status:"todos"};salvarPeriodo();render();return}
 });
-["periodo-de","periodo-ate"].forEach(id=>{
+["periodo-de","periodo-ate","periodo-status"].forEach(id=>{
  $("#"+id).addEventListener("change",()=>{
-  periodo={de:$("#periodo-de").value,ate:$("#periodo-ate").value};
+  periodo={de:$("#periodo-de").value,ate:$("#periodo-ate").value,status:$("#periodo-status").value};
   if(periodo.de&&periodo.ate&&periodo.de>periodo.ate)[periodo.de,periodo.ate]=[periodo.ate,periodo.de];
   salvarPeriodo();render();
  });

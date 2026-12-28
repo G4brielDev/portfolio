@@ -79,6 +79,27 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
 .doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:26px;padding-top:12px}
 @media(max-width:560px){.grade{grid-template-columns:1fr}.doc{padding:18px 12px}.doc .assinaturas{grid-template-columns:1fr}}
 @media print{body *{visibility:hidden!important}#area-doc,#area-doc *{visibility:visible!important}#area-doc{position:absolute;left:0;top:0;width:100%}.doc{border:0;margin:0}}
+
+.dash-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:20px}
+.grafico{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px}
+.grafico h3{font-size:16px;color:var(--verde);margin-bottom:4px}
+.grafico .meta{margin-bottom:12px}
+.barra-grafico{display:grid;grid-template-columns:minmax(92px,1.1fr) 2fr minmax(74px,auto);gap:9px;align-items:center;margin-top:9px;font-size:13px}
+.barra-grafico .rotulo{color:var(--muted);font-weight:600;line-height:1.35}
+.barra-grafico .trilha{height:14px;background:#e6ece7;border-radius:99px;overflow:hidden}
+.barra-grafico .preenchimento{display:block;height:100%;min-width:0;background:var(--verde2);border-radius:99px}
+.barra-grafico .preenchimento.ambar{background:#d99a26}
+.barra-grafico .preenchimento.vermelho{background:var(--vermelho)}
+.barra-grafico .preenchimento.azul{background:var(--azul)}
+.barra-grafico .preenchimento.cinza{background:#8a978d}
+.barra-grafico .valor{text-align:right;font-weight:800;color:var(--texto);white-space:nowrap}
+@media(max-width:560px){.barra-grafico{grid-template-columns:1fr;gap:4px}.barra-grafico .valor{text-align:left}}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px}
+.kpi b{font-size:28px;color:var(--verde);display:block}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi.alerta b{color:var(--ambar)}
 </style>
 </head>
 <body>
@@ -111,8 +132,16 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
       <h2>Minhas ORs do dia</h2>
       <p class="desc">Ordens de Repasse enviadas para você. Toque em Abrir OR para ver cliente, endereço, horário, pragas e produtos, confirmar e fechar o serviço.</p>
       <div class="aviso" id="sync-aviso"></div>
+      <div class="kpis" id="kpis-profissional"></div>
+      <div class="dash-grade" id="dashboard-profissional"></div>
       <div class="filtros">
-        <div class="campo"><label for="filtro-data">Data do serviço</label><input id="filtro-data" type="date"></div>
+        <div class="campo"><label for="filtro-data">Data do serviço, de</label><input id="filtro-data" type="date"></div>
+        <div class="campo"><label for="filtro-data-ate">Até</label><input id="filtro-data-ate" type="date"></div>
+        <div class="presets" id="filtro-periodo-app">
+          <button type="button" data-periodo-app="hoje">Hoje</button>
+          <button type="button" data-periodo-app="mes">Este mês</button>
+          <button type="button" data-periodo-app="tudo">Tudo</button>
+        </div>
         <div class="presets" id="filtro-status"></div>
       </div>
       <div id="lista-ors"></div>
@@ -259,7 +288,7 @@ $("#form-login").addEventListener("submit",e=>{
  salvar();
  $("#profissional-nome").textContent=db.profissional.nome||db.profissional.email;
  $("#login").style.display="none";$("#app").style.display="block";
- $("#filtro-data").value=iso(hoje);
+ $("#filtro-data").value=iso(hoje);$("#filtro-data-ate").value=iso(hoje);
  render();
 });
 $("#sair").addEventListener("click",()=>{$("#app").style.display="none";$("#login").style.display="flex"});
@@ -281,18 +310,41 @@ function cardOrdem(o,i){
   ${o.cliente.tel?`<a href="tel:${esc(o.cliente.tel.replace(/\D/g,""))}">Ligar para o cliente</a>`:""}
  </div></div>`;
 }
+function graficoBarras(titulo,descricao,itens){
+ const max=Math.max(0,...itens.map(i=>+i[1]||0));
+ return `<div class="grafico"><h3>${titulo}</h3><p class="meta">${descricao}</p>${itens.map(([rotulo,valor,classe])=>{
+  const pct=max?Math.max(valor?3:0,Math.round(valor/max*100)):0;
+  return `<div class="barra-grafico"><span class="rotulo">${rotulo}</span><span class="trilha"><span class="preenchimento ${classe||""}" style="width:${pct}%"></span></span><span class="valor">${valor}</span></div>`;
+ }).join("")}</div>`;
+}
+
 function render(){
  $("#sync-aviso").textContent=SUPABASE_CONFIG.ativado
   ?"Conectado ao Supabase. As ORs vêm do CRM e confirmar ou fechar aqui atualiza o site."
   :"Prévia ligada ao CRM no mesmo navegador: OR, status, fotos, assinaturas e produtos conversam aqui. Em aparelhos diferentes, a conversa depende do Supabase crm-inovar-ambiental ativo. A baixa de estoque acontece no CRM ao salvar a OR.";
  $("#filtro-status").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button type="button" data-filtro="${v}" class="${filtroStatus===v?"sel":""}">${n}</button>`).join("");
- const data=$("#filtro-data").value||iso(hoje);
- const lista=db.ordens.map((o,i)=>[o,i]).filter(([o])=>o.data===data&&(filtroStatus==="todos"||o.status===filtroStatus))
-  .sort((a,b)=>String(a[0].hora||"").localeCompare(String(b[0].hora||"")));
+ const de=$("#filtro-data").value||"", ate=$("#filtro-data-ate").value||"";
+ const dentroData=o=>(!de||o.data>=de)&&(!ate||o.data<=ate);
+ const mesAtual=iso(hoje).slice(0,7);
+ const feitasMes=db.ordens.filter(o=>o.status==="fechada"&&String(o.data||"").startsWith(mesAtual)).length;
+ const pendentesMes=db.ordens.filter(o=>o.status!=="fechada"&&String(o.data||"").startsWith(mesAtual)).length;
+ $("#kpis-profissional").innerHTML=`
+  <div class="kpi"><b>${feitasMes}</b><span>ORs feitas neste mês</span></div>
+  <div class="kpi ${pendentesMes?"alerta":""}"><b>${pendentesMes}</b><span>ORs pendentes neste mês</span></div>
+  <div class="kpi"><b>${db.ordens.filter(o=>o.data===iso(hoje)&&o.status!=="fechada").length}</b><span>ORs pendentes hoje</span></div>`;
+ const noPeriodo=db.ordens.filter(o=>dentroData(o)&&(filtroStatus==="todos"||o.status===filtroStatus));
+ $("#dashboard-profissional").innerHTML=graficoBarras("Minhas ORs por status","Contagem no filtro de data e status acima do gráfico, na lista abaixo.",[
+  ["Abertas",noPeriodo.filter(o=>o.status==="aberta").length,"azul"],
+  ["Confirmadas",noPeriodo.filter(o=>o.status==="confirmada").length,"ambar"],
+  ["Fechadas, feitas",noPeriodo.filter(o=>o.status==="fechada").length,""]
+ ]);
+ const lista=db.ordens.map((o,i)=>[o,i]).filter(([o])=>dentroData(o)&&(filtroStatus==="todos"||o.status===filtroStatus))
+  .sort((a,b)=>String(a[0].data||"").localeCompare(String(b[0].data||""))||String(a[0].hora||"").localeCompare(String(b[0].hora||"")));
  $("#lista-ors").innerHTML=lista.length?lista.map(([o,i])=>cardOrdem(o,i)).join("")
-  :`<div class="vazio">Nenhuma OR para você em ${fmtData(data)} neste filtro.<br>Quando o escritório enviar uma OR pelo CRM, ela aparece aqui.</div>`;
+  :`<div class="vazio">Nenhuma OR para você neste filtro de data e status.<br>Quando o escritório enviar uma OR pelo CRM, ela aparece aqui.</div>`;
 }
-$("#filtro-data").addEventListener("change",render);
+["filtro-data","filtro-data-ate"].forEach(id=>$("#"+id).addEventListener("change",render));
+$("#filtro-periodo-app").addEventListener("click",e=>{const b=e.target.closest("[data-periodo-app]");if(!b)return;const tipo=b.dataset.periodoApp;if(tipo==="hoje"){$("#filtro-data").value=iso(hoje);$("#filtro-data-ate").value=iso(hoje)}else if(tipo==="mes"){$("#filtro-data").value=iso(hoje).slice(0,8)+"01";const fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);$("#filtro-data-ate").value=fim.toISOString().slice(0,10)}else{$("#filtro-data").value="";$("#filtro-data-ate").value=""}render()});
 document.addEventListener("click",e=>{
  const f=e.target.closest("[data-filtro]");if(f){filtroStatus=f.dataset.filtro;render();return}
  const st=e.target.closest("[data-status]");

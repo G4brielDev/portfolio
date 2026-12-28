@@ -73,6 +73,21 @@ dialog::backdrop{background:rgba(10,25,14,.55)}
 .modal-corpo{padding:20px}
 .modal-corpo h3{color:var(--verde);margin-bottom:4px}
 @media(max-width:560px){.grade{grid-template-columns:1fr}.linha-conta{flex-direction:column}.valor{font-size:18px}header .tit{font-size:14px}}
+
+.dash-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:20px}
+.grafico{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px}
+.grafico h3{font-size:16px;color:var(--verde);margin-bottom:4px}
+.grafico .meta{margin-bottom:12px}
+.barra-grafico{display:grid;grid-template-columns:minmax(92px,1.1fr) 2fr minmax(74px,auto);gap:9px;align-items:center;margin-top:9px;font-size:13px}
+.barra-grafico .rotulo{color:var(--muted);font-weight:600;line-height:1.35}
+.barra-grafico .trilha{height:14px;background:#e6ece7;border-radius:99px;overflow:hidden}
+.barra-grafico .preenchimento{display:block;height:100%;min-width:0;background:var(--verde2);border-radius:99px}
+.barra-grafico .preenchimento.ambar{background:#d99a26}
+.barra-grafico .preenchimento.vermelho{background:var(--vermelho)}
+.barra-grafico .preenchimento.azul{background:var(--azul)}
+.barra-grafico .preenchimento.cinza{background:#8a978d}
+.barra-grafico .valor{text-align:right;font-weight:800;color:var(--texto);white-space:nowrap}
+@media(max-width:560px){.barra-grafico{grid-template-columns:1fr;gap:4px}.barra-grafico .valor{text-align:left}}
 </style>
 </head>
 <body>
@@ -109,24 +124,6 @@ dialog::backdrop{background:rgba(10,25,14,.55)}
       <a href="../app-profissional/">App do profissional de campo</a>
     </div>
 
-    <div class="kpis" id="kpis"></div>
-
-    <section class="card">
-      <h3>Resumo do mês</h3>
-      <p class="meta" id="resumo-mes"></p>
-    </section>
-
-    <section class="card">
-      <h3>Valores por cliente</h3>
-      <p class="meta">Totais do filtro atual, separados entre recebido e pendente.</p>
-      <div id="valores-cliente"></div>
-    </section>
-
-    <div class="topo">
-      <h2>Contas a receber</h2>
-      <input class="busca" id="busca" placeholder="Buscar cliente ou serviço">
-      <button class="btn peq" id="nova-conta" type="button">Nova conta</button>
-    </div>
     <div class="filtros">
       <div><label for="filtro-de">Vencimento de</label><input id="filtro-de" type="date"></div>
       <div><label for="filtro-ate">Até</label><input id="filtro-ate" type="date"></div>
@@ -151,6 +148,30 @@ dialog::backdrop{background:rgba(10,25,14,.55)}
       <button type="button" data-preset="mes">Este mês</button>
       <button type="button" data-preset="30">Próximos 30 dias</button>
       <button type="button" data-preset="vencidos">Vencidos</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <h3>Dashboard financeiro</h3>
+      <p class="meta">Gráficos de receitas, contas pagas, pendentes e vencidas, respeitando os filtros de data, status e origem acima.</p>
+      <div class="dash-grade" id="graficos-financeiro" style="margin:12px 0 0"></div>
+    </section>
+
+    <section class="card">
+      <h3>Resumo do mês</h3>
+      <p class="meta" id="resumo-mes"></p>
+    </section>
+
+    <section class="card">
+      <h3>Valores por cliente</h3>
+      <p class="meta">Totais do filtro atual, separados entre recebido e pendente.</p>
+      <div id="valores-cliente"></div>
+    </section>
+
+    <div class="topo">
+      <h2>Contas a receber</h2>
+      <input class="busca" id="busca" placeholder="Buscar cliente ou serviço">
+      <button class="btn peq" id="nova-conta" type="button">Nova conta</button>
     </div>
     <div id="lista-contas"></div>
   </main>
@@ -327,6 +348,46 @@ function contasFiltradas(){
  }).sort((a,b)=>String(a[0].vencimento).localeCompare(String(b[0].vencimento)));
 }
 
+const nomeMesFin=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function graficoBarras(titulo,descricao,itens,formatar){
+ const max=Math.max(0,...itens.map(i=>+i[1]||0));
+ return `<div class="grafico"><h3>${titulo}</h3><p class="meta">${descricao}</p>${itens.map(([rotulo,valor,classe,detalhe])=>{
+  const pct=max?Math.max(valor?3:0,Math.round(valor/max*100)):0;
+  return `<div class="barra-grafico"><span class="rotulo">${rotulo}${detalhe?`<br><small>${detalhe}</small>`:""}</span><span class="trilha"><span class="preenchimento ${classe||""}" style="width:${pct}%"></span></span><span class="valor">${formatar(valor)}</span></div>`;
+ }).join("")}</div>`;
+}
+function renderGraficosFinanceiro(lista){
+ const caixa=$("#graficos-financeiro");if(!caixa)return;
+ const soma=arr=>arr.reduce((t,[c])=>t+(+c.valor||0),0);
+ const pagas=lista.filter(([c])=>statusReal(c)==="pago");
+ const pendentes=lista.filter(([c])=>statusReal(c)==="pendente");
+ const vencidas=lista.filter(([c])=>statusReal(c)==="vencido");
+ const mesAtual=iso(hoje).slice(0,7);
+ const recebidoMes=lista.filter(([c])=>statusReal(c)==="pago"&&String(c.dataPagamento||c.vencimento||"").startsWith(mesAtual));
+ const pendenteMes=lista.filter(([c])=>statusReal(c)!=="pago"&&String(c.vencimento||"").startsWith(mesAtual));
+ const meses=[];
+ for(let i=5;i>=0;i--){
+  const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1);
+  const chave=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  meses.push([nomeMesFin[d.getMonth()].slice(0,3)+"/"+String(d.getFullYear()).slice(2),soma(lista.filter(([c])=>statusReal(c)==="pago"&&String(c.dataPagamento||c.vencimento||"").startsWith(chave))),i===0?"":"azul",""]);
+ }
+ caixa.innerHTML=
+  graficoBarras("Contas a receber","Pagas, pendentes e vencidas no filtro atual.",[
+   ["Pagas",soma(pagas),"",pagas.length+" conta(s)"],
+   ["Pendentes",soma(pendentes),"ambar",pendentes.length+" conta(s)"],
+   ["Vencidas",soma(vencidas),"vermelho",vencidas.length+" conta(s)"]
+  ],fmtValor)+
+  graficoBarras("Receitas dos últimos 6 meses","Valores recebidos por mês de pagamento, no filtro atual.",meses,fmtValor)+
+  graficoBarras("Mês atual","Recebido e ainda pendente ou vencido com vencimento neste mês, no filtro atual.",[
+   ["Recebido neste mês",soma(recebidoMes),"",recebidoMes.length+" conta(s)"],
+   ["Pendente ou vencido neste mês",soma(pendenteMes),"ambar",pendenteMes.length+" conta(s)"]
+  ],fmtValor)+
+  graficoBarras("Por origem","Contratos e serviços avulsos no filtro atual.",[
+   ["Contratos",soma(lista.filter(([c])=>c.tipo!=="avulso")),"",lista.filter(([c])=>c.tipo!=="avulso").length+" conta(s)"],
+   ["Serviços avulsos",soma(lista.filter(([c])=>c.tipo==="avulso")),"azul",lista.filter(([c])=>c.tipo==="avulso").length+" conta(s)"]
+  ],fmtValor);
+}
+
 function render(){
  $("#sync-aviso").textContent=SUPABASE_CONFIG.ativado
   ?"Supabase ativo no projeto crm-inovar-ambiental. As contas a receber conversam com o CRM entre aparelhos."
@@ -341,7 +402,7 @@ function render(){
   <div class="kpi alerta"><b>${fmtValor(soma(vencidas))}</b><span>Vencido no filtro</span></div>
   <div class="kpi"><b>${fmtValor(soma(pagas))}</b><span>Recebido no filtro</span></div>
   <div class="kpi"><b>${lista.length}</b><span>Contas no filtro</span></div>`;
-
+ renderGraficosFinanceiro(lista);
  const mesAtual=iso(hoje).slice(0,7);
  const doMes=db.contas.filter(c=>String(c.vencimento||"").startsWith(mesAtual));
  const recebidoMes=db.contas.filter(c=>c.status==="pago"&&String(c.dataPagamento||c.vencimento||"").startsWith(mesAtual));
