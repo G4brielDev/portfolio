@@ -61,6 +61,21 @@ h2{font-size:21px;color:var(--verde);margin-bottom:4px}
 .tag.pj{background:#efe6f7;color:#5b3a8e}
 .tag.contrato{background:var(--verde-claro);color:var(--verde)}
 .tag.avulso{background:#fdf0d5;color:var(--ambar)}
+.tag.aberta{background:#e3ecfa;color:var(--azul)}
+.tag.confirmada{background:#fdf0d5;color:var(--ambar)}
+.tag.fechada{background:var(--verde-claro);color:var(--verde)}
+.tag.atrasado{background:#fbe3e1;color:var(--vermelho)}
+.tag.mes-atual{background:#fdf0d5;color:var(--ambar)}
+.tag.a-fazer{background:#e6e9e6;color:#556}
+.or-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 16px;margin-top:10px}
+.or-grade div{font-size:13px;color:var(--muted)}
+.or-grade b{display:block;color:var(--texto);font-size:14px}
+dialog.grande{width:min(96vw,980px)}
+.doc .grade-doc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0}
+.doc .grade-doc table{margin:0}
+.doc .rolagem{overflow-x:auto}
+.doc h3{color:var(--verde);margin:18px 0 6px}
+@media(max-width:700px){.doc{padding:20px 14px}.doc .grade-doc{grid-template-columns:1fr}.doc .assin{grid-template-columns:1fr}}
 .acoes{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
 .acoes button{border:1px solid var(--borda);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--muted)}
 .acoes button:hover{border-color:var(--verde);color:var(--verde)}
@@ -104,7 +119,7 @@ dialog h3{color:var(--verde);font-size:18px}
 #foto-preview{max-width:100%;max-height:220px;border-radius:10px;margin-top:10px;display:none}
 .nota-rascunho{background:#fdf6e0;border:1px solid #ecd9a0;color:#6b5510;border-radius:10px;padding:10px 13px;font-size:13px;margin-top:8px}
 .doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:30px;padding-top:12px}
-@media print{body>*{display:none!important}#area-doc{display:block!important}.doc{border:0;margin:0;max-width:none}}
+@media print{body *{visibility:hidden!important}#area-doc,#area-doc *{visibility:visible!important}#area-doc{position:absolute;left:0;top:0;width:100%}.doc{border:0;margin:0;max-width:none}}
 
 .meses{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .mes{border:1px solid var(--borda);border-radius:10px;padding:12px;font-size:13px}
@@ -186,7 +201,7 @@ dialog h3{color:var(--verde);font-size:18px}
         <button type="button" data-periodo-preset="mes">Este mês</button>
         <button type="button" id="periodo-limpar">Limpar filtro</button>
       </div>
-      <p class="meta" id="periodo-rotulo" style="width:100%">Sem filtro de data, mostrando tudo. O período vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos e relatórios de WhatsApp.</p>
+      <p class="meta" id="periodo-rotulo" style="width:100%">Sem filtro de data, mostrando tudo. O período vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos, ordens de repasse e relatórios de WhatsApp.</p>
     </div>
     <section id="sec-inicio">
       <h2>Início</h2><p class="desc">Resumo da operação de hoje.</p>
@@ -230,6 +245,12 @@ dialog h3{color:var(--verde);font-size:18px}
     <section id="sec-servicos">
       <div class="topo"><h2>Controle de serviços</h2><button class="btn peq" data-novo="controle">Novo controle</button></div>
       <p class="desc">Cliente com dia fixo no mês, por exemplo todo dia 01. Veja os meses restantes do contrato, o mês já feito e o tipo de serviço de cada mês.</p>
+      <div class="card periodo" id="filtro-controle">
+        <div class="campo-data"><label for="controle-de">Filtrar por data, de</label><input id="controle-de" type="date"></div>
+        <div class="campo-data"><label for="controle-ate">Até</label><input id="controle-ate" type="date"></div>
+        <div class="presets" id="controle-status-filtro"></div>
+        <p class="meta" id="controle-filtro-rotulo" style="width:100%"></p>
+      </div>
       <div id="lista-controles"></div>
     </section>
 
@@ -306,6 +327,13 @@ dialog h3{color:var(--verde);font-size:18px}
       <div id="lista-contratos"></div>
     </section>
 
+    <section id="sec-ordens">
+      <div class="topo"><h2>Ordens de Repasse</h2><a class="btn sec peq" style="text-decoration:none" href="app-profissional/">App do profissional de campo</a><input class="busca" id="busca-or" placeholder="Buscar OR, contrato ou cliente"><button class="btn peq" data-novo="ordem">Nova OR</button></div>
+      <p class="desc">Controle total da OR ligada ao contrato ou ao serviço avulso: produtos do estoque, confirmar, fechar, documentos e envio para o e-mail cadastrado do cliente.</p>
+      <div class="topo" id="filtro-ordens"></div>
+      <div id="lista-ordens"></div>
+    </section>
+
     <section id="sec-whatsapp">
       <div class="topo"><h2>WhatsApp</h2></div>
       <p class="desc">Cadastre o número da empresa e conecte pelo QR code, como no WhatsApp Web.</p>
@@ -376,6 +404,20 @@ dialog h3{color:var(--verde);font-size:18px}
 </div>
 
 <dialog id="modal"><h3 id="modal-titulo"></h3><form id="modal-form" method="dialog"></form></dialog>
+<dialog id="modal-or" class="grande" aria-labelledby="modal-or-titulo">
+ <div class="topo"><h3 id="modal-or-titulo" style="flex:1">Ordem de Repasse</h3><button class="btn sec peq" type="button" id="modal-or-fechar">Fechar visualização</button></div>
+ <div id="modal-or-corpo"></div>
+ <h3 style="margin-top:20px">Documentos deste serviço</h3>
+ <p class="meta">Abra o documento da OR, confira em tamanho maior, imprima ou salve em PDF e envie para o e-mail cadastrado do cliente.</p>
+ <div class="acoes" id="modal-or-docs">
+  <button type="button" data-or-doc="aviso">Aviso de dedetização</button>
+  <button type="button" data-or-doc="ficha">Ficha técnica</button>
+  <button type="button" data-or-doc="comprovante">Comprovante de execução</button>
+  <button type="button" id="modal-or-imprimir">Imprimir ou salvar PDF</button>
+  <button type="button" id="modal-or-email">Enviar documento por e-mail</button>
+ </div>
+ <div id="area-doc-or"></div>
+</dialog>
 <dialog id="confirmacao-exclusao" aria-labelledby="confirmacao-titulo">
  <h3 id="confirmacao-titulo">Excluir cliente?</h3>
  <p id="confirmacao-texto"></p>
@@ -393,10 +435,10 @@ const diasAte=s=>Math.round((new Date(s+"T12:00")-new Date(iso(hoje)+"T12:00"))/
 
 const seed={
  clientes:[
-  {nome:"Condomínio Parque das Águas (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0001",criadoEm:emDias(-90),endereco:"Camaragibe/PE",ocorrencia:"Portaria pede agendamento com 48h de antecedência."},
-  {nome:"Maria do Carmo Silva (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0002",criadoEm:emDias(-60),endereco:"São Lourenço da Mata/PE",ocorrencia:""},
-  {nome:"Restaurante Sabor da Casa (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0003",criadoEm:emDias(-45),endereco:"Recife/PE",ocorrencia:"Aplicação só fora do horário de almoço."},
-  {nome:"João Pereira Santos (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0004",criadoEm:emDias(-15),endereco:"Camaragibe/PE",ocorrencia:""}
+  {nome:"Condomínio Parque das Águas (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0001",email:"contato@condominio-exemplo.com.br",criadoEm:emDias(-90),endereco:"Camaragibe/PE",ocorrencia:"Portaria pede agendamento com 48h de antecedência."},
+  {nome:"Maria do Carmo Silva (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0002",email:"maria@exemplo.com.br",criadoEm:emDias(-60),endereco:"São Lourenço da Mata/PE",ocorrencia:""},
+  {nome:"Restaurante Sabor da Casa (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0003",email:"contato@restaurante-exemplo.com.br",criadoEm:emDias(-45),endereco:"Recife/PE",ocorrencia:"Aplicação só fora do horário de almoço."},
+  {nome:"João Pereira Santos (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0004",email:"joao@exemplo.com.br",criadoEm:emDias(-15),endereco:"Camaragibe/PE",ocorrencia:""}
  ],
  chamados:[
   {titulo:"Dedetização de baratas na cozinha",cliente:"Restaurante Sabor da Casa (exemplo)",data:emDias(0),status:"pendente",obs:"Retorno de garantia.",produtos:[{produtoId:"gel-mata-baratas",nome:"Gel mata-baratas 30g",tipo:"Gel inseticida",aplicacao:"Aplicação em pontos",unidade:"un",quantidade:2}]},
@@ -415,13 +457,18 @@ const seed={
   {nome:"Distribuidora de produtos profissionais (exemplo)",tel:"(81) 90000-0010",criadoEm:emDias(-80),obs:"Entrega em 2 dias úteis."},
   {nome:"Atacado de saneantes (exemplo)",tel:"(81) 90000-0011",criadoEm:emDias(-40),obs:"Pedido mínimo para frete grátis."}
  ],
- contratos:[
-  {cliente:"Condomínio Parque das Águas (exemplo)",tipo:"contrato",servico:"Controle de pragas mensal e limpeza semestral de reservatório",inicio:emDias(-90),renovacao:emDias(275),valor:"a combinar"},
-  {cliente:"Restaurante Sabor da Casa (exemplo)",tipo:"contrato",servico:"Dedetização mensal com certificado",inicio:emDias(-45),renovacao:emDias(320),valor:"a combinar"},
-  {cliente:"Maria do Carmo Silva (exemplo)",tipo:"avulso",servico:"Tratamento de cupins, serviço único",inicio:emDias(-2),renovacao:"",valor:"a combinar"},
-  {cliente:"João Pereira Santos (exemplo)",tipo:"avulso",servico:"Dedetização residencial, serviço único",inicio:emDias(-1),renovacao:"",valor:"a combinar"}
+  contratos:[
+   {id:"contrato-1",cliente:"Condomínio Parque das Águas (exemplo)",tipo:"contrato",servico:"Controle de pragas mensal e limpeza semestral de reservatório",inicio:emDias(-90),renovacao:emDias(275),valor:"a combinar"},
+  {id:"contrato-2",cliente:"Restaurante Sabor da Casa (exemplo)",tipo:"contrato",servico:"Dedetização mensal com certificado",inicio:emDias(-45),renovacao:emDias(320),valor:"a combinar"},
+  {id:"contrato-3",cliente:"Maria do Carmo Silva (exemplo)",tipo:"avulso",servico:"Tratamento de cupins, serviço único",inicio:emDias(-2),renovacao:"",valor:"a combinar"},
+  {id:"contrato-4",cliente:"João Pereira Santos (exemplo)",tipo:"avulso",servico:"Dedetização residencial, serviço único",inicio:emDias(-1),renovacao:"",valor:"a combinar"}
  ],
- whatsapps:[],
+  ordens:[
+   {id:"or-1",numero:1,contratoId:"contrato-2",cliente:"Restaurante Sabor da Casa (exemplo)",contratoRotulo:"Contrato · Dedetização mensal com certificado",pragas:"Barata, Escorpião, Formigas Doceiras, Rato Camundongo (Catita)",data:emDias(1),hora:"08:00",horaFim:"08:30",emissao:emDias(0),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Revisão mensal para controle e desinfestação nas dependências do restaurante (exemplo).",obs:"Aplicação fora do horário de almoço.",garantia:emDias(31),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"gel-mata-baratas",nome:"Gel mata-baratas 30g",tipo:"Gel inseticida",aplicacao:"Aplicação em pontos",unidade:"un",quantidade:2}]},
+   {id:"or-2",numero:2,contratoId:"contrato-1",cliente:"Condomínio Parque das Águas (exemplo)",contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"inseticida-liquido",nome:"Inseticida líquido concentrado 1L",tipo:"Inseticida",aplicacao:"Pulverização",unidade:"un",quantidade:1}]},
+   {id:"or-3",numero:3,contratoId:"contrato-3",cliente:"Maria do Carmo Silva (exemplo)",contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(-2),hora:"14:00",horaFim:"15:00",emissao:emDias(-3),equipe:"Equipe Terra (exemplo)",status:"fechada",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Retorno em 30 dias.",garantia:emDias(28),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"Cupins no madeiramento do telhado.",naoconf:"",medidas:"Aplicação localizada e orientação de monitoramento.",riscos:"",aplicador:"",resp:"",registroResp:"",produtos:[{produtoId:"cupinicida",nome:"Cupinicida concentrado 1L",tipo:"Cupinicida",aplicacao:"Injeção e pulverização",unidade:"un",quantidade:1}]}
+  ],
+  whatsapps:[],
  whatsappAtivoId:"",
  relatoriosWhatsApp:[],
  entradas:[
@@ -444,6 +491,10 @@ if(!Array.isArray(db.whatsapps)){
 }
 if(!Array.isArray(db.relatoriosWhatsApp))db.relatoriosWhatsApp=[];
 if(!Array.isArray(db.entradas))db.entradas=structuredClone(seed.entradas);
+if(!Array.isArray(db.ordens))db.ordens=structuredClone(seed.ordens);
+db.clientes.forEach(c=>{if(c.email===undefined)c.email=""});
+db.contratos.forEach((c,i)=>{if(!c.id)c.id="contrato-"+(i+1)+"-"+Date.now()});
+db.ordens.forEach((o,i)=>{if(!o.id)o.id="or-"+(i+1)+"-"+Date.now();if(!o.numero)o.numero=i+1;if(!Array.isArray(o.produtos))o.produtos=[];if(!o.status)o.status="aberta"});
 db.produtos.forEach((p,i)=>{if(!p.id)p.id="produto-"+(i+1)+"-"+String(p.nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")});
 db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
 (db.entradas||[]).forEach(e=>{if(!e.produtoId){const pr=db.produtos.find(x=>x.nome===e.produto);if(pr)e.produtoId=pr.id}});
@@ -470,8 +521,8 @@ function renderPeriodo(){
  if(document.activeElement!==$("#periodo-de"))$("#periodo-de").value=periodo.de||"";
  if(document.activeElement!==$("#periodo-ate"))$("#periodo-ate").value=periodo.ate||"";
  $("#periodo-rotulo").textContent=periodoAtivo()
-  ?`Período filtrado: ${periodo.de?fmtData(periodo.de):"início"} até ${periodo.ate?fmtData(periodo.ate):"hoje"}. Vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos e relatórios de WhatsApp. Registro sem data fica fora do filtro.`
-  :"Sem filtro de data, mostrando tudo. O período vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos e relatórios de WhatsApp.";
+  ?`Período filtrado: ${periodo.de?fmtData(periodo.de):"início"} até ${periodo.ate?fmtData(periodo.ate):"hoje"}. Vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos, ordens de repasse e relatórios de WhatsApp. Registro sem data fica fora do filtro.`
+  :"Sem filtro de data, mostrando tudo. O período vale para painel, clientes, chamados, produtos, estoque e entradas, controle de serviços, documentos, contratos, ordens de repasse e relatórios de WhatsApp.";
 }
 
 const icone=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`;
@@ -484,6 +535,7 @@ const abas=[
  ["servicos","Controle de serviços","M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16l2 2 4-4"],
  ["documentos","Documentos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"],
  ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"],
+ ["ordens","Ordens de Repasse","M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"],
  ["whatsapp","WhatsApp","M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"]
 ];
 $("#menu").innerHTML=abas.map(([id,nome,p])=>`<button data-aba="${id}">${icone(p)}${nome}</button>`).join("");
@@ -501,7 +553,32 @@ $("#form-login").addEventListener("submit",e=>{
 });
 $("#sair").addEventListener("click",()=>{$("#app").style.display="none";$("#login").style.display="flex"});
 
-let filtroChamado="todos", filtroContrato="todos";
+let filtroChamado="todos", filtroContrato="todos", filtroOrdem="todos";
+const statusOrdemNome={aberta:"Aberta",confirmada:"Confirmada",fechada:"Fechada"};
+const clientePorNome=nome=>db.clientes.find(c=>c.nome===nome)||{};
+const rotuloContrato=c=>c?((c.tipo==="contrato"?"Contrato":"Serviço avulso")+" · "+(c.servico||"")):"";
+function cardOrdem(o,i){
+ const cli=clientePorNome(o.cliente);
+ return `<div class="card"><h3>OR Nº ${esc(o.numero)} <span class="tag ${o.status}">${statusOrdemNome[o.status]||esc(o.status)}</span></h3>
+ <p class="meta"><b>${esc(o.cliente)}</b><br>${esc(o.contratoRotulo||"")}</p>
+ <div class="or-grade">
+  <div>Tipo de serviço, pragas<b>${esc(o.pragas||"A preencher")}</b></div>
+  <div>Data do serviço<b>${fmtData(o.data)}${o.hora?" às "+esc(o.hora):""}${o.horaFim?" até "+esc(o.horaFim):""}</b></div>
+  <div>Tipo<b>Ordem de Repasse</b></div>
+  <div>Data de emissão<b>${fmtData(o.emissao)}</b></div>
+  <div>Equipe<b>${esc(o.equipe||"A preencher")}</b></div>
+  <div>E-mail do cliente<b>${esc(cli.email||"Sem e-mail cadastrado")}</b></div>
+ </div>
+ ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a esta OR.</p>`}
+ <div class="acoes">
+  <button type="button" data-or-ver="${i}">Visualizar OR</button>
+  <button type="button" data-editar="ordem:${i}">Editar OR</button>
+  ${o.status==="aberta"?`<button type="button" data-or-status="${i}:confirmada">Confirmar OR</button>`:""}
+  ${o.status!=="fechada"?`<button type="button" data-or-status="${i}:fechada">Fechar OR</button>`:""}
+  <button type="button" data-or-email="${i}">Enviar por e-mail</button>
+  <button type="button" class="perigo" data-excluir="ordem:${i}">Excluir</button>
+ </div></div>`;
+}
 const statusNome={pendente:"Pendente",finalizado:"Finalizado",encerrado:"Encerrado",ocorrencia:"Ocorrência"};
 
 function validadeInfo(p){
@@ -533,6 +610,7 @@ function render(){
   <div class="kpi"><b>${pend}</b><span>Chamados pendentes</span></div>
   <div class="kpi ${ocorr?"alerta":""}"><b>${ocorr}</b><span>Ocorrências abertas</span></div>
   <div class="kpi"><b>${db.contratos.filter(c=>c.tipo==="contrato"&&dentroPeriodo(c.inicio)).length}</b><span>Contratos ativos</span></div>
+  <div class="kpi"><b>${(db.ordens||[]).filter(o=>o.status!=="fechada"&&dentroPeriodo(o.data)).length}</b><span>ORs abertas ou confirmadas</span></div>
   <div class="kpi ${venc?"alerta":""}"><b>${venc}</b><span>Produtos vencidos ou perto</span></div>
   <div class="kpi ${baixo?"alerta":""}"><b>${baixo}</b><span>Itens acabando no estoque</span></div>`;
  const alertas=[];
@@ -545,7 +623,7 @@ function render(){
  const bc=($("#busca-cliente").value||"").toLowerCase();
  const clientes=db.clientes.map((c,i)=>[c,i]).filter(([c])=>c.nome.toLowerCase().includes(bc)&&dentroPeriodo(c.criadoEm));
  $("#lista-clientes").innerHTML=clientes.length?clientes.map(([c,i])=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
-  <p class="meta">${esc(c.doc)} · ${esc(c.tel)}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p>
+  <p class="meta">${esc(c.doc)} · ${esc(c.tel)}${c.email?" · "+esc(c.email):" · sem e-mail cadastrado"}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p>
   <div class="acoes"><button type="button" data-editar-cliente="${i}">Editar</button><button type="button" class="perigo" data-excluir-cliente="${i}">Excluir</button></div></div>`).join("")
   :`<div class="vazio">Nenhum cliente encontrado.</div>`;
 
@@ -574,14 +652,26 @@ function render(){
  const bct=($("#busca-contrato").value||"").toLowerCase();
  const contratos=db.contratos.map((c,i)=>[c,i]).filter(([c])=>(filtroContrato==="todos"||c.tipo===filtroContrato)&&(c.cliente+" "+c.servico).toLowerCase().includes(bct)&&dentroPeriodo(c.inicio));
  $("#lista-contratos").innerHTML=contratos.length?contratos.map(([c,i])=>`<div class="card"><h3>${esc(c.cliente)} <span class="tag ${c.tipo}">${c.tipo==="contrato"?"Contrato":"Serviço avulso"}</span></h3>
-  <p class="meta">${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}${c.renovacao?" · Renovação: "+fmtData(c.renovacao):""} · Valor: ${esc(c.valor)}</p>${botoesEditarExcluir("contrato",i)}</div>`).join("")
+  <p class="meta">${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}${c.renovacao?" · Renovação: "+fmtData(c.renovacao):""} · Valor: ${esc(c.valor)}<br>ORs vinculadas: ${(db.ordens||[]).filter(o=>o.contratoId===c.id).length}</p>
+  <div class="acoes"><button type="button" data-or-nova-contrato="${i}">Nova OR deste registro</button><button type="button" data-or-ver-contrato="${i}">Ver ORs</button><button type="button" data-editar="contrato:${i}">Editar</button><button type="button" class="perigo" data-excluir="contrato:${i}">Excluir</button></div></div>`).join("")
   :`<div class="vazio">Nenhum registro neste filtro.</div>`;
+
+ $("#filtro-ordens").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button class="btn sec peq" data-filtro-or="${v}" style="${filtroOrdem===v?"background:var(--verde);color:#fff":""}">${n}</button>`).join("");
+ const bor=($("#busca-or").value||"").toLowerCase();
+ const ordens=(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>(filtroOrdem==="todos"||o.status===filtroOrdem)&&(String(o.numero)+" "+o.cliente+" "+(o.contratoRotulo||"")+" "+(o.pragas||"")+" "+(o.equipe||"")).toLowerCase().includes(bor)&&dentroPeriodo(o.data));
+ $("#lista-ordens").innerHTML=ordens.length?ordens.map(([o,i])=>cardOrdem(o,i)).join(""):`<div class="vazio">Nenhuma Ordem de Repasse neste filtro.</div>`;
 }
 document.addEventListener("click",e=>{
  const st=e.target.closest("[data-status]");
  if(st){const[i,s]=st.dataset.status.split(":");db.chamados[+i].status=s;salvar();render();return}
  const fc=e.target.closest("[data-filtro-chamado]");if(fc){filtroChamado=fc.dataset.filtroChamado;render();return}
  const ft=e.target.closest("[data-filtro-contrato]");if(ft){filtroContrato=ft.dataset.filtroContrato;render();return}
+ const fo=e.target.closest("[data-filtro-or]");if(fo){filtroOrdem=fo.dataset.filtroOr;render();return}
+ const os=e.target.closest("[data-or-status]");if(os){const[i,st]=os.dataset.orStatus.split(":");const ordem=db.ordens[+i];if(ordem){ordem.status=st;salvar();render();if($("#modal-or").open)abrirOrdem(+i)}return}
+ const ov=e.target.closest("[data-or-ver]");if(ov){abrirOrdem(+ov.dataset.orVer);return}
+ const oe=e.target.closest("[data-or-email]");if(oe){enviarOrdemEmail(+oe.dataset.orEmail);return}
+ const onc=e.target.closest("[data-or-nova-contrato]");if(onc){abrirModalOrdem(null,+onc.dataset.orNovaContrato);return}
+ const ovc=e.target.closest("[data-or-ver-contrato]");if(ovc){const c=db.contratos[+ovc.dataset.orVerContrato];filtroOrdem="todos";$("#busca-or").value=c?c.cliente:"";abrirAba("ordens");render();return}
  const ed=e.target.closest("[data-editar-chamado]");if(ed){abrirModal("chamado",+ed.dataset.editarChamado);return}
  const dc=e.target.closest("[data-doc-chamado]");if(dc){const i=+dc.dataset.docChamado;abrirAba("documentos");prepararDocs();$("#doc-chamado").value=String(i);aplicarChamadoNoDoc();gerarDoc();return}
  const ec=e.target.closest("[data-editar-cliente]");if(ec){abrirModal("cliente",+ec.dataset.editarCliente);return}
@@ -590,7 +680,7 @@ document.addEventListener("click",e=>{
  const xg=e.target.closest("[data-excluir]");if(xg){const[t,i]=xg.dataset.excluir.split(":");pedirExclusao(t,+i);return}
  const nv=e.target.closest("[data-novo]");if(nv)abrirModal(nv.dataset.novo);
 });
-["busca-cliente","busca-chamado","busca-produto","busca-contrato"].forEach(id=>$("#"+id).addEventListener("input",render));
+["busca-cliente","busca-chamado","busca-produto","busca-contrato","busca-or"].forEach(id=>$("#"+id).addEventListener("input",render));
 
 let exclusaoPendente=null;
 function confirmarExclusao({titulo,texto,botao,acao}){
@@ -602,10 +692,10 @@ function confirmarExclusao({titulo,texto,botao,acao}){
 }
 function pedirExclusaoCliente(indice){
  const cliente=db.clientes[indice];if(!cliente)return;
- const vinculados=(db.chamados||[]).filter(c=>c.cliente===cliente.nome).length+(db.contratos||[]).filter(c=>c.cliente===cliente.nome).length+(db.controles||[]).filter(c=>c.cliente===cliente.nome).length;
+ const vinculados=(db.chamados||[]).filter(c=>c.cliente===cliente.nome).length+(db.contratos||[]).filter(c=>c.cliente===cliente.nome).length+(db.controles||[]).filter(c=>c.cliente===cliente.nome).length+(db.ordens||[]).filter(o=>o.cliente===cliente.nome).length;
  confirmarExclusao({
   titulo:"Excluir cliente?",
-  texto:`Você está prestes a excluir o cadastro de <b>${esc(cliente.nome)}</b> (${cliente.tipo==="PF"?"pessoa física":"pessoa jurídica"}).`+(vinculados?`<br>Existem ${vinculados} registro(s) vinculado(s) a este nome em chamados, contratos ou controle de serviços. Esses registros não serão apagados, apenas o cadastro do cliente.`:""),
+  texto:`Você está prestes a excluir o cadastro de <b>${esc(cliente.nome)}</b> (${cliente.tipo==="PF"?"pessoa física":"pessoa jurídica"}).`+(vinculados?`<br>Existem ${vinculados} registro(s) vinculado(s) a este nome em chamados, contratos, controle de serviços ou ordens de repasse. Esses registros não serão apagados, apenas o cadastro do cliente.`:""),
   botao:"Sim, excluir cliente",
   acao:()=>{db.clientes.splice(indice,1)}
  });
@@ -613,9 +703,9 @@ function pedirExclusaoCliente(indice){
 function pedirExclusao(tipo,indice){
  const cfg={
   produto:()=>{const p=db.produtos[indice];if(!p)return null;
-   const chamados=(db.chamados||[]).filter(c=>(c.produtos||[]).some(pr=>pr.produtoId===p.id)).length;
+   const chamados=(db.chamados||[]).filter(c=>(c.produtos||[]).some(pr=>pr.produtoId===p.id)).length+(db.ordens||[]).filter(o=>(o.produtos||[]).some(pr=>pr.produtoId===p.id)).length;
    const entradas=(db.entradas||[]).filter(e=>e.produtoId===p.id||e.produto===p.nome).length;
-   return{titulo:"Excluir produto?",nome:p.nome,detalhe:`Estoque atual de ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, validade ${fmtData(p.validade)}.`+((chamados||entradas)?`<br>Existem ${chamados} chamado(s) e ${entradas} entrada(s) vinculados a este produto. Esses registros antigos não serão apagados, mas o produto sai do cadastro e do estoque.`:""),botao:"Sim, excluir produto",acao:()=>db.produtos.splice(indice,1)}},
+   return{titulo:"Excluir produto?",nome:p.nome,detalhe:`Estoque atual de ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, validade ${fmtData(p.validade)}.`+((chamados||entradas)?`<br>Existem ${chamados} chamado(s) ou OR(s) e ${entradas} entrada(s) vinculados a este produto. Esses registros antigos não serão apagados, mas o produto sai do cadastro e do estoque.`:""),botao:"Sim, excluir produto",acao:()=>db.produtos.splice(indice,1)}},
   entrada:()=>{const e=(db.entradas||[])[indice];if(!e)return null;
    return{titulo:"Excluir entrada do estoque?",nome:e.produto,detalhe:`Entrada de ${fmtQtd(e.qtd)} ${esc(e.unidade||"un")} em ${fmtData(e.data)}. Ao excluir, essa quantidade será retirada do estoque atual do produto.`,botao:"Sim, excluir entrada",acao:()=>{const p=db.produtos.find(x=>x.id===e.produtoId)||db.produtos.find(x=>x.nome===e.produto);if(p)p.estoque=Math.max(0,(+p.estoque||0)-(+e.qtd||0));db.entradas.splice(indice,1)}}},
   fornecedor:()=>{const f=db.fornecedores[indice];if(!f)return null;
@@ -624,7 +714,11 @@ function pedirExclusao(tipo,indice){
    const qtd=(c.produtos||[]).length;
    return{titulo:"Excluir chamado?",nome:c.titulo,detalhe:`Cliente: ${esc(c.cliente)} · Data: ${fmtData(c.data)} · Status: ${statusNome[c.status]||esc(c.status)}.`+(qtd?`<br>Os produtos usados neste chamado voltarão para o estoque.`:""),botao:"Sim, excluir chamado",acao:()=>{baixarEstoqueChamado(c,[]);db.chamados.splice(indice,1)}}},
   contrato:()=>{const c=db.contratos[indice];if(!c)return null;
-   return{titulo:c.tipo==="contrato"?"Excluir contrato?":"Excluir serviço avulso?",nome:c.cliente,detalhe:`${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}.`,botao:c.tipo==="contrato"?"Sim, excluir contrato":"Sim, excluir serviço avulso",acao:()=>db.contratos.splice(indice,1)}},
+   const ors=(db.ordens||[]).filter(o=>o.contratoId===c.id).length;
+   return{titulo:c.tipo==="contrato"?"Excluir contrato?":"Excluir serviço avulso?",nome:c.cliente,detalhe:`${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}.`+(ors?`<br>Existem ${ors} Ordem(ns) de Repasse vinculada(s). Elas não serão apagadas, apenas este registro.`:""),botao:c.tipo==="contrato"?"Sim, excluir contrato":"Sim, excluir serviço avulso",acao:()=>db.contratos.splice(indice,1)}},
+  ordem:()=>{const o=(db.ordens||[])[indice];if(!o)return null;
+   const qtd=(o.produtos||[]).length;
+   return{titulo:"Excluir Ordem de Repasse?",nome:"OR Nº "+o.numero+" · "+o.cliente,detalhe:`${esc(o.contratoRotulo||"")}<br>Data do serviço: ${fmtData(o.data)} · Status: ${statusOrdemNome[o.status]||esc(o.status)}.`+(qtd&&o.status!=="fechada"?`<br>Os produtos vinculados a esta OR voltarão para o estoque.`:"")+(qtd&&o.status==="fechada"?`<br>Como a OR está fechada, os produtos já usados não voltam para o estoque.`:""),botao:"Sim, excluir OR",acao:()=>{if(o.status!=="fechada")baixarEstoqueChamado(o,[]);db.ordens.splice(indice,1)}}},
   controle:()=>{const c=(db.controles||[])[indice];if(!c)return null;
    const feitos=Object.keys(c.feitos||{}).length;
    return{titulo:"Excluir controle de serviço?",nome:c.cliente,detalhe:`${esc(c.servico)}, todo dia ${String(c.dia).padStart(2,"0")} do mês, contrato de ${c.meses} meses com ${feitos} mês(es) já feito(s). O histórico de meses feitos deste controle também será apagado.`,botao:"Sim, excluir controle",acao:()=>db.controles.splice(indice,1)}},
@@ -649,17 +743,17 @@ $("#confirmacao-excluir").addEventListener("click",()=>{
 
 const campo=(nome,rotulo,tipo="text",extra="")=>`<label>${rotulo}</label><input name="${nome}" type="${tipo}" ${extra}>`;
 const opcoesClientes=sel=>db.clientes.map(c=>`<option ${c.nome===sel?"selected":""}>${esc(c.nome)}</option>`).join("");
-function secaoProdutosChamado(chamado){
+function secaoProdutosChamado(chamado,rotulo="Produtos do estoque usados neste chamado"){
  const usados={};(chamado&&chamado.produtos||[]).forEach(pr=>usados[pr.produtoId]=pr);
- if(!db.produtos.length)return `<label>Produtos do estoque usados neste chamado</label><div class="vazio">Nenhum produto cadastrado no estoque.</div>`;
- return `<label>Produtos do estoque usados neste chamado</label>
+ if(!db.produtos.length)return `<label>${rotulo}</label><div class="vazio">Nenhum produto cadastrado no estoque.</div>`;
+ return `<label>${rotulo}</label>
  <p class="meta">Marque os produtos cadastrados que serão usados e informe a quantidade. Ao salvar, a quantidade sai do estoque.</p>
  ${db.produtos.map(p=>{
   const usado=usados[p.id];const qtdAtual=usado?+usado.quantidade||0:0;
   const disponivel=(+p.estoque||0)+qtdAtual;const v=validadeInfo(p);
   return `<div class="prod-uso ${disponivel<=0?"indisponivel":""}">
-   <input type="checkbox" name="produtoUsado" value="${esc(p.id)}" ${usado?"checked":""} ${disponivel<=0?"disabled":""} aria-label="Usar ${esc(p.nome)} neste chamado">
-   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel)} ${esc(p.unidade||"un")}</b>${qtdAtual?` (estoque atual ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, já usados neste chamado ${fmtQtd(qtdAtual)} ${esc(p.unidade||"un")})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
+   <input type="checkbox" name="produtoUsado" value="${esc(p.id)}" ${usado?"checked":""} ${disponivel<=0?"disabled":""} aria-label="Usar ${esc(p.nome)}">
+   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel)} ${esc(p.unidade||"un")}</b>${qtdAtual?` (estoque atual ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, já vinculados aqui ${fmtQtd(qtdAtual)} ${esc(p.unidade||"un")})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
    <div class="qtd"><label>Quantidade</label><input name="qtd_${esc(p.id)}" type="number" min="0" step="any" max="${disponivel}" value="${usado?qtdAtual:1}" ${usado?"":"disabled"}></div>
   </div>`}).join("")}`;
 }
@@ -673,7 +767,7 @@ function lerProdutosChamado(form,chamadoAnterior){
   const disponivel=(+p.estoque||0)+(anteriores[p.id]||0);
   if(!quantidade||quantidade<=0){alert("Informe a quantidade usada de "+p.nome+".");return null}
   if(quantidade>disponivel){alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel)+" "+(p.unidade||"un")+".");return null}
-  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:p.unidade||"un",quantidade});
+  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:p.unidade||"un",quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
  }
  return escolhidos;
 }
@@ -696,7 +790,8 @@ const formularios={
    <label>Nome</label><input name="nome" required value="${esc(cliente.nome||"")}">
    <div class="grade"><div><label>Tipo</label><select name="tipo"><option value="PF" ${cliente.tipo==="PF"?"selected":""}>Pessoa física</option><option value="PJ" ${cliente.tipo==="PJ"?"selected":""}>Pessoa jurídica</option></select></div>
    <div><label>CPF ou CNPJ</label><input name="doc" value="${esc(cliente.doc||"")}"></div></div>
-   <div class="grade"><div><label>Telefone</label><input name="tel" type="tel" value="${esc(cliente.tel||"")}"></div><div><label>Endereço</label><input name="endereco" value="${esc(cliente.endereco||"")}"></div></div>
+   <div class="grade"><div><label>Telefone</label><input name="tel" type="tel" value="${esc(cliente.tel||"")}"></div><div><label>E-mail cadastrado</label><input name="email" type="email" placeholder="cliente@empresa.com.br" value="${esc(cliente.email||"")}"></div></div>
+   <label>Endereço</label><input name="endereco" value="${esc(cliente.endereco||"")}">
    <label>Ocorrência do cliente</label><textarea name="ocorrencia" rows="2" placeholder="Algo que a equipe precisa saber">${esc(cliente.ocorrencia||"")}</textarea>`,
    salvar:(d,form,indice)=>{
     if(indice===null||indice===undefined){d.criadoEm=iso(hoje);db.clientes.unshift(d);return true}
@@ -707,6 +802,7 @@ const formularios={
      (db.chamados||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
      (db.contratos||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
      (db.controles||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
+     (db.ordens||[]).forEach(o=>{if(o.cliente===nomeAnterior)o.cliente=d.nome});
     }
     return true;
    }},
@@ -725,14 +821,25 @@ const formularios={
    <label>Data de validade</label><input name="validade" type="date" required value="${esc(pr.validade||"")}">
    <div class="grade"><div><label>Quantidade em estoque</label><input name="estoque" type="number" step="any" min="0" value="${pr.estoque??0}"></div>
    <div><label>Estoque mínimo</label><input name="minimo" type="number" step="any" min="0" value="${pr.minimo??5}"></div></div>
-   <label>Unidade</label><input name="unidade" value="${esc(pr.unidade||"un")}">`,
+   <label>Unidade</label><input name="unidade" value="${esc(pr.unidade||"un")}">
+   <details style="margin-top:14px"><summary style="font-weight:700;color:var(--verde);cursor:pointer">Dados técnicos para aviso, ficha e comprovante</summary>
+   <div class="grade"><div><label>Grupo químico</label><input name="grupoQuimico" value="${esc(pr.grupoQuimico||"")}"></div>
+   <div><label>Princípio ativo</label><input name="principioAtivo" value="${esc(pr.principioAtivo||"")}"></div>
+   <div><label>Solvente</label><input name="solvente" value="${esc(pr.solvente||"")}"></div>
+   <div><label>Classe toxicológica</label><input name="classeToxicologica" value="${esc(pr.classeToxicologica||"")}"></div>
+   <div><label>Número do registro</label><input name="registro" value="${esc(pr.registro||"")}"></div>
+   <div><label>Concentração</label><input name="concentracao" value="${esc(pr.concentracao||"")}"></div>
+   <div><label>Diluição</label><input name="diluicao" value="${esc(pr.diluicao||"")}"></div></div>
+   <label>Informações médicas e antídotos</label><textarea name="infoMedica" rows="2">${esc(pr.infoMedica||"")}</textarea></details>`,
    salvar:(d,form,indice)=>{
     d.estoque=+d.estoque||0;d.minimo=+d.minimo||0;
     if(indice===null||indice===undefined){d.id="produto-"+Date.now();d.criadoEm=iso(hoje);db.produtos.unshift(d);return true}
     const anterior=db.produtos[indice];if(!anterior)return false;
     db.produtos[indice]={...anterior,...d};
     (db.entradas||[]).forEach(e=>{if(e.produtoId===anterior.id){e.produto=d.nome;e.unidade=d.unidade}});
-    (db.chamados||[]).forEach(c=>(c.produtos||[]).forEach(pr=>{if(pr.produtoId===anterior.id){pr.nome=d.nome;pr.tipo=d.tipo;pr.aplicacao=d.aplicacao;pr.unidade=d.unidade}}));
+    const atualizarProd=pr=>{if(pr.produtoId===anterior.id){Object.assign(pr,{nome:d.nome,tipo:d.tipo,aplicacao:d.aplicacao,unidade:d.unidade,grupoQuimico:d.grupoQuimico||"",principioAtivo:d.principioAtivo||"",solvente:d.solvente||"",classeToxicologica:d.classeToxicologica||"",infoMedica:d.infoMedica||"",registro:d.registro||"",concentracao:d.concentracao||"",diluicao:d.diluicao||""})}};
+    (db.chamados||[]).forEach(c=>(c.produtos||[]).forEach(atualizarProd));
+    (db.ordens||[]).forEach(o=>(o.produtos||[]).forEach(atualizarProd));
     return true;
    }},
  entrada:{titulo:"Registrar entrada no estoque",html:(en=null)=>`
@@ -773,14 +880,66 @@ const formularios={
    <div><label>Renovação, se contrato</label><input name="renovacao" type="date" value="${esc(c.renovacao||"")}"></div></div>
    <label>Valor</label><input name="valor" value="${esc(c.valor||"a combinar")}">`,
    salvar:(d,form,indice)=>{
-    if(indice===null||indice===undefined){db.contratos.unshift(d);return true}
+    if(indice===null||indice===undefined){d.id="contrato-"+Date.now();db.contratos.unshift(d);return true}
     const anterior=db.contratos[indice];if(!anterior)return false;
-    db.contratos[indice]={...anterior,...d};return true;
-   }}
+    db.contratos[indice]={...anterior,...d};
+    (db.ordens||[]).forEach(o=>{if(o.contratoId===anterior.id){o.cliente=d.cliente;o.contratoRotulo=rotuloContrato(db.contratos[indice])}});
+    return true;
+   }},
+ ordem:{titulo:"Nova Ordem de Repasse",html:(o=null)=>{
+   const contratoSel=o?o.contratoId:(contratoPreselecionado!==null&&db.contratos[contratoPreselecionado]?db.contratos[contratoPreselecionado].id:"");
+   const pragasLista=["Barata","Escorpião","Formigas Doceiras","Rato Camundongo (Catita)","Cupim","Mosca","Formiga de Jardim","Cupim Subterrâneo"];
+   const pragasAtuais=(o&&o.pragas||"").split(",").map(x=>x.trim());
+   return `
+   <label>Contrato ou serviço avulso vinculado</label>
+   <select name="contratoId" required>${db.contratos.map(c=>`<option value="${esc(c.id)}" ${c.id===contratoSel?"selected":""}>${esc(c.cliente)} · ${esc(rotuloContrato(c))}</option>`).join("")}</select>
+   <p class="meta" style="margin-top:6px">O cliente da OR vem deste registro. Para enviar por e-mail, o cliente precisa ter e-mail cadastrado em Clientes.</p>
+   <label>Tipo de serviço, pragas controladas</label>
+   <div>${pragasLista.map(pr=>`<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 12px 0 0;font-weight:500;color:var(--texto)"><input type="checkbox" name="praga" value="${esc(pr)}" ${pragasAtuais.includes(pr)?"checked":""} style="width:18px;height:18px;accent-color:var(--verde)">${esc(pr)}</label>`).join("")}</div>
+   <label>Outra praga ou complemento</label><input name="pragasExtra" value="${esc(pragasAtuais.filter(x=>x&&!pragasLista.includes(x)).join(", "))}" placeholder="Ex.: aranha, traça">
+   <div class="grade">
+    <div><label>Data do serviço</label><input name="data" type="date" required value="${esc(o&&o.data||iso(hoje))}"></div>
+    <div><label>Status da OR</label><select name="status">${Object.entries(statusOrdemNome).map(([v,n])=>`<option value="${v}" ${(o&&o.status||"aberta")===v?"selected":""}>${n}</option>`).join("")}</select></div>
+    <div><label>Hora de início</label><input name="hora" type="time" value="${esc(o&&o.hora||"08:00")}"></div>
+    <div><label>Hora de término</label><input name="horaFim" type="time" value="${esc(o&&o.horaFim||"")}"></div>
+    <div><label>Data de emissão</label><input name="emissao" type="date" value="${esc(o&&o.emissao||iso(hoje))}"></div>
+    <div><label>Equipe</label><input name="equipe" placeholder="Ex.: Equipe Terra" value="${esc(o&&o.equipe||"")}"></div>
+    <div><label>Fim da garantia</label><input name="garantia" type="date" value="${esc(o&&o.garantia||"")}"></div>
+    <div><label>Nível de infestação</label><select name="infestacao">${["Baixo","Médio","Alto","Sem infestação aparente"].map(v=>`<option ${o&&o.infestacao===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label>Área tratada</label><select name="area">${["Interna","Externa","Interna e externa"].map(v=>`<option ${o&&o.area===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label>Nível de higiene</label><select name="higiene">${["Bom","Regular","Ruim"].map(v=>`<option ${o&&o.higiene===v?"selected":""}>${v}</option>`).join("")}</select></div>
+   </div>
+   <label>Descrição do serviço</label><textarea name="descricao" rows="3" placeholder="Revisão mensal para controle e desinfestação nas dependências do cliente">${esc(o&&o.descricao||"")}</textarea>
+   <label>Observação de serviço</label><textarea name="obs" rows="2">${esc(o&&o.obs||"")}</textarea>
+   <details style="margin-top:14px"><summary style="font-weight:700;color:var(--verde);cursor:pointer">Campos da ficha técnica e do comprovante</summary>
+   <label>Ocorrência de pragas</label><textarea name="ocorrencia" rows="2">${esc(o&&o.ocorrencia||"")}</textarea>
+   <label>Não conformidades</label><textarea name="naoconf" rows="2">${esc(o&&o.naoconf||"")}</textarea>
+   <label>Medidas corretivas</label><textarea name="medidas" rows="2">${esc(o&&o.medidas||"")}</textarea>
+   <label>Riscos de áreas vizinhas</label><textarea name="riscos" rows="2">${esc(o&&o.riscos||"")}</textarea>
+   <div class="grade"><div><label>Aplicador</label><input name="aplicador" value="${esc(o&&o.aplicador||"")}"></div>
+   <div><label>Responsável técnico</label><input name="resp" value="${esc(o&&o.resp||"")}"></div>
+   <div><label>Registro do responsável</label><input name="registroResp" value="${esc(o&&o.registroResp||"")}"></div></div></details>
+   ${secaoProdutosChamado(o,"Produtos do estoque que vai usar nesta OR")}`;
+  },
+  salvar:(d,form,indice)=>{
+   if(!db.contratos.length){alert("Cadastre um contrato ou serviço avulso antes de criar a OR.");return false}
+   const contrato=db.contratos.find(c=>c.id===d.contratoId);if(!contrato){alert("Escolha o contrato ou serviço avulso vinculado.");return false}
+   const anterior=indice===null||indice===undefined?null:db.ordens[indice];
+   const produtos=lerProdutosChamado(form,anterior);if(produtos===null)return false;
+   const pragas=[...form.querySelectorAll('input[name="praga"]:checked')].map(x=>x.value);
+   if(d.pragasExtra&&d.pragasExtra.trim())pragas.push(d.pragasExtra.trim());
+   baixarEstoqueChamado(anterior,produtos);
+   const registro={...(anterior||{}),contratoId:contrato.id,cliente:contrato.cliente,contratoRotulo:rotuloContrato(contrato),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,higiene:d.higiene,ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,produtos};
+   if(anterior)db.ordens[indice]=registro;
+   else{registro.id="or-"+Date.now();registro.numero=Math.max(0,...(db.ordens||[]).map(o=>+o.numero||0))+1;db.ordens.unshift(registro)}
+   contratoPreselecionado=null;
+   return true;
+  }}
 };
-let formAtual=null, indiceEdicao=null;
-const registrosPorTipo={cliente:()=>db.clientes,chamado:()=>db.chamados,produto:()=>db.produtos,entrada:()=>db.entradas||[],fornecedor:()=>db.fornecedores,contrato:()=>db.contratos,controle:()=>db.controles||[],whatsapp:()=>db.whatsapps||[]};
-const titulosEdicao={cliente:"Editar cliente",chamado:"Editar chamado",produto:"Editar produto",entrada:"Editar entrada do estoque",fornecedor:"Editar fornecedor",contrato:"Editar contrato ou serviço avulso",controle:"Editar controle de serviço",whatsapp:"Editar número de WhatsApp"};
+let formAtual=null, indiceEdicao=null, contratoPreselecionado=null;
+function abrirModalOrdem(indice,contratoIndice){contratoPreselecionado=contratoIndice===undefined?null:contratoIndice;abrirModal("ordem",indice===null?undefined:indice)}
+const registrosPorTipo={cliente:()=>db.clientes,chamado:()=>db.chamados,produto:()=>db.produtos,entrada:()=>db.entradas||[],fornecedor:()=>db.fornecedores,contrato:()=>db.contratos,ordem:()=>db.ordens||[],controle:()=>db.controles||[],whatsapp:()=>db.whatsapps||[]};
+const titulosEdicao={cliente:"Editar cliente",chamado:"Editar chamado",produto:"Editar produto",entrada:"Editar entrada do estoque",fornecedor:"Editar fornecedor",contrato:"Editar contrato ou serviço avulso",ordem:"Editar Ordem de Repasse",controle:"Editar controle de serviço",whatsapp:"Editar número de WhatsApp"};
 function abrirModal(tipo,indice){
  formAtual=formularios[tipo];indiceEdicao=indice===undefined?null:indice;
  const editando=indiceEdicao!==null;
@@ -807,95 +966,226 @@ $("#modal-form").addEventListener("submit",e=>{
  salvar();render();$("#modal").close();
 });
 
+/*
+  PONTO DE CONEXAO COM O SUPABASE
+  CRM e app do profissional leem e gravam nas mesmas tabelas:
+  profissionais, clientes, contratos, produtos, ordens_repasse e or_produtos.
+  Para ativar, preencher url e anonKey do projeto e mudar ativado para true.
+  Nenhuma chave inventada: o acesso ao Supabase ainda esta travado na senha.
+  O profissional so ve as ORs dele, profissional_id, e confirmar ou fechar
+  no app atualiza o status aqui no CRM.
+*/
+const SUPABASE_CONFIG={url:"",anonKey:"",ativado:false};
+async function supabaseRest(caminho,opcoes={}){
+ if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
+ const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{...opcoes,headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+SUPABASE_CONFIG.anonKey,"Content-Type":"application/json",...(opcoes.headers||{})}});
+ if(!resposta.ok)throw new Error("Supabase respondeu "+resposta.status);
+ return resposta.status===204?null:resposta.json();
+}
 const empresa={nome:"Inovar Ambiental Ltda",fantasia:"Inovar Saúde Ambiental",endereco:"Rua Polinésia, 23, Jardim Primavera, Camaragibe/PE",tel:"(81) 3484-5887",email:"contato@inovarambientalpe.com.br"};
 function cabDoc(titulo){
  return `<div class="cab"><img src="${document.querySelector("#login img").src}" alt="Inovar Ambiental">
  <p><b>${empresa.nome}</b><br>${empresa.endereco}<br>Telefone ${empresa.tel} · ${empresa.email}</p></div><h1>${titulo}</h1>`;
 }
-function gerarDoc(){
- const tipo=$("#doc-tipo").value;
- const c=db.clientes[+$("#doc-cliente").value]||{};
- const servico=$("#doc-servico").value, data=fmtData($("#doc-data").value||iso(hoje));
- const chamadoDoc=$("#doc-chamado").value===""?null:(db.chamados[+$("#doc-chamado").value]||null);
- const produtosDoc=chamadoDoc&&Array.isArray(chamadoDoc.produtos)?chamadoDoc.produtos:[];
- const blocoProdutos=produtosDoc.length?`<h3 style="color:var(--verde)">Produtos usados</h3><table><tr><th>Produto</th><th>Quantidade</th><th>Modo de aplicação</th></tr>${produtosDoc.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td><td>${esc(pr.aplicacao||"")}</td></tr>`).join("")}</table>`:`<h3 style="color:var(--verde)">Produtos usados</h3><p>Nenhum produto do estoque registrado neste chamado.</p>`;
- const pragas=$("#doc-pragas").value, obs=$("#doc-obs").value, descricao=$("#doc-descricao").value, aplicador=$("#doc-aplicador").value;
- const dadosCliente=`<table><tr><th>Cliente</th><td>${esc(c.nome||"")}</td></tr>
- <tr><th>Tipo</th><td>${c.tipo==="PJ"?"Pessoa jurídica":"Pessoa física"}</td></tr>
- <tr><th>Telefone</th><td>${esc(c.tel||"")}</td></tr>
- <tr><th>Endereço</th><td>${esc(c.endereco||"")}</td></tr></table>`;
+function htmlDocumento(d){
+ const c=d.cliente||{}, produtos=d.produtos||[];
+ const numero=d.numero||"0001";
+ const dataFmt=fmtData(d.data||iso(hoje));
+ const horaTxt=d.hora?d.hora+(d.horaFim?" às "+d.horaFim:""):"A preencher";
+ const pragasLista=String(d.pragas||"").split(",").map(x=>x.trim()).filter(Boolean);
+ const garantiaTxt=d.garantia?fmtData(d.garantia):"A preencher";
+ const valorProd=(pr,campo)=>esc(pr[campo]||"Conforme rótulo do produto");
+ const dadosEmpresa=`<b>${empresa.nome}</b><br>Endereço: ${empresa.endereco}<br>Fone: ${empresa.tel}<br>E-mail: ${empresa.email}`;
+ const dadosCliente=`<b>${esc(c.nome||"Cliente a preencher")}</b><br>${c.tipo==="PJ"?"Pessoa jurídica":c.tipo==="PF"?"Pessoa física":""}${c.doc?"<br>"+esc(c.doc):""}<br>Endereço: ${esc(c.endereco||"A preencher")}<br>Fone: ${esc(c.tel||"A preencher")}${c.email?"<br>E-mail: "+esc(c.email):""}`;
+ const agendamento=`Data de execução do serviço:<br><b>${dataFmt}</b><br>Hora:<br><b>${esc(horaTxt)}</b>${d.emissao?"<br>Data de emissão:<br><b>"+fmtData(d.emissao)+"</b>":""}${d.equipe?"<br>Equipe:<br><b>"+esc(d.equipe)+"</b>":""}`;
+ const cabecalhoTres=`<div class="rolagem"><table><tr><th>Dados da Empresa</th><th>Dados do Cliente</th><th>Agendamento</th></tr>
+ <tr><td>${dadosEmpresa}</td><td>${dadosCliente}</td><td>${agendamento}</td></tr></table></div>`;
+ const tabelaPragas=`<h3>Pragas Controladas</h3><div class="rolagem"><table>
+ <tr><th>Pragas</th><th>Infestação, grau Baixa, Média ou Alta</th><th>Área Interna ou Externa</th><th>Localização da infestação</th><th>Fim da Garantia</th></tr>
+ ${pragasLista.length?pragasLista.map(pr=>`<tr><td>${esc(pr)}</td><td>${esc(d.infestacao||"A preencher")}</td><td>${esc(d.area||"A preencher")}</td><td>${esc(d.ocorrencia||"")}</td><td>${garantiaTxt}</td></tr>`).join(""):`<tr><td colspan="5">Pragas a preencher.</td></tr>`}
+ </table></div>`;
+ const blocoDescricao=d.descricao?`<h3>Descrição do Serviço</h3><p>${esc(d.descricao)}</p>`:"";
+ const blocoObs=d.obs?`<h3>Descrição do Serviço e observações de ida</h3><p>${esc(d.obs)}</p>`:"";
+ const blocoFoto=d.foto?`<h3>Foto do serviço</h3><img class="foto-servico" src="${d.foto}" alt="Foto do serviço">`:"";
+ const blocoAssin=`<div class="assin"><div>${d.assinaturaAplicador?`<img src="${d.assinaturaAplicador}" alt="Assinatura do aplicador">`:""}Assinatura do Aplicador${d.aplicador?": "+esc(d.aplicador):""}</div>
+ <div>${d.assinaturaCliente?`<img src="${d.assinaturaCliente}" alt="Assinatura do cliente">`:""}Assinatura do Cliente</div></div>
+ <p class="nota-assin">Assinatura de rascunho, desenhada na tela, sem valor fiscal. Serve apenas para comprovar que o serviço foi feito.</p>`;
+ const respTecnico=`<p><b>Responsável Técnico</b><br>Nome: ${esc(d.resp||"A preencher")}<br>Número do Registro: ${esc(d.registroResp||"A preencher")}</p>`;
  const rodape=`<div class="rodape">${empresa.fantasia} · ${empresa.endereco} · ${empresa.tel}<br>Controle Integrado de Pragas, Limpeza de Reservatórios e Consultoria Ambiental</div>`;
- const blocoDescricao=descricao?`<h3 style="color:var(--verde)">Descrição do serviço</h3><p>${esc(descricao)}</p>`:"";
- const blocoObs=obs?`<h3 style="color:var(--verde)">Observação de serviço</h3><p>${esc(obs)}</p>`:"";
- const blocoFoto=fotoServico?`<h3 style="color:var(--verde)">Foto do serviço</h3><img class="foto-servico" src="${fotoServico}" alt="Foto do serviço">`:"";
- const blocoAssin=`<div class="assin"><div>${assinaturaImg?`<img src="${assinaturaImg}" alt="Assinatura do aplicador">`:""}Aplicador${aplicador?": "+esc(aplicador):""}</div><div>Cliente</div></div><p class="nota-assin">Assinatura de rascunho do aplicador, sem valor fiscal. Serve apenas para comprovar que o serviço foi feito.</p>`;
+ const toxicologia=`<p><b>Informações toxicológicas da cidade:</b> Centro de Informações Toxicológicas, CEATOX, fone 81 3421-5444 e 0800-722-6001, emergência e teleatendimento 24 horas por dia, e-mail ceatox@saude.pe.gov.br.</p>`;
  let corpo="";
- if(tipo==="aviso"){
-  corpo=`${cabDoc("Aviso de dedetização")}
-  <p>Informamos que será realizado o serviço de <b>${esc(servico)}</b> no local abaixo, na data de <b>${data}</b>.</p>
-  ${dadosCliente}
-  <table><tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr></table>
-  <p><b>Orientações:</b> manter pessoas e animais afastados do local durante a aplicação e pelo período orientado pelo técnico. Guardar alimentos e utensílios de cozinha. Após o retorno, ventilar o ambiente.</p>
-  ${blocoDescricao}${blocoObs}${blocoProdutos}${blocoFoto}
-  <p>Em caso de dúvida, fale com a ${empresa.fantasia} pelo telefone ${empresa.tel}.</p>${rodape}`;
- }else if(tipo==="ficha"){
-  corpo=`${cabDoc("Ficha técnica da ordem de serviço")}
-  <h3 style="color:var(--verde)">Dados da empresa</h3>
-  <table><tr><th>Empresa</th><td>${empresa.nome}</td></tr>
-  <tr><th>Endereço</th><td>${empresa.endereco}</td></tr>
-  <tr><th>Telefone</th><td>${empresa.tel}</td></tr></table>
-  <h3 style="color:var(--verde)">Dados do cliente</h3>${dadosCliente}
-  <h3 style="color:var(--verde)">Serviço realizado</h3>
-  <table><tr><th>Serviço</th><td>${esc(servico)}</td></tr>
-  <tr><th>Data</th><td>${data}</td></tr>
-  <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
-  <tr><th>Produtos utilizados</th><td>${produtosDoc.length?produtosDoc.map(pr=>esc(pr.nome)+" ("+fmtQtd(pr.quantidade)+" "+esc(pr.unidade||"un")+")").join(", "):"Nenhum produto registrado neste chamado"}</td></tr>
-</table>
+ if(d.tipo==="aviso"){
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.classeToxicologica||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando o comprovante de execução do serviço.")}</td><td>${esc(pr.diluicao||"")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join("")
+   :`<tr><td colspan="9">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
+  corpo=`${cabDoc("Aviso de Desinsetização")}
+  <p><b>${empresa.nome}</b> · Fone: ${empresa.tel} · E-mail: ${empresa.email}</p>
+  <p><b>Será realizado o Controle de Pragas nas áreas comuns do ambiente</b><br><b>${dataFmt}${d.hora?" às "+esc(d.hora):""}</b></p>
+  ${cabecalhoTres}
+  <h3>Cuidados durante o controle de pragas em áreas comuns do ambiente</h3>
+  <p>O ambiente tratado deve permanecer ventilado por um período mínimo de 60 minutos.</p>
+  <p>Aplicar produtos de limpeza pesada somente após 72 horas. Após 4 horas, é permitido passar um pano úmido.</p>
+  <p>Pessoas alérgicas, crianças, idosos, gestantes, animais domésticos e plantas sensíveis devem permanecer fora do ambiente por um período de no mínimo <b>24 horas</b>. As demais pessoas, por um período mínimo de 4 horas.</p>
+  <p><b>Durante o tratamento:</b> não permitir a presença de pessoas e animais no local.</p>
+  <h3>Em caso de suspeita de intoxicação</h3>
+  <p>Procurar imediatamente assistência médica levando o comprovante de execução do serviço. Comunicar a empresa prestadora do serviço da ocorrência de possível intoxicação. Afastar imediatamente todas as pessoas do local, no caso de surgimento de sintomas como náusea, dor de cabeça, mal estar, tontura ou vômito.</p>
+  ${toxicologia}
+  <h3>Informações para uso médico</h3>
+  <div class="rolagem"><table><tr><th>Produto</th><th>Grupo Químico</th><th>Princípio Ativo</th><th>Solvente</th><th>Modo de Aplicação</th><th>Classe toxicológica</th><th>Informações Médicas e Antídotos</th><th>Diluição</th><th>Qtd</th></tr>${linhas}</table></div>
   ${blocoDescricao}${blocoObs}${blocoFoto}
-  ${blocoAssin}${rodape}`;
- }else if(tipo==="comprovante"){
-  const v=id=>esc($(id).value||"");
-  const linhasProdutos=produtosDoc.length?produtosDoc.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>${esc(pr.aplicacao||"")}</td><td>Em caso de intoxicação, procurar atendimento médico levando o rótulo. Antídoto conforme orientação médica.</td><td>A preencher</td><td>A preencher</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join(""):`<tr><td colspan="9">Nenhum produto do estoque registrado neste chamado.</td></tr>`;
-  corpo=`${cabDoc("Comprovante de execução de serviço")}
-  <table><tr><th>Número do comprovante</th><td>${v("#doc-numero")}</td></tr>
-  <tr><th>Data de execução</th><td>${data}${$("#doc-hora").value?" às "+esc($("#doc-hora").value):""}</td></tr>
-  <tr><th>Fim da garantia</th><td>${$("#doc-garantia").value?fmtData($("#doc-garantia").value):"A preencher"}</td></tr></table>
-  <h3 style="color:var(--verde)">Dados da empresa</h3>
-  <table><tr><th>Empresa</th><td>${empresa.nome}</td></tr><tr><th>Endereço</th><td>${empresa.endereco}</td></tr><tr><th>Telefone</th><td>${empresa.tel}</td></tr><tr><th>E-mail</th><td>${empresa.email}</td></tr></table>
-  <h3 style="color:var(--verde)">Dados do cliente</h3>${dadosCliente}
-  <h3 style="color:var(--verde)">Execução</h3>
-  <table><tr><th>Serviço</th><td>${esc(servico)}</td></tr>
-  <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
-  <tr><th>Nível de infestação</th><td>${v("#doc-infestacao")}</td></tr>
-  <tr><th>Área tratada</th><td>${v("#doc-area")}</td></tr>
-  <tr><th>Nível de higiene</th><td>${v("#doc-higiene")}</td></tr></table>
+  ${respTecnico}
+  <div class="assin"><div>Assinatura do Responsável Técnico</div><div>Cliente</div></div>
+  ${rodape}`;
+ }else if(d.tipo==="ficha"){
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td><td></td><td></td></tr>`).join("")
+   :`<tr><td colspan="9">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
+  corpo=`${cabDoc("Ficha Técnica Nº "+numero)}
+  ${cabecalhoTres}
+  ${tabelaPragas}
+  <p><b>Ocorrência de pragas?</b> ${esc(d.ocorrencia||"Sem ocorrência registrada.")}</p>
   ${blocoDescricao}
-  <h3 style="color:var(--verde)">Ocorrência de pragas</h3><p>${v("#doc-ocorrencia")||"Sem ocorrência registrada."}</p>
-  <h3 style="color:var(--verde)">Não conformidades</h3><p>${v("#doc-naoconf")||"Nenhuma não conformidade registrada."}</p>
-  <h3 style="color:var(--verde)">Medidas corretivas</h3><p>${v("#doc-medidas")||"Sem medidas corretivas registradas."}</p>
-  <h3 style="color:var(--verde)">Riscos de áreas vizinhas</h3><p>${v("#doc-riscos")||"Sem riscos registrados."}</p>
+  <h3>Ferramentas</h3><p>${esc(d.ferramentas||"Nada cadastrado")}</p>
+  <table><tr><th>Riscos de áreas vizinhas</th><td>Sim ( ) Não ( )${d.riscos?"<br>"+esc(d.riscos):""}</td></tr>
+  <tr><th>Nível de higiene</th><td>Adequado ( ) Não Adequado ( )${d.higiene?"<br>Registrado: "+esc(d.higiene):""}</td></tr></table>
+  ${blocoObs}
+  <table><tr><th>Não Conformidades</th><td>${esc(d.naoconf||"Nenhuma não conformidade registrada.")}</td></tr>
+  <tr><th>Medidas Corretivas</th><td>${esc(d.medidas||"Sem medidas corretivas registradas.")}</td></tr></table>
+  ${blocoFoto}
+  <h3>Produtos Aplicados</h3>
+  <div class="rolagem"><table><tr><th>Produtos</th><th>Grupo Químico</th><th>Princípio Ativo</th><th>Solvente</th><th>Número do registro</th><th>Modo de Aplicação</th><th>Qtd Estimada</th><th>Qtd. Real</th><th>Devolução</th></tr>${linhas}</table></div>
+  <h3>Pesquisa de Satisfação</h3>
+  <p>O técnico chegou no horário agendado? Sim ( ) Não ( )</p>
+  <p>O técnico utilizou os equipamentos de segurança? Sim ( ) Não ( )</p>
+  <p>O técnico demonstrou segurança na execução e explicação do serviço? Sim ( ) Não ( )</p>
+  <p>De 1 a 5, considerando que 1 é nota baixa, 3 média e 5 muito boa, qual a nota que o(a) Sr(a) dá para o atendimento da Empresa? 1 ( ) 3 ( ) 5 ( )</p>
+  <p>De 1 a 5, considerando que 1 é nota baixa, 3 média e 5 muito boa, qual a nota que o(a) Sr(a) dá para o técnico? 1 ( ) 3 ( ) 5 ( )</p>
+  ${respTecnico}
+  ${blocoAssin}${rodape}`;
+ }else if(d.tipo==="comprovante"){
+  const linhas=produtos.length?produtos.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${valorProd(pr,"grupoQuimico")}</td><td>${valorProd(pr,"principioAtivo")}</td><td>${valorProd(pr,"solvente")}</td><td>${esc(pr.aplicacao||"Conforme rótulo do produto")}</td><td>${esc(pr.infoMedica||"Em caso de intoxicação, procurar atendimento médico levando este comprovante.")}</td><td>${esc(pr.diluicao||"")}</td><td>${esc(pr.registro||"A preencher")}</td><td>${esc(pr.concentracao||"A preencher")}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join("")
+   :`<tr><td colspan="10">Nenhum produto do estoque vinculado a este serviço.</td></tr>`;
+  corpo=`${cabDoc("Comprovante de Execução de Serviço Nº "+numero)}
+  ${cabecalhoTres}
+  ${tabelaPragas}
+  <p><b>Ocorrência de pragas?</b> ${esc(d.ocorrencia||"Sem ocorrência registrada.")}</p>
+  <table><tr><th>Não Conformidades</th><td>${esc(d.naoconf||"Nenhuma não conformidade registrada.")}</td></tr>
+  <tr><th>Medidas Corretivas</th><td>${esc(d.medidas||"Sem medidas corretivas registradas.")}</td></tr></table>
+  ${blocoDescricao}
+  <table><tr><th>Riscos de áreas vizinhas</th><td>Sim ( ) Não ( )${d.riscos?"<br>"+esc(d.riscos):""}</td></tr>
+  <tr><th>Nível de higiene</th><td>Adequado ( ) Não Adequado ( )${d.higiene?"<br>Registrado: "+esc(d.higiene):""}</td></tr></table>
   ${blocoObs}${blocoFoto}
-  <h3 style="color:var(--verde)">Produtos usados</h3>
-  <div style="overflow-x:auto"><table><tr><th>Produto</th><th>Grupo químico</th><th>Princípio ativo</th><th>Solvente</th><th>Modo de aplicação</th><th>Informações médicas e antídotos</th><th>Número do registro</th><th>Concentração</th><th>Quantidade</th></tr>${linhasProdutos}</table></div>
-  <p>Responsável técnico: <b>${v("#doc-resp")||"A preencher"}</b> · Registro: <b>${v("#doc-registro-resp")||"A preencher"}</b></p>
+  <h3>Produtos</h3>
+  <div class="rolagem"><table><tr><th>Produto</th><th>Grupo Químico</th><th>Princípio Ativo</th><th>Solvente</th><th>Modo de Aplicação</th><th>Informações Médicas e Antídotos</th><th>Diluição</th><th>Número do Registro</th><th>Concentração do Produto</th><th>Qtd</th></tr>${linhas}</table></div>
+  <h3>Cuidados que devem ser observados antes e após cada procedimento</h3>
+  <p><b>Boletim informativo e recomendações técnicas.</b> É obrigatório na execução do serviço a utilização dos EPI's. Não é permitida a circulação de pessoas no perímetro onde se executa o serviço.</p>
+  ${toxicologia}
+  ${respTecnico}
+  <div class="assin"><div>Assinatura do Responsável Técnico</div><div>Cliente</div></div>
   ${blocoAssin}${rodape}`;
  }else{
-  corpo=`${cabDoc("Ordem de serviço")}
-  <table><tr><th>Empresa</th><td>${empresa.nome}</td></tr>
-  <tr><th>Endereço</th><td>${empresa.endereco}</td></tr>
-  <tr><th>Telefone</th><td>${empresa.tel}</td></tr>
-  <tr><th>Data</th><td>${data}</td></tr></table>
-  ${dadosCliente}
-  <table><tr><th>Serviço solicitado</th><td>${esc(servico)}</td></tr>
-  <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
-</table>
-  ${blocoDescricao}${blocoObs}${blocoProdutos}${blocoFoto}
+  corpo=`${cabDoc("Ordem de Serviço Nº "+numero)}
+  ${cabecalhoTres}
+  <table><tr><th>Serviço solicitado</th><td>${esc(d.servico||"Controle integrado de pragas")}</td></tr>
+  <tr><th>Pragas controladas</th><td>${esc(d.pragas||"A preencher")}</td></tr>
+  <tr><th>Produtos que vai usar</th><td>${produtos.length?produtos.map(pr=>esc(pr.nome)+" ("+fmtQtd(pr.quantidade)+" "+esc(pr.unidade||"un")+")").join(", "):"Nenhum produto vinculado"}</td></tr></table>
+  ${blocoDescricao}${blocoObs}${blocoFoto}
   <p>Declaro que o serviço descrito foi executado no local e na data acima, conforme as orientações técnicas da ${empresa.fantasia}.</p>
   ${blocoAssin}${rodape}`;
  }
- $("#area-doc").innerHTML=`<div class="doc">${corpo}</div>`;
+ return `<div class="doc">${corpo}</div>`;
 }
-
+function gerarDoc(){
+ const chamadoDoc=$("#doc-chamado").value===""?null:(db.chamados[+$("#doc-chamado").value]||null);
+ $("#area-doc").innerHTML=htmlDocumento({
+  tipo:$("#doc-tipo").value,
+  cliente:db.clientes[+$("#doc-cliente").value]||{},
+  numero:$("#doc-numero").value,
+  servico:$("#doc-servico").value,
+  data:$("#doc-data").value||iso(hoje),
+  hora:$("#doc-hora").value,
+  pragas:$("#doc-pragas").value,
+  descricao:$("#doc-descricao").value,
+  obs:$("#doc-obs").value,
+  garantia:$("#doc-garantia").value,
+  infestacao:$("#doc-infestacao").value,
+  area:$("#doc-area").value,
+  higiene:$("#doc-higiene").value,
+  ocorrencia:$("#doc-ocorrencia").value,
+  naoconf:$("#doc-naoconf").value,
+  medidas:$("#doc-medidas").value,
+  riscos:$("#doc-riscos").value,
+  aplicador:$("#doc-aplicador").value,
+  resp:$("#doc-resp").value,
+  registroResp:$("#doc-registro-resp").value,
+  produtos:chamadoDoc&&Array.isArray(chamadoDoc.produtos)?chamadoDoc.produtos:[],
+  foto:fotoServico,
+  assinaturaAplicador:assinaturaImg
+ });
+}
+let ordemAberta=null, documentoOrdemAtual="comprovante";
+function dadosDocumentoOrdem(o,tipo){
+ return{tipo,cliente:clientePorNome(o.cliente),numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,produtos:o.produtos||[]};
+}
+function abrirOrdem(indice){
+ const o=(db.ordens||[])[indice];if(!o)return;
+ ordemAberta=indice;
+ const cli=clientePorNome(o.cliente);
+ $("#modal-or-titulo").textContent="Ordem de Repasse Nº "+o.numero;
+ $("#modal-or-corpo").innerHTML=`
+ <p><span class="tag ${o.status}">${statusOrdemNome[o.status]||esc(o.status)}</span></p>
+ <div class="or-grade">
+  <div>Cliente<b>${esc(o.cliente)}</b></div>
+  <div>Contrato ou serviço avulso<b>${esc(o.contratoRotulo||"")}</b></div>
+  <div>Endereço<b>${esc(cli.endereco||"A preencher no cadastro do cliente")}</b></div>
+  <div>Telefone<b>${esc(cli.tel||"A preencher")}</b></div>
+  <div>E-mail cadastrado<b>${esc(cli.email||"Sem e-mail cadastrado")}</b></div>
+  <div>Tipo de serviço, pragas<b>${esc(o.pragas||"A preencher")}</b></div>
+  <div>Data do serviço<b>${fmtData(o.data)}${o.hora?" às "+esc(o.hora):""}${o.horaFim?" até "+esc(o.horaFim):""}</b></div>
+  <div>Data de emissão<b>${fmtData(o.emissao)}</b></div>
+  <div>Equipe<b>${esc(o.equipe||"A preencher")}</b></div>
+  <div>Fim da garantia<b>${o.garantia?fmtData(o.garantia):"A preencher"}</b></div>
+ </div>
+ ${o.descricao?`<p style="margin-top:12px"><b>Descrição do serviço:</b> ${esc(o.descricao)}</p>`:""}
+ ${o.obs?`<p style="margin-top:8px"><b>Observação de serviço:</b> ${esc(o.obs)}</p>`:""}
+ ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")} · ${esc(pr.aplicacao||"")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:10px">Nenhum produto do estoque vinculado a esta OR.</p>`}
+ <div class="acoes">
+  <button type="button" data-editar="ordem:${indice}">Editar OR</button>
+  ${o.status==="aberta"?`<button type="button" data-or-status="${indice}:confirmada">Confirmar OR</button>`:""}
+  ${o.status!=="fechada"?`<button type="button" data-or-status="${indice}:fechada">Fechar OR</button>`:""}
+  <button type="button" data-or-email="${indice}">Enviar por e-mail</button>
+  <button type="button" class="perigo" data-excluir="ordem:${indice}">Excluir</button>
+ </div>`;
+ $$("#modal-or-docs [data-or-doc]").forEach(b=>b.classList.toggle("sel",b.dataset.orDoc===documentoOrdemAtual));
+ $("#area-doc-or").innerHTML=htmlDocumento(dadosDocumentoOrdem(o,documentoOrdemAtual));
+ if(!$("#modal-or").open)$("#modal-or").showModal();
+}
+function resumoOrdem(o,tituloDoc){
+ const linhas=[(tituloDoc||"Ordem de Repasse")+" Nº "+o.numero+" - "+empresa.fantasia,"Cliente: "+o.cliente,"Contrato ou serviço: "+(o.contratoRotulo||""),"Pragas controladas: "+(o.pragas||""),"Data do serviço: "+fmtData(o.data)+(o.hora?" às "+o.hora:""),"Equipe: "+(o.equipe||""),"Status da OR: "+(statusOrdemNome[o.status]||o.status)];
+ if(o.descricao)linhas.push("Descrição do serviço: "+o.descricao);
+ if(o.obs)linhas.push("Observação de serviço: "+o.obs);
+ if(o.produtos&&o.produtos.length)linhas.push("Produtos que vai usar: "+o.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade)+" "+(pr.unidade||"un")+")").join(", "));
+ linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+". Para anexar, abra a OR no CRM, escolha aviso, ficha técnica ou comprovante e use Imprimir ou salvar PDF.");
+ return linhas.join("\n");
+}
+function enviarOrdemEmail(indice,tipoDoc){
+ const o=(db.ordens||[])[indice];if(!o)return;
+ const cli=clientePorNome(o.cliente);
+ if(!cli.email){alert("O cliente desta OR está sem e-mail cadastrado. Edite o cliente em Clientes e cadastre o e-mail para enviar.");return}
+ const titulos={aviso:"Aviso de dedetização",ficha:"Ficha técnica",comprovante:"Comprovante de execução de serviço"};
+ const titulo=tipoDoc?titulos[tipoDoc]:"Ordem de Repasse";
+ location.href="mailto:"+encodeURIComponent(cli.email)+"?subject="+encodeURIComponent(titulo+" Nº "+o.numero+" - "+empresa.fantasia)+"&body="+encodeURIComponent(resumoOrdem(o,titulo));
+}
+document.addEventListener("click",e=>{
+ if(e.target.id==="modal-or-fechar"){$("#modal-or").close();return}
+ const bd=e.target.closest("[data-or-doc]");
+ if(bd&&ordemAberta!==null){documentoOrdemAtual=bd.dataset.orDoc;abrirOrdem(ordemAberta);return}
+ if(e.target.id==="modal-or-imprimir"&&ordemAberta!==null){
+  const area=$("#area-doc");const anterior=area.innerHTML;
+  area.innerHTML=$("#area-doc-or").innerHTML;
+  window.print();
+  area.innerHTML=anterior;return;
+ }
+ if(e.target.id==="modal-or-email"&&ordemAberta!==null){enviarOrdemEmail(ordemAberta,documentoOrdemAtual);return}
+});
 let fotoServico="", assinaturaImg="";
 $("#doc-foto").addEventListener("change",e=>{
  const f=e.target.files[0]; if(!f)return;
@@ -947,7 +1237,7 @@ $("#doc-chamado").addEventListener("change",aplicarChamadoNoDoc);
 document.addEventListener("click",e=>{
  if(e.target.id==="doc-gerar")gerarDoc();
  if(e.target.id==="doc-imprimir"){if(!$("#area-doc").innerHTML)gerarDoc();window.print()}
- if(e.target.id==="doc-email"){gerarDoc();const r=resumoDoc();location.href="mailto:?subject="+encodeURIComponent(r.titulo+" - "+(r.cliente.nome||empresa.fantasia))+"&body="+encodeURIComponent(r.texto)}
+ if(e.target.id==="doc-email"){gerarDoc();const r=resumoDoc();if(!r.cliente.email){alert("O cliente escolhido está sem e-mail cadastrado. Edite o cliente em Clientes e cadastre o e-mail para enviar.");return}location.href="mailto:"+encodeURIComponent(r.cliente.email)+"?subject="+encodeURIComponent(r.titulo+" - "+(r.cliente.nome||empresa.fantasia))+"&body="+encodeURIComponent(r.texto)}
  if(e.target.id==="doc-whatsapp"){gerarDoc();const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");const numero=tel?(tel.startsWith("55")?tel:"55"+tel):"";window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank")}
 });
 const renderBase=render;
@@ -960,33 +1250,64 @@ function mesesDoControle(c){
   lista.push({chave,rotulo:nomeMes[d.getMonth()]+" de "+d.getFullYear(),feito:c.feitos[chave]||null});}
  return lista;
 }
+let filtroControleStatus="todos", controlePeriodo={de:"",ate:""};
+const statusControleNome={todos:"Todos",feito:"Feito",atrasado:"Atrasado","mes-atual":"Mês atual","a-fazer":"A fazer"};
+function statusDoMes(m,atual){
+ if(m.feito)return"feito";
+ if(m.chave<atual)return"atrasado";
+ if(m.chave===atual)return"mes-atual";
+ return"a-fazer";
+}
+function mesDentroControle(chave){
+ const inicio=chave+"-01";const [ano,mes]=chave.split("-").map(Number);const fim=iso(new Date(ano,mes,0));
+ if(controlePeriodo.de&&fim<controlePeriodo.de)return false;
+ if(controlePeriodo.ate&&inicio>controlePeriodo.ate)return false;
+ return mesDentroPeriodo(chave);
+}
 function renderControles(){
  const atual=iso(hoje).slice(0,7);
+ if(document.activeElement!==$("#controle-de"))$("#controle-de").value=controlePeriodo.de||"";
+ if(document.activeElement!==$("#controle-ate"))$("#controle-ate").value=controlePeriodo.ate||"";
+ $("#controle-status-filtro").innerHTML=Object.entries(statusControleNome).map(([v,n])=>`<button type="button" data-controle-status="${v}" class="${filtroControleStatus===v?"sel":""}">${n}</button>`).join("")+`<button type="button" id="controle-limpar">Limpar filtro</button>`;
+ const filtroAtivo=controlePeriodo.de||controlePeriodo.ate||filtroControleStatus!=="todos"||periodoAtivo();
+ $("#controle-filtro-rotulo").textContent=filtroAtivo
+  ?`Mostrando meses ${filtroControleStatus==="todos"?"de todos os status":"com status "+statusControleNome[filtroControleStatus].toLowerCase()}${controlePeriodo.de||controlePeriodo.ate?", de "+(controlePeriodo.de?fmtData(controlePeriodo.de):"início")+" até "+(controlePeriodo.ate?fmtData(controlePeriodo.ate):"hoje"):""}.`
+  :"Sem filtro nesta tela, mostrando todos os meses, feitos, mês atual, a fazer e atrasados quando houver.";
  const controlesHtml=db.controles.map((c,i)=>{
    const meses=mesesDoControle(c);
-  const mesesFiltrados=meses.filter(m=>mesDentroPeriodo(m.chave));
-  if(periodoAtivo()&&!mesesFiltrados.length)return "";
+  const mesesFiltrados=meses.filter(m=>mesDentroControle(m.chave)&&(filtroControleStatus==="todos"||statusDoMes(m,atual)===filtroControleStatus));
+  if((periodoAtivo()||controlePeriodo.de||controlePeriodo.ate||filtroControleStatus!=="todos")&&!mesesFiltrados.length)return "";
   const feitos=meses.filter(m=>m.feito).length;
   const restantes=c.meses-feitos;
   const proximo=meses.find(m=>!m.feito);
+  const atrasados=meses.filter(m=>statusDoMes(m,atual)==="atrasado").length;
   return `<div class="card"><h3>${esc(c.cliente)}</h3>
   <p class="meta">Tratamento todo dia <b>${String(c.dia).padStart(2,"0")}</b> do mês · ${esc(c.servico)}<br>
-  Contrato de ${c.meses} meses, início em ${esc(c.inicio.split("-").reverse().join("/"))} · <b>${restantes} mês(es) restante(s)</b> · ${feitos} já feito(s)${proximo?` · Próximo: ${proximo.rotulo}, dia ${String(c.dia).padStart(2,"0")}`:" · Contrato concluído"}</p>
-  <div class="meses">${mesesFiltrados.map(m=>`<div class="mes ${m.feito?"feito":m.chave===atual?"atual":""}">
+  Contrato de ${c.meses} meses, início em ${esc(c.inicio.split("-").reverse().join("/"))} · <b>${restantes} mês(es) restante(s)</b> · ${feitos} já feito(s)${atrasados?` · <b>${atrasados} atrasado(s)</b>`:""}${proximo?` · Próximo: ${proximo.rotulo}, dia ${String(c.dia).padStart(2,"0")}`:" · Contrato concluído"}</p>
+  <div class="meses">${mesesFiltrados.map(m=>{const st=statusDoMes(m,atual);return `<div class="mes ${st==="feito"?"feito":st==="mes-atual"?"atual":""}">
     <b>${m.rotulo}</b>
     ${m.feito?`<span class="tag finalizado">Feito</span><br>${esc(m.feito.tipo)}<br>em ${fmtData(m.feito.data)}`
-      :m.chave<atual?`<span class="tag ocorrencia">Não registrado</span>`
-      :m.chave===atual?`<span class="tag pendente">Mês atual</span>`:`<span class="tag encerrado">A fazer</span>`}
+      :st==="atrasado"?`<span class="tag atrasado">Atrasado</span>`
+      :st==="mes-atual"?`<span class="tag mes-atual">Mês atual</span>`:`<span class="tag a-fazer">A fazer</span>`}
     ${!m.feito?`<br><button data-feito="${i}:${m.chave}">Marcar feito</button>`:""}
-   </div>`).join("")}</div>${botoesEditarExcluir("controle",i)}</div>`;
+   </div>`}).join("")}</div>${botoesEditarExcluir("controle",i)}</div>`;
  }).join("");
- $("#lista-controles").innerHTML=controlesHtml||`<div class="vazio">Nenhum controle de serviço neste período.</div>`;
+ $("#lista-controles").innerHTML=controlesHtml||`<div class="vazio">Nenhum controle de serviço neste filtro de data e status.</div>`;
 }
 document.addEventListener("click",e=>{
+ const cs=e.target.closest("[data-controle-status]");if(cs){filtroControleStatus=cs.dataset.controleStatus;render();return}
+ if(e.target.id==="controle-limpar"){filtroControleStatus="todos";controlePeriodo={de:"",ate:""};render();return}
  const b=e.target.closest("[data-feito]");if(!b)return;
  const[i,chave]=b.dataset.feito.split(":");const c=db.controles[+i];
  c.feitos[chave]={tipo:c.servico,data:chave+"-"+String(c.dia).padStart(2,"0")};
  salvar();render();
+});
+["controle-de","controle-ate"].forEach(id=>{
+ $("#"+id).addEventListener("change",()=>{
+  controlePeriodo={de:$("#controle-de").value,ate:$("#controle-ate").value};
+  if(controlePeriodo.de&&controlePeriodo.ate&&controlePeriodo.de>controlePeriodo.ate)[controlePeriodo.de,controlePeriodo.ate]=[controlePeriodo.ate,controlePeriodo.de];
+  render();
+ });
 });
 formularios.controle={titulo:"Novo controle de serviço",html:(c={})=>`
  <label>Cliente</label><select name="cliente">${opcoesClientes(c.cliente)}</select>
