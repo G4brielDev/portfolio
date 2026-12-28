@@ -446,6 +446,7 @@ if(!Array.isArray(db.relatoriosWhatsApp))db.relatoriosWhatsApp=[];
 if(!Array.isArray(db.entradas))db.entradas=structuredClone(seed.entradas);
 db.produtos.forEach((p,i)=>{if(!p.id)p.id="produto-"+(i+1)+"-"+String(p.nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")});
 db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
+(db.entradas||[]).forEach(e=>{if(!e.produtoId){const pr=db.produtos.find(x=>x.nome===e.produto);if(pr)e.produtoId=pr.id}});
 const salvar=()=>localStorage.setItem("inovar-crm",JSON.stringify(db));
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let periodo={de:"",ate:""};
@@ -516,10 +517,11 @@ function nivelInfo(p){
  return{pct,classe,aviso};
 }
 const fmtQtd=q=>String(q).replace(".",",");
+const botoesEditarExcluir=(tipo,i)=>`<div class="acoes"><button type="button" data-editar="${tipo}:${i}">Editar</button><button type="button" class="perigo" data-excluir="${tipo}:${i}">Excluir</button></div>`;
 const cardChamado=(c,i)=>`<div class="card"><h3>${esc(c.titulo)} <span class="tag ${c.status}">${statusNome[c.status]}</span></h3>
  <p class="meta">${esc(c.cliente)}<br>Data: ${fmtData(c.data)}${c.obs?"<br>"+esc(c.obs):""}</p>
  ${(c.produtos&&c.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos usados neste chamado</b><p class="meta">${c.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a este chamado.</p>`}
- <div class="acoes">${Object.keys(statusNome).map(s=>`<button data-status="${i}:${s}" class="${c.status===s?"sel":""}">${statusNome[s]}</button>`).join("")}<button data-editar-chamado="${i}">Editar chamado</button><button data-doc-chamado="${i}">Gerar documento</button></div></div>`;
+ <div class="acoes">${Object.keys(statusNome).map(s=>`<button data-status="${i}:${s}" class="${c.status===s?"sel":""}">${statusNome[s]}</button>`).join("")}<button data-editar-chamado="${i}">Editar</button><button type="button" class="perigo" data-excluir="chamado:${i}">Excluir</button><button data-doc-chamado="${i}">Gerar documento</button></div></div>`;
 
 function render(){
  const pend=db.chamados.filter(c=>c.status==="pendente"&&dentroPeriodo(c.data)).length;
@@ -553,26 +555,26 @@ function render(){
  $("#lista-chamados").innerHTML=chamados.length?chamados.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado neste filtro.</div>`;
 
  const bp=($("#busca-produto").value||"").toLowerCase();
- const produtos=[...db.produtos].sort((a,b)=>diasAte(a.validade)-diasAte(b.validade)).filter(p=>p.nome.toLowerCase().includes(bp)&&dentroPeriodo(p.validade));
- $("#lista-produtos").innerHTML=produtos.length?produtos.map(p=>{const v=validadeInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
+ const produtos=db.produtos.map((p,i)=>[p,i]).sort((a,b)=>diasAte(a[0].validade)-diasAte(b[0].validade)).filter(([p])=>p.nome.toLowerCase().includes(bp)&&dentroPeriodo(p.validade));
+ $("#lista-produtos").innerHTML=produtos.length?produtos.map(([p,i])=>{const v=validadeInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <p class="meta">Tipo: ${esc(p.tipo)} · Modo de aplicação: ${esc(p.aplicacao)}<br>
-  <span class="validade ${v.classe}">${v.texto}</span><br>Estoque: ${p.estoque} ${esc(p.unidade)}</p></div>`}).join("")
+  <span class="validade ${v.classe}">${v.texto}</span><br>Estoque: ${p.estoque} ${esc(p.unidade)}</p>${botoesEditarExcluir("produto",i)}</div>`}).join("")
   :`<div class="vazio">Nenhum produto encontrado.</div>`;
 
- const estoqueFiltrado=db.produtos.filter(p=>dentroPeriodo(p.validade));
- $("#lista-estoque").innerHTML=estoqueFiltrado.length?estoqueFiltrado.map(p=>{const v=validadeInfo(p),n=nivelInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
+ const estoqueFiltrado=db.produtos.map((p,i)=>[p,i]).filter(([p])=>dentroPeriodo(p.validade));
+ $("#lista-estoque").innerHTML=estoqueFiltrado.length?estoqueFiltrado.map(([p,i])=>{const v=validadeInfo(p),n=nivelInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <div class="barra"><i class="${n.classe}" style="width:${n.pct}%"></i></div>
-  <p class="meta">${p.estoque} ${esc(p.unidade)} em estoque, mínimo de ${p.minimo}.${n.aviso}<br><span class="validade ${v.classe}">${v.texto}</span></p></div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
- const entradasFiltradas=(db.entradas||[]).filter(e=>dentroPeriodo(e.data));
- $("#lista-entradas").innerHTML=entradasFiltradas.length?entradasFiltradas.map(e=>`<div class="card"><h3>${esc(e.produto)}</h3><p class="meta">Entrada de ${fmtQtd(e.qtd)} ${esc(e.unidade||"un")} em ${fmtData(e.data)}${e.validade?" · validade do lote "+fmtData(e.validade):""}</p></div>`).join(""):`<div class="vazio">Nenhuma entrada neste período.</div>`;
- const fornecedoresFiltrados=db.fornecedores.filter(f=>dentroPeriodo(f.criadoEm));
- $("#lista-fornecedores").innerHTML=fornecedoresFiltrados.length?fornecedoresFiltrados.map(f=>`<div class="card"><h3>${esc(f.nome)}</h3><p class="meta">${esc(f.tel)}${f.obs?"<br>"+esc(f.obs):""}</p></div>`).join(""):`<div class="vazio">Nenhum fornecedor neste período.</div>`;
+  <p class="meta">${p.estoque} ${esc(p.unidade)} em estoque, mínimo de ${p.minimo}.${n.aviso}<br><span class="validade ${v.classe}">${v.texto}</span></p>${botoesEditarExcluir("produto",i)}</div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
+ const entradasFiltradas=(db.entradas||[]).map((e,i)=>[e,i]).filter(([e])=>dentroPeriodo(e.data));
+ $("#lista-entradas").innerHTML=entradasFiltradas.length?entradasFiltradas.map(([e,i])=>`<div class="card"><h3>${esc(e.produto)}</h3><p class="meta">Entrada de ${fmtQtd(e.qtd)} ${esc(e.unidade||"un")} em ${fmtData(e.data)}${e.validade?" · validade do lote "+fmtData(e.validade):""}</p>${botoesEditarExcluir("entrada",i)}</div>`).join(""):`<div class="vazio">Nenhuma entrada neste período.</div>`;
+ const fornecedoresFiltrados=db.fornecedores.map((f,i)=>[f,i]).filter(([f])=>dentroPeriodo(f.criadoEm));
+ $("#lista-fornecedores").innerHTML=fornecedoresFiltrados.length?fornecedoresFiltrados.map(([f,i])=>`<div class="card"><h3>${esc(f.nome)}</h3><p class="meta">${esc(f.tel)}${f.obs?"<br>"+esc(f.obs):""}</p>${botoesEditarExcluir("fornecedor",i)}</div>`).join(""):`<div class="vazio">Nenhum fornecedor neste período.</div>`;
 
  $("#filtro-contratos").innerHTML=[["todos","Todos"],["contrato","Só contratos"],["avulso","Só serviços avulsos"]].map(([v,n])=>`<button class="btn sec peq" data-filtro-contrato="${v}" style="${filtroContrato===v?"background:var(--verde);color:#fff":""}">${n}</button>`).join("");
  const bct=($("#busca-contrato").value||"").toLowerCase();
- const contratos=db.contratos.filter(c=>(filtroContrato==="todos"||c.tipo===filtroContrato)&&(c.cliente+" "+c.servico).toLowerCase().includes(bct)&&dentroPeriodo(c.inicio));
- $("#lista-contratos").innerHTML=contratos.length?contratos.map(c=>`<div class="card"><h3>${esc(c.cliente)} <span class="tag ${c.tipo}">${c.tipo==="contrato"?"Contrato":"Serviço avulso"}</span></h3>
-  <p class="meta">${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}${c.renovacao?" · Renovação: "+fmtData(c.renovacao):""} · Valor: ${esc(c.valor)}</p></div>`).join("")
+ const contratos=db.contratos.map((c,i)=>[c,i]).filter(([c])=>(filtroContrato==="todos"||c.tipo===filtroContrato)&&(c.cliente+" "+c.servico).toLowerCase().includes(bct)&&dentroPeriodo(c.inicio));
+ $("#lista-contratos").innerHTML=contratos.length?contratos.map(([c,i])=>`<div class="card"><h3>${esc(c.cliente)} <span class="tag ${c.tipo}">${c.tipo==="contrato"?"Contrato":"Serviço avulso"}</span></h3>
+  <p class="meta">${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}${c.renovacao?" · Renovação: "+fmtData(c.renovacao):""} · Valor: ${esc(c.valor)}</p>${botoesEditarExcluir("contrato",i)}</div>`).join("")
   :`<div class="vazio">Nenhum registro neste filtro.</div>`;
 }
 document.addEventListener("click",e=>{
@@ -584,25 +586,65 @@ document.addEventListener("click",e=>{
  const dc=e.target.closest("[data-doc-chamado]");if(dc){const i=+dc.dataset.docChamado;abrirAba("documentos");prepararDocs();$("#doc-chamado").value=String(i);aplicarChamadoNoDoc();gerarDoc();return}
  const ec=e.target.closest("[data-editar-cliente]");if(ec){abrirModal("cliente",+ec.dataset.editarCliente);return}
  const xc=e.target.closest("[data-excluir-cliente]");if(xc){pedirExclusaoCliente(+xc.dataset.excluirCliente);return}
+ const edg=e.target.closest("[data-editar]");if(edg){const[t,i]=edg.dataset.editar.split(":");abrirModal(t,+i);return}
+ const xg=e.target.closest("[data-excluir]");if(xg){const[t,i]=xg.dataset.excluir.split(":");pedirExclusao(t,+i);return}
  const nv=e.target.closest("[data-novo]");if(nv)abrirModal(nv.dataset.novo);
 });
 ["busca-cliente","busca-chamado","busca-produto","busca-contrato"].forEach(id=>$("#"+id).addEventListener("input",render));
 
-let indiceExclusaoCliente=null;
-function pedirExclusaoCliente(indice){
- const cliente=db.clientes[indice];if(!cliente)return;
- indiceExclusaoCliente=indice;
- const vinculados=(db.chamados||[]).filter(c=>c.cliente===cliente.nome).length+(db.contratos||[]).filter(c=>c.cliente===cliente.nome).length+(db.controles||[]).filter(c=>c.cliente===cliente.nome).length;
- $("#confirmacao-texto").innerHTML=`Você está prestes a excluir o cadastro de <b>${esc(cliente.nome)}</b> (${cliente.tipo==="PF"?"pessoa física":"pessoa jurídica"}).`+(vinculados?`<br>Existem ${vinculados} registro(s) vinculado(s) a este nome em chamados, contratos ou controle de serviços. Esses registros não serão apagados, apenas o cadastro do cliente.`:"");
+let exclusaoPendente=null;
+function confirmarExclusao({titulo,texto,botao,acao}){
+ exclusaoPendente=acao;
+ $("#confirmacao-titulo").textContent=titulo;
+ $("#confirmacao-texto").innerHTML=texto;
+ $("#confirmacao-excluir").textContent=botao;
  $("#confirmacao-exclusao").showModal();
 }
-$("#confirmacao-cancelar").addEventListener("click",()=>{indiceExclusaoCliente=null;$("#confirmacao-exclusao").close()});
-$("#confirmacao-exclusao").addEventListener("close",()=>{indiceExclusaoCliente=null});
+function pedirExclusaoCliente(indice){
+ const cliente=db.clientes[indice];if(!cliente)return;
+ const vinculados=(db.chamados||[]).filter(c=>c.cliente===cliente.nome).length+(db.contratos||[]).filter(c=>c.cliente===cliente.nome).length+(db.controles||[]).filter(c=>c.cliente===cliente.nome).length;
+ confirmarExclusao({
+  titulo:"Excluir cliente?",
+  texto:`Você está prestes a excluir o cadastro de <b>${esc(cliente.nome)}</b> (${cliente.tipo==="PF"?"pessoa física":"pessoa jurídica"}).`+(vinculados?`<br>Existem ${vinculados} registro(s) vinculado(s) a este nome em chamados, contratos ou controle de serviços. Esses registros não serão apagados, apenas o cadastro do cliente.`:""),
+  botao:"Sim, excluir cliente",
+  acao:()=>{db.clientes.splice(indice,1)}
+ });
+}
+function pedirExclusao(tipo,indice){
+ const cfg={
+  produto:()=>{const p=db.produtos[indice];if(!p)return null;
+   const chamados=(db.chamados||[]).filter(c=>(c.produtos||[]).some(pr=>pr.produtoId===p.id)).length;
+   const entradas=(db.entradas||[]).filter(e=>e.produtoId===p.id||e.produto===p.nome).length;
+   return{titulo:"Excluir produto?",nome:p.nome,detalhe:`Estoque atual de ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, validade ${fmtData(p.validade)}.`+((chamados||entradas)?`<br>Existem ${chamados} chamado(s) e ${entradas} entrada(s) vinculados a este produto. Esses registros antigos não serão apagados, mas o produto sai do cadastro e do estoque.`:""),botao:"Sim, excluir produto",acao:()=>db.produtos.splice(indice,1)}},
+  entrada:()=>{const e=(db.entradas||[])[indice];if(!e)return null;
+   return{titulo:"Excluir entrada do estoque?",nome:e.produto,detalhe:`Entrada de ${fmtQtd(e.qtd)} ${esc(e.unidade||"un")} em ${fmtData(e.data)}. Ao excluir, essa quantidade será retirada do estoque atual do produto.`,botao:"Sim, excluir entrada",acao:()=>{const p=db.produtos.find(x=>x.id===e.produtoId)||db.produtos.find(x=>x.nome===e.produto);if(p)p.estoque=Math.max(0,(+p.estoque||0)-(+e.qtd||0));db.entradas.splice(indice,1)}}},
+  fornecedor:()=>{const f=db.fornecedores[indice];if(!f)return null;
+   return{titulo:"Excluir fornecedor?",nome:f.nome,detalhe:f.tel?`Telefone: ${esc(f.tel)}.`:"",botao:"Sim, excluir fornecedor",acao:()=>db.fornecedores.splice(indice,1)}},
+  chamado:()=>{const c=db.chamados[indice];if(!c)return null;
+   const qtd=(c.produtos||[]).length;
+   return{titulo:"Excluir chamado?",nome:c.titulo,detalhe:`Cliente: ${esc(c.cliente)} · Data: ${fmtData(c.data)} · Status: ${statusNome[c.status]||esc(c.status)}.`+(qtd?`<br>Os produtos usados neste chamado voltarão para o estoque.`:""),botao:"Sim, excluir chamado",acao:()=>{baixarEstoqueChamado(c,[]);db.chamados.splice(indice,1)}}},
+  contrato:()=>{const c=db.contratos[indice];if(!c)return null;
+   return{titulo:c.tipo==="contrato"?"Excluir contrato?":"Excluir serviço avulso?",nome:c.cliente,detalhe:`${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}.`,botao:c.tipo==="contrato"?"Sim, excluir contrato":"Sim, excluir serviço avulso",acao:()=>db.contratos.splice(indice,1)}},
+  controle:()=>{const c=(db.controles||[])[indice];if(!c)return null;
+   const feitos=Object.keys(c.feitos||{}).length;
+   return{titulo:"Excluir controle de serviço?",nome:c.cliente,detalhe:`${esc(c.servico)}, todo dia ${String(c.dia).padStart(2,"0")} do mês, contrato de ${c.meses} meses com ${feitos} mês(es) já feito(s). O histórico de meses feitos deste controle também será apagado.`,botao:"Sim, excluir controle",acao:()=>db.controles.splice(indice,1)}},
+  whatsapp:()=>{const w=(db.whatsapps||[])[indice];if(!w)return null;
+   return{titulo:"Excluir número de WhatsApp?",nome:(w.nome||"WhatsApp da empresa")+" · "+fmtTel(w.numero),detalhe:`Status atual: ${waRotuloStatus[w.status]||"Desconectado"}. Só o cadastro deste número no CRM será apagado.`,botao:"Sim, excluir número",acao:()=>{db.whatsapps.splice(indice,1);if(db.whatsappAtivoId===w.id)db.whatsappAtivoId=db.whatsapps.length?db.whatsapps[0].id:""}}}
+ };
+ const item=cfg[tipo]&&cfg[tipo]();if(!item)return;
+ confirmarExclusao({
+  titulo:item.titulo,
+  texto:`Você está prestes a excluir <b>${esc(item.nome)}</b>.`+(item.detalhe?`<br>${item.detalhe}`:""),
+  botao:item.botao,
+  acao:item.acao
+ });
+}
+$("#confirmacao-cancelar").addEventListener("click",()=>{exclusaoPendente=null;$("#confirmacao-exclusao").close()});
+$("#confirmacao-exclusao").addEventListener("close",()=>{exclusaoPendente=null});
 $("#confirmacao-excluir").addEventListener("click",()=>{
- if(indiceExclusaoCliente===null||!db.clientes[indiceExclusaoCliente]){$("#confirmacao-exclusao").close();return}
- db.clientes.splice(indiceExclusaoCliente,1);
- indiceExclusaoCliente=null;
- salvar();render();$("#confirmacao-exclusao").close();
+ const acao=exclusaoPendente;exclusaoPendente=null;
+ if(acao){acao();salvar();render()}
+ $("#confirmacao-exclusao").close();
 });
 
 const campo=(nome,rotulo,tipo="text",extra="")=>`<label>${rotulo}</label><input name="${nome}" type="${tipo}" ${extra}>`;
@@ -677,44 +719,75 @@ const formularios={
     if(anterior)db.chamados[indice]=registro;else db.chamados.unshift(registro);
     return true;
    }},
- produto:{titulo:"Novo produto",html:()=>`
-   <label>Nome do produto</label><input name="nome" required>
-   <div class="grade"><div>${campo("tipo","Tipo")}</div><div>${campo("aplicacao","Modo de aplicação")}</div></div>
-   <label>Data de validade</label><input name="validade" type="date" required>
-   <div class="grade"><div>${campo("estoque","Quantidade em estoque","number",'value="0" min="0"')}</div>
-   <div>${campo("minimo","Estoque mínimo","number",'value="5" min="0"')}</div></div>
-   ${campo("unidade","Unidade",'text','value="un"')}`,
-   salvar:d=>{d.id="produto-"+Date.now();d.criadoEm=iso(hoje);d.estoque=+d.estoque;d.minimo=+d.minimo;db.produtos.unshift(d)}},
- entrada:{titulo:"Registrar entrada no estoque",html:()=>`
-   <label>Produto</label><select name="produto">${db.produtos.map((p,i)=>`<option value="${i}">${esc(p.nome)}</option>`).join("")}</select>
-   ${campo("qtd","Quantidade que entrou","number",'value="1" min="1" required')}
-   <label>Data da entrada</label><input name="data" type="date" value="${iso(hoje)}" required>
-   <label>Nova data de validade do lote</label><input name="validade" type="date">`,
-   salvar:d=>{const p=db.produtos[+d.produto];p.estoque+=+d.qtd;if(d.validade)p.validade=d.validade;
+ produto:{titulo:"Novo produto",html:(pr={})=>`
+   <label>Nome do produto</label><input name="nome" required value="${esc(pr.nome||"")}">
+   <div class="grade"><div><label>Tipo</label><input name="tipo" value="${esc(pr.tipo||"")}"></div><div><label>Modo de aplicação</label><input name="aplicacao" value="${esc(pr.aplicacao||"")}"></div></div>
+   <label>Data de validade</label><input name="validade" type="date" required value="${esc(pr.validade||"")}">
+   <div class="grade"><div><label>Quantidade em estoque</label><input name="estoque" type="number" step="any" min="0" value="${pr.estoque??0}"></div>
+   <div><label>Estoque mínimo</label><input name="minimo" type="number" step="any" min="0" value="${pr.minimo??5}"></div></div>
+   <label>Unidade</label><input name="unidade" value="${esc(pr.unidade||"un")}">`,
+   salvar:(d,form,indice)=>{
+    d.estoque=+d.estoque||0;d.minimo=+d.minimo||0;
+    if(indice===null||indice===undefined){d.id="produto-"+Date.now();d.criadoEm=iso(hoje);db.produtos.unshift(d);return true}
+    const anterior=db.produtos[indice];if(!anterior)return false;
+    db.produtos[indice]={...anterior,...d};
+    (db.entradas||[]).forEach(e=>{if(e.produtoId===anterior.id){e.produto=d.nome;e.unidade=d.unidade}});
+    (db.chamados||[]).forEach(c=>(c.produtos||[]).forEach(pr=>{if(pr.produtoId===anterior.id){pr.nome=d.nome;pr.tipo=d.tipo;pr.aplicacao=d.aplicacao;pr.unidade=d.unidade}}));
+    return true;
+   }},
+ entrada:{titulo:"Registrar entrada no estoque",html:(en=null)=>`
+   <label>Produto</label><select name="produto">${db.produtos.map((p,i)=>`<option value="${i}" ${en&&(en.produtoId===p.id||(!en.produtoId&&en.produto===p.nome))?"selected":""}>${esc(p.nome)}</option>`).join("")}</select>
+   <label>Quantidade que entrou</label><input name="qtd" type="number" step="any" min="0" value="${en?en.qtd:1}" required>
+   <label>Data da entrada</label><input name="data" type="date" value="${en?esc(en.data||iso(hoje)):iso(hoje)}" required>
+   <label>Data de validade do lote</label><input name="validade" type="date" value="${en?esc(en.validade||""):""}">`,
+   salvar:(d,form,indice)=>{
+    const p=db.produtos[+d.produto];if(!p){alert("Cadastre um produto antes de registrar a entrada.");return false}
+    const qtd=+d.qtd||0;if(qtd<=0){alert("Informe a quantidade que entrou.");return false}
     if(!Array.isArray(db.entradas))db.entradas=[];
-    db.entradas.unshift({produto:p.nome,qtd:+d.qtd,unidade:p.unidade||"un",data:d.data||iso(hoje),validade:d.validade||p.validade||""})}},
- fornecedor:{titulo:"Novo fornecedor",html:()=>`
-   <label>Nome</label><input name="nome" required>
-   ${campo("tel","Telefone","tel")}
-   <label>Observação</label><textarea name="obs" rows="2"></textarea>`,
-   salvar:d=>{d.criadoEm=iso(hoje);db.fornecedores.unshift(d)}},
- contrato:{titulo:"Novo contrato ou serviço avulso",html:()=>`
-   <label>Cliente</label><select name="cliente">${opcoesClientes()}</select>
-   <label>Tipo</label><select name="tipo"><option value="contrato">Contrato</option><option value="avulso">Serviço avulso</option></select>
-   <label>Serviço</label><input name="servico" required placeholder="Ex.: Controle de pragas mensal">
-   <div class="grade"><div>${campo("inicio","Início","date",`value="${iso(hoje)}"`)}</div>
-   <div>${campo("renovacao","Renovação, se contrato","date")}</div></div>
-   ${campo("valor","Valor",'text','value="a combinar"')}`,
-   salvar:d=>db.contratos.unshift(d)}
+    if(indice===null||indice===undefined){
+     p.estoque=(+p.estoque||0)+qtd;if(d.validade)p.validade=d.validade;
+     db.entradas.unshift({produtoId:p.id,produto:p.nome,qtd,unidade:p.unidade||"un",data:d.data||iso(hoje),validade:d.validade||p.validade||""});
+     return true;
+    }
+    const anterior=db.entradas[indice];if(!anterior)return false;
+    const produtoAnterior=db.produtos.find(x=>x.id===anterior.produtoId)||db.produtos.find(x=>x.nome===anterior.produto);
+    if(produtoAnterior)produtoAnterior.estoque=Math.max(0,(+produtoAnterior.estoque||0)-(+anterior.qtd||0));
+    p.estoque=(+p.estoque||0)+qtd;if(d.validade)p.validade=d.validade;
+    db.entradas[indice]={...anterior,produtoId:p.id,produto:p.nome,qtd,unidade:p.unidade||"un",data:d.data||iso(hoje),validade:d.validade||p.validade||""};
+    return true;
+   }},
+ fornecedor:{titulo:"Novo fornecedor",html:(f={})=>`
+   <label>Nome</label><input name="nome" required value="${esc(f.nome||"")}">
+   <label>Telefone</label><input name="tel" type="tel" value="${esc(f.tel||"")}">
+   <label>Observação</label><textarea name="obs" rows="2">${esc(f.obs||"")}</textarea>`,
+   salvar:(d,form,indice)=>{
+    if(indice===null||indice===undefined){d.criadoEm=iso(hoje);db.fornecedores.unshift(d);return true}
+    const anterior=db.fornecedores[indice];if(!anterior)return false;
+    db.fornecedores[indice]={...anterior,...d};return true;
+   }},
+ contrato:{titulo:"Novo contrato ou serviço avulso",html:(c={})=>`
+   <label>Cliente</label><select name="cliente">${opcoesClientes(c.cliente)}</select>
+   <label>Tipo</label><select name="tipo"><option value="contrato" ${c.tipo==="contrato"?"selected":""}>Contrato</option><option value="avulso" ${c.tipo==="avulso"?"selected":""}>Serviço avulso</option></select>
+   <label>Serviço</label><input name="servico" required placeholder="Ex.: Controle de pragas mensal" value="${esc(c.servico||"")}">
+   <div class="grade"><div><label>Início</label><input name="inicio" type="date" value="${esc(c.inicio||iso(hoje))}"></div>
+   <div><label>Renovação, se contrato</label><input name="renovacao" type="date" value="${esc(c.renovacao||"")}"></div></div>
+   <label>Valor</label><input name="valor" value="${esc(c.valor||"a combinar")}">`,
+   salvar:(d,form,indice)=>{
+    if(indice===null||indice===undefined){db.contratos.unshift(d);return true}
+    const anterior=db.contratos[indice];if(!anterior)return false;
+    db.contratos[indice]={...anterior,...d};return true;
+   }}
 };
 let formAtual=null, indiceEdicao=null;
+const registrosPorTipo={cliente:()=>db.clientes,chamado:()=>db.chamados,produto:()=>db.produtos,entrada:()=>db.entradas||[],fornecedor:()=>db.fornecedores,contrato:()=>db.contratos,controle:()=>db.controles||[],whatsapp:()=>db.whatsapps||[]};
+const titulosEdicao={cliente:"Editar cliente",chamado:"Editar chamado",produto:"Editar produto",entrada:"Editar entrada do estoque",fornecedor:"Editar fornecedor",contrato:"Editar contrato ou serviço avulso",controle:"Editar controle de serviço",whatsapp:"Editar número de WhatsApp"};
 function abrirModal(tipo,indice){
  formAtual=formularios[tipo];indiceEdicao=indice===undefined?null:indice;
- const editando=(tipo==="chamado"||tipo==="cliente")&&indiceEdicao!==null;
- $("#modal-titulo").textContent=editando?(tipo==="cliente"?"Editar cliente":"Editar chamado"):formAtual.titulo;
- const html=tipo==="chamado"&&editando?htmlChamado(db.chamados[indiceEdicao])
-  :tipo==="cliente"&&editando?formAtual.html(db.clientes[indiceEdicao])
-  :(typeof formAtual.html==="function"?formAtual.html():formAtual.html);
+ const editando=indiceEdicao!==null;
+ $("#modal-titulo").textContent=editando?(titulosEdicao[tipo]||"Editar"):formAtual.titulo;
+ const registro=editando&&registrosPorTipo[tipo]?registrosPorTipo[tipo]()[indiceEdicao]:undefined;
+ const html=tipo==="chamado"&&editando?htmlChamado(registro)
+  :(typeof formAtual.html==="function"?formAtual.html(registro):formAtual.html);
  $("#modal-form").innerHTML=html+`<button class="btn" type="submit">Salvar</button>
  <button class="btn sec" type="button" id="modal-cancelar" style="width:100%;margin-top:10px">Cancelar</button>`;
  $("#modal-cancelar").onclick=()=>$("#modal").close();
@@ -905,7 +978,7 @@ function renderControles(){
       :m.chave<atual?`<span class="tag ocorrencia">Não registrado</span>`
       :m.chave===atual?`<span class="tag pendente">Mês atual</span>`:`<span class="tag encerrado">A fazer</span>`}
     ${!m.feito?`<br><button data-feito="${i}:${m.chave}">Marcar feito</button>`:""}
-   </div>`).join("")}</div></div>`;
+   </div>`).join("")}</div>${botoesEditarExcluir("controle",i)}</div>`;
  }).join("");
  $("#lista-controles").innerHTML=controlesHtml||`<div class="vazio">Nenhum controle de serviço neste período.</div>`;
 }
@@ -915,13 +988,18 @@ document.addEventListener("click",e=>{
  c.feitos[chave]={tipo:c.servico,data:chave+"-"+String(c.dia).padStart(2,"0")};
  salvar();render();
 });
-formularios.controle={titulo:"Novo controle de serviço",html:()=>`
- <label>Cliente</label><select name="cliente">${opcoesClientes()}</select>
- <div class="grade"><div><label>Dia fixo do mês</label><input name="dia" type="number" min="1" max="28" value="1" required></div>
- <div><label>Duração do contrato, em meses</label><input name="meses" type="number" min="1" max="60" value="12" required></div></div>
- <label>Tipo de serviço</label><input name="servico" required placeholder="Ex.: Controle integrado de pragas">
- <label>Mês de início</label><input name="inicio" type="month" value="${iso(hoje).slice(0,7)}" required>`,
- salvar:d=>{d.dia=+d.dia;d.meses=+d.meses;d.feitos={};db.controles.unshift(d)}};
+formularios.controle={titulo:"Novo controle de serviço",html:(c={})=>`
+ <label>Cliente</label><select name="cliente">${opcoesClientes(c.cliente)}</select>
+ <div class="grade"><div><label>Dia fixo do mês</label><input name="dia" type="number" min="1" max="28" value="${c.dia||1}" required></div>
+ <div><label>Duração do contrato, em meses</label><input name="meses" type="number" min="1" max="60" value="${c.meses||12}" required></div></div>
+ <label>Tipo de serviço</label><input name="servico" required placeholder="Ex.: Controle integrado de pragas" value="${esc(c.servico||"")}">
+ <label>Mês de início</label><input name="inicio" type="month" value="${esc(c.inicio||iso(hoje).slice(0,7))}" required>`,
+ salvar:(d,form,indice)=>{
+  d.dia=+d.dia;d.meses=+d.meses;
+  if(indice===null||indice===undefined){d.feitos={};db.controles.unshift(d);return true}
+  const anterior=db.controles[indice];if(!anterior)return false;
+  db.controles[indice]={...anterior,...d,feitos:anterior.feitos||{}};return true;
+ }};
 const renderBase2=render;
 render=function(){renderBase2();renderControles()};
 
@@ -993,14 +1071,15 @@ function renderWhatsApp(){
  $("#whatsapp-acoes").innerHTML=
   (status==="aguardando"?`<button class="btn peq" id="whatsapp-confirmar" type="button">Já escaneei, confirmar conexão</button>`:"")+
   (status!=="desconectado"?`<button class="btn sec peq" id="whatsapp-desconectar" type="button">Desconectar</button>`:"");
- $("#whatsapp-lista").innerHTML=(db.whatsapps||[]).length?(db.whatsapps||[]).map(w=>`
+ $("#whatsapp-lista").innerHTML=(db.whatsapps||[]).length?(db.whatsapps||[]).map((w,wi)=>`
   <div class="wa-item ${ativo&&w.id===ativo.id?"ativo":""}">
    <div class="info"><b>${esc(w.nome||"WhatsApp da empresa")} <span class="tag ${waRotuloStatus[w.status]?w.status:"desconectado"}">${waRotuloStatus[w.status]||"Desconectado"}</span></b>
    <span class="meta">${esc(fmtTel(w.numero))}${ativo&&w.id===ativo.id?" · em uso no QR code":""}</span></div>
    <div class="acoes" style="margin:0">
     ${ativo&&w.id===ativo.id?"":`<button type="button" data-wa-usar="${esc(w.id)}">Usar este número</button>`}
     ${w.status==="desconectado"?`<button type="button" data-wa-conectar="${esc(w.id)}">Conectar</button>`:`<button type="button" data-wa-desconectar="${esc(w.id)}">Desconectar</button>`}
-    <button type="button" class="perigo" data-wa-excluir="${esc(w.id)}">Excluir</button>
+    <button type="button" data-editar="whatsapp:${wi}">Editar</button>
+    <button type="button" class="perigo" data-excluir="whatsapp:${wi}">Excluir</button>
    </div>
   </div>`).join(""):`<div class="vazio">Nenhum número de WhatsApp cadastrado ainda.</div>`;
 
@@ -1072,14 +1151,6 @@ document.addEventListener("click",e=>{
   if(!confirm("Desconectar o WhatsApp "+fmtTel(registro.numero)+" deste CRM?"))return;
   mudarStatusWhatsApp(registro,"desconectado");return;
  }
- const excluirId=e.target.closest("[data-wa-excluir]");
- if(excluirId){
-  const registro=(db.whatsapps||[]).find(w=>w.id===excluirId.dataset.waExcluir);if(!registro)return;
-  if(!confirm("Excluir o cadastro do WhatsApp "+fmtTel(registro.numero)+"?"))return;
-  db.whatsapps=db.whatsapps.filter(w=>w.id!==registro.id);
-  if(db.whatsappAtivoId===registro.id)db.whatsappAtivoId=db.whatsapps.length?db.whatsapps[0].id:"";
-  salvar();render();return;
- }
  if(e.target.id==="rel-ver"){
   const sel=selecaoRelatorio();
   if(!sel.cliente){alert("Escolha o cliente do documento.");return}
@@ -1139,6 +1210,21 @@ document.addEventListener("click",e=>{
  });
 });
 $("#rel-cliente").addEventListener("change",renderWhatsApp);
+formularios.whatsapp={titulo:"Editar número de WhatsApp",html:(w={})=>`
+ <label>Identificação</label><input name="nome" placeholder="Ex.: WhatsApp da Inovar Ambiental" value="${esc(w.nome||"")}">
+ <label>Número de WhatsApp, com DDD</label><input name="numero" type="tel" inputmode="tel" required placeholder="Ex.: (81) 90000-0000" value="${esc(w.numero||"")}">
+ <p class="meta" style="margin-top:8px">Se o número mudar, a conexão volta para desconectado e será preciso conectar pelo QR code de novo.</p>`,
+ salvar:(d,form,indice)=>{
+  const digitos=digitosTel(d.numero);
+  const nacional=digitos.startsWith("55")&&digitos.length>11?digitos.slice(2):digitos;
+  if(nacional.length<10||nacional.length>11){alert("Informe o número de WhatsApp com DDD. Exemplo: (81) 90000-0000.");return false}
+  const duplicado=(db.whatsapps||[]).some((w,i)=>i!==indice&&digitosTel(w.numero)===digitos);
+  if(duplicado){alert("Esse número de WhatsApp já está cadastrado.");return false}
+  const anterior=(db.whatsapps||[])[indice];if(!anterior)return false;
+  const numeroMudou=digitosTel(anterior.numero)!==digitos;
+  db.whatsapps[indice]={...anterior,nome:d.nome.trim(),numero:fmtTel(d.numero),status:numeroMudou?"desconectado":anterior.status,atualizado:new Date().toLocaleString("pt-BR")};
+  return true;
+ }};
 const renderBase3=render;
 render=function(){renderBase3();renderWhatsApp()};
 </script>
