@@ -141,6 +141,11 @@ dialog h3{color:var(--verde);font-size:18px}
 .prod-uso .qtd label{margin:0 0 3px;font-size:11px}
 .prod-uso .qtd input{padding:8px}
 .prod-uso.indisponivel{opacity:.55}
+.secao-produtos{border:2px solid var(--verde2);background:var(--verde-claro);border-radius:14px;padding:14px 16px 16px;margin-top:18px}
+.secao-produtos>label{margin-top:0;font-size:16px;color:var(--verde)}
+.secao-produtos .resumo-produtos{font-weight:700;color:var(--verde);margin-top:10px}
+.prod-uso{cursor:pointer}
+.prod-uso:has(input[name=produtoUsado]:checked){border-color:var(--verde2);box-shadow:0 0 0 1px var(--verde2) inset}
 .lista-prod-chamado{margin-top:8px;background:var(--verde-claro);border-radius:8px;padding:8px 11px}
 .mes button{margin-top:9px;border:1px solid var(--verde);color:var(--verde);background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px}
 .tag.conectado{background:var(--verde-claro);color:var(--verde)}
@@ -755,9 +760,10 @@ const campo=(nome,rotulo,tipo="text",extra="")=>`<label>${rotulo}</label><input 
 const opcoesClientes=sel=>db.clientes.map(c=>`<option ${c.nome===sel?"selected":""}>${esc(c.nome)}</option>`).join("");
 function secaoProdutosChamado(chamado,rotulo="Produtos do estoque usados neste chamado"){
  const usados={};(chamado&&chamado.produtos||[]).forEach(pr=>usados[pr.produtoId]=pr);
- if(!db.produtos.length)return `<label>${rotulo}</label><div class="vazio">Nenhum produto cadastrado no estoque.</div>`;
- return `<label>${rotulo}</label>
- <p class="meta">Marque os produtos cadastrados que serão usados e informe a quantidade. Ao salvar, a quantidade sai do estoque.</p>
+ if(!db.produtos.length)return `<div class="secao-produtos"><label>${rotulo}</label><div class="vazio">Nenhum produto cadastrado no estoque. Cadastre em Produtos para poder adicionar aqui.</div></div>`;
+ const marcados=Object.keys(usados).length;
+ return `<div class="secao-produtos"><label>${rotulo}</label>
+ <p class="meta">Adicione aqui os produtos do estoque que vão neste registro: marque o produto e informe a quantidade, antes de salvar. Ao salvar, a quantidade sai do estoque.</p>
  ${db.produtos.map(p=>{
   const usado=usados[p.id];const qtdAtual=usado?+usado.quantidade||0:0;
   const disponivel=(+p.estoque||0)+qtdAtual;const v=validadeInfo(p);
@@ -765,7 +771,8 @@ function secaoProdutosChamado(chamado,rotulo="Produtos do estoque usados neste c
    <input type="checkbox" name="produtoUsado" value="${esc(p.id)}" ${usado?"checked":""} ${disponivel<=0?"disabled":""} aria-label="Usar ${esc(p.nome)}">
    <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel)} ${esc(p.unidade||"un")}</b>${qtdAtual?` (estoque atual ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, já vinculados aqui ${fmtQtd(qtdAtual)} ${esc(p.unidade||"un")})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
    <div class="qtd"><label>Quantidade</label><input name="qtd_${esc(p.id)}" type="number" min="0" step="any" max="${disponivel}" value="${usado?qtdAtual:1}" ${usado?"":"disabled"}></div>
-  </div>`}).join("")}`;
+  </div>`}).join("")}
+ <p class="meta resumo-produtos" data-resumo-produtos>${marcados?marcados+" produto(s) marcado(s) para este registro.":"Nenhum produto marcado ainda. Marque acima para adicionar."}</p></div>`;
 }
 function lerProdutosChamado(form,chamadoAnterior){
  const anteriores={};(chamadoAnterior&&chamadoAnterior.produtos||[]).forEach(pr=>anteriores[pr.produtoId]=+pr.quantidade||0);
@@ -911,6 +918,7 @@ const formularios={
    <label>Tipo de serviço, pragas controladas</label>
    <div>${pragasLista.map(pr=>`<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 12px 0 0;font-weight:500;color:var(--texto)"><input type="checkbox" name="praga" value="${esc(pr)}" ${pragasAtuais.includes(pr)?"checked":""} style="width:18px;height:18px;accent-color:var(--verde)">${esc(pr)}</label>`).join("")}</div>
    <label>Outra praga ou complemento</label><input name="pragasExtra" value="${esc(pragasAtuais.filter(x=>x&&!pragasLista.includes(x)).join(", "))}" placeholder="Ex.: aranha, traça">
+   ${secaoProdutosChamado(o,"Adicionar produtos do estoque a esta OR")}
    <div class="grade">
     <div><label>Data do serviço</label><input name="data" type="date" required value="${esc(o&&o.data||iso(hoje))}"></div>
     <div><label>Status da OR</label><select name="status">${Object.entries(statusOrdemNome).map(([v,n])=>`<option value="${v}" ${(o&&o.status||"aberta")===v?"selected":""}>${n}</option>`).join("")}</select></div>
@@ -945,8 +953,7 @@ const formularios={
     <div><label>Forma de pagamento</label><input name="formaPagamento" value="${esc(o&&o.formaPagamento||"")}"></div>
    </div>
    <label>Ferramentas</label><input name="ferramentas" placeholder="Ferramentas e equipamentos levados para o serviço" value="${esc(o&&o.ferramentas||"")}">
-   <label>Campo livre do cadastro</label><textarea name="campoLivre" rows="2" placeholder="Qualquer outro dado do cadastro atual que precise ficar registrado nesta OR">${esc(o&&o.campoLivre||"")}</textarea></details>
-   ${secaoProdutosChamado(o,"Produtos do estoque que vai usar nesta OR")}`;
+   <label>Campo livre do cadastro</label><textarea name="campoLivre" rows="2" placeholder="Qualquer outro dado do cadastro atual que precise ficar registrado nesta OR">${esc(o&&o.campoLivre||"")}</textarea></details>`;
   },
   salvar:(d,form,indice)=>{
    if(!db.contratos.length){alert("Cadastre um contrato ou serviço avulso antes de criar a OR.");return false}
@@ -977,12 +984,24 @@ function abrirModal(tipo,indice){
  $("#modal-form").innerHTML=html+`<button class="btn" type="submit">Salvar</button>
  <button class="btn sec" type="button" id="modal-cancelar" style="width:100%;margin-top:10px">Cancelar</button>`;
  $("#modal-cancelar").onclick=()=>$("#modal").close();
+ const atualizarResumoProdutos=()=>{
+  const resumo=$('#modal-form [data-resumo-produtos]');if(!resumo)return;
+  const marcados=$$('#modal-form input[name="produtoUsado"]:checked').length;
+  resumo.textContent=marcados?marcados+" produto(s) marcado(s) para este registro.":"Nenhum produto marcado ainda. Marque acima para adicionar.";
+ };
  $$('#modal-form input[name="produtoUsado"]').forEach(caixa=>{
   caixa.addEventListener("change",()=>{
    const qtd=$('#modal-form input[name="qtd_'+CSS.escape(caixa.value)+'"]');
    if(qtd){qtd.disabled=!caixa.checked;if(caixa.checked)qtd.focus()}
+   atualizarResumoProdutos();
+  });
+  const linha=caixa.closest(".prod-uso");
+  if(linha)linha.addEventListener("click",e=>{
+   if(e.target===caixa||e.target.closest(".qtd")||caixa.disabled)return;
+   caixa.checked=!caixa.checked;caixa.dispatchEvent(new Event("change"));
   });
  });
+ atualizarResumoProdutos();
  $("#modal").showModal();
 }
 $("#modal-form").addEventListener("submit",e=>{
