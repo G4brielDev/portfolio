@@ -91,6 +91,12 @@ dialog h3{color:var(--verde);font-size:18px}
 .doc th{background:var(--verde-claro);color:var(--verde);width:34%}
 .doc .assin{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:56px;font-size:13px;text-align:center}
 .doc .assin div{border-top:1px solid #888;padding-top:7px}
+.doc .foto-servico{max-width:100%;max-height:340px;display:block;margin:12px auto;border-radius:8px}
+.doc .assin img{max-width:220px;max-height:90px;display:block;margin:0 auto}
+.doc .nota-assin{font-size:12px;color:#666;text-align:center;margin-top:10px}
+#assinatura{width:100%;height:180px;border:1px dashed #9db8a4;border-radius:10px;background:#fff;touch-action:none;display:block}
+#foto-preview{max-width:100%;max-height:220px;border-radius:10px;margin-top:10px;display:none}
+.nota-rascunho{background:#fdf6e0;border:1px solid #ecd9a0;color:#6b5510;border-radius:10px;padding:10px 13px;font-size:13px;margin-top:8px}
 .doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:30px;padding-top:12px}
 @media print{body>*{display:none!important}#area-doc{display:block!important}.doc{border:0;margin:0;max-width:none}}
 
@@ -179,6 +185,7 @@ dialog h3{color:var(--verde);font-size:18px}
           <option value="aviso">Aviso de dedetização</option>
           <option value="ficha">Ficha técnica da OS</option>
           <option value="os">Ordem de serviço</option>
+          <option value="comprovante">Comprovante de execução de serviço</option>
         </select>
         <label>Cliente</label>
         <select id="doc-cliente"></select>
@@ -188,12 +195,44 @@ dialog h3{color:var(--verde);font-size:18px}
         </div>
         <label>Pragas controladas</label>
         <input id="doc-pragas" value="Baratas, formigas e roedores">
-        <label>Observações</label>
+        <label>Descrição do serviço</label>
+        <textarea id="doc-descricao" rows="3" placeholder="Descreva o serviço realizado: locais tratados, método e produtos aplicados"></textarea>
+        <label>Observação de serviço</label>
         <textarea id="doc-obs" rows="2" placeholder="Ex.: manter o local fechado por 2 horas após a aplicação"></textarea>
+        <details style="margin-top:16px"><summary style="font-weight:700;color:var(--verde);cursor:pointer">Campos do comprovante de execução</summary>
+        <div class="grade">
+          <div><label>Número do comprovante</label><input id="doc-numero" value="0001"></div>
+          <div><label>Hora de execução</label><input id="doc-hora" type="time"></div>
+          <div><label>Nível de infestação</label><select id="doc-infestacao"><option>Baixo</option><option>Médio</option><option>Alto</option><option>Sem infestação aparente</option></select></div>
+          <div><label>Área tratada</label><select id="doc-area"><option>Interna</option><option>Externa</option><option>Interna e externa</option></select></div>
+          <div><label>Fim da garantia</label><input id="doc-garantia" type="date"></div>
+          <div><label>Nível de higiene</label><select id="doc-higiene"><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
+        </div>
+        <label>Ocorrência de pragas</label><textarea id="doc-ocorrencia" rows="2" placeholder="Pragas encontradas e locais"></textarea>
+        <label>Não conformidades</label><textarea id="doc-naoconf" rows="2" placeholder="Ex.: frestas, acúmulo de material, vazamento"></textarea>
+        <label>Medidas corretivas</label><textarea id="doc-medidas" rows="2" placeholder="O que foi feito e o que o cliente deve corrigir"></textarea>
+        <label>Riscos de áreas vizinhas</label><textarea id="doc-riscos" rows="2" placeholder="Ex.: terreno baldio, obra ao lado, rede de esgoto"></textarea>
+        <div class="grade">
+          <div><label>Responsável técnico</label><input id="doc-resp" placeholder="Nome do responsável técnico"></div>
+          <div><label>Registro do responsável</label><input id="doc-registro-resp" placeholder="Conselho e número do registro"></div>
+        </div></details>
+        <label>Foto do serviço</label>
+        <input id="doc-foto" type="file" accept="image/*" capture="environment">
+        <img id="foto-preview" alt="Foto do serviço adicionada">
+        <div class="acoes" id="foto-acoes" style="display:none"><button class="btn sec peq" id="foto-remover" type="button">Remover foto</button></div>
+        <label>Nome do aplicador</label>
+        <input id="doc-aplicador" placeholder="Nome de quem realizou o serviço">
+        <label>Assinatura do aplicador</label>
+        <canvas id="assinatura" width="700" height="220"></canvas>
+        <div class="nota-rascunho">Assinatura de rascunho, desenhada na tela. Não é assinatura fiscal, serve apenas para comprovar que o serviço foi feito.</div>
+        <div class="acoes"><button class="btn sec peq" id="assinatura-limpar" type="button">Limpar assinatura</button></div>
         <div class="acoes">
           <button class="btn peq" id="doc-gerar" type="button">Gerar documento</button>
           <button class="btn sec peq" id="doc-imprimir" type="button">Imprimir ou salvar PDF</button>
+          <button class="btn sec peq" id="doc-email" type="button">Enviar por e-mail</button>
+          <button class="btn sec peq" id="doc-whatsapp" type="button">Enviar por WhatsApp</button>
         </div>
+        <p class="meta" style="margin-top:10px">Para enviar o documento completo, imprima ou salve em PDF e anexe no e-mail ou no WhatsApp. Os botões acima já abrem a conversa com o resumo do serviço preenchido.</p>
       </div>
       <div id="area-doc"></div>
     </section>
@@ -428,12 +467,16 @@ function gerarDoc(){
  const tipo=$("#doc-tipo").value;
  const c=db.clientes[+$("#doc-cliente").value]||{};
  const servico=$("#doc-servico").value, data=fmtData($("#doc-data").value||iso(hoje));
- const pragas=$("#doc-pragas").value, obs=$("#doc-obs").value;
+ const pragas=$("#doc-pragas").value, obs=$("#doc-obs").value, descricao=$("#doc-descricao").value, aplicador=$("#doc-aplicador").value;
  const dadosCliente=`<table><tr><th>Cliente</th><td>${esc(c.nome||"")}</td></tr>
  <tr><th>Tipo</th><td>${c.tipo==="PJ"?"Pessoa jurídica":"Pessoa física"}</td></tr>
  <tr><th>Telefone</th><td>${esc(c.tel||"")}</td></tr>
  <tr><th>Endereço</th><td>${esc(c.endereco||"")}</td></tr></table>`;
  const rodape=`<div class="rodape">${empresa.fantasia} · ${empresa.endereco} · ${empresa.tel}<br>Controle Integrado de Pragas, Limpeza de Reservatórios e Consultoria Ambiental</div>`;
+ const blocoDescricao=descricao?`<h3 style="color:var(--verde)">Descrição do serviço</h3><p>${esc(descricao)}</p>`:"";
+ const blocoObs=obs?`<h3 style="color:var(--verde)">Observação de serviço</h3><p>${esc(obs)}</p>`:"";
+ const blocoFoto=fotoServico?`<h3 style="color:var(--verde)">Foto do serviço</h3><img class="foto-servico" src="${fotoServico}" alt="Foto do serviço">`:"";
+ const blocoAssin=`<div class="assin"><div>${assinaturaImg?`<img src="${assinaturaImg}" alt="Assinatura do aplicador">`:""}Aplicador${aplicador?": "+esc(aplicador):""}</div><div>Cliente</div></div><p class="nota-assin">Assinatura de rascunho do aplicador, sem valor fiscal. Serve apenas para comprovar que o serviço foi feito.</p>`;
  let corpo="";
  if(tipo==="aviso"){
   corpo=`${cabDoc("Aviso de dedetização")}
@@ -441,7 +484,7 @@ function gerarDoc(){
   ${dadosCliente}
   <table><tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr></table>
   <p><b>Orientações:</b> manter pessoas e animais afastados do local durante a aplicação e pelo período orientado pelo técnico. Guardar alimentos e utensílios de cozinha. Após o retorno, ventilar o ambiente.</p>
-  ${obs?`<p><b>Observações:</b> ${esc(obs)}</p>`:""}
+  ${blocoDescricao}${blocoObs}${blocoFoto}
   <p>Em caso de dúvida, fale com a ${empresa.fantasia} pelo telefone ${empresa.tel}.</p>${rodape}`;
  }else if(tipo==="ficha"){
   corpo=`${cabDoc("Ficha técnica da ordem de serviço")}
@@ -455,8 +498,35 @@ function gerarDoc(){
   <tr><th>Data</th><td>${data}</td></tr>
   <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
   <tr><th>Produtos utilizados</th><td>${db.produtos.slice(0,3).map(p=>esc(p.nome)).join(", ")}</td></tr>
-  ${obs?`<tr><th>Observações</th><td>${esc(obs)}</td></tr>`:""}</table>
-  <div class="assin"><div>Técnico responsável</div><div>Cliente</div></div>${rodape}`;
+</table>
+  ${blocoDescricao}${blocoObs}${blocoFoto}
+  ${blocoAssin}${rodape}`;
+ }else if(tipo==="comprovante"){
+  const v=id=>esc($(id).value||"");
+  const linhasProdutos=db.produtos.slice(0,3).map(pr=>`<tr><td>${esc(pr.nome)}</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>${esc(pr.aplicacao)}</td><td>Em caso de intoxicação, procurar atendimento médico levando o rótulo. Antídoto conforme orientação médica.</td><td>A preencher</td><td>A preencher</td><td>A preencher</td></tr>`).join("");
+  corpo=`${cabDoc("Comprovante de execução de serviço")}
+  <table><tr><th>Número do comprovante</th><td>${v("#doc-numero")}</td></tr>
+  <tr><th>Data de execução</th><td>${data}${$("#doc-hora").value?" às "+esc($("#doc-hora").value):""}</td></tr>
+  <tr><th>Fim da garantia</th><td>${$("#doc-garantia").value?fmtData($("#doc-garantia").value):"A preencher"}</td></tr></table>
+  <h3 style="color:var(--verde)">Dados da empresa</h3>
+  <table><tr><th>Empresa</th><td>${empresa.nome}</td></tr><tr><th>Endereço</th><td>${empresa.endereco}</td></tr><tr><th>Telefone</th><td>${empresa.tel}</td></tr><tr><th>E-mail</th><td>${empresa.email}</td></tr></table>
+  <h3 style="color:var(--verde)">Dados do cliente</h3>${dadosCliente}
+  <h3 style="color:var(--verde)">Execução</h3>
+  <table><tr><th>Serviço</th><td>${esc(servico)}</td></tr>
+  <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
+  <tr><th>Nível de infestação</th><td>${v("#doc-infestacao")}</td></tr>
+  <tr><th>Área tratada</th><td>${v("#doc-area")}</td></tr>
+  <tr><th>Nível de higiene</th><td>${v("#doc-higiene")}</td></tr></table>
+  ${blocoDescricao}
+  <h3 style="color:var(--verde)">Ocorrência de pragas</h3><p>${v("#doc-ocorrencia")||"Sem ocorrência registrada."}</p>
+  <h3 style="color:var(--verde)">Não conformidades</h3><p>${v("#doc-naoconf")||"Nenhuma não conformidade registrada."}</p>
+  <h3 style="color:var(--verde)">Medidas corretivas</h3><p>${v("#doc-medidas")||"Sem medidas corretivas registradas."}</p>
+  <h3 style="color:var(--verde)">Riscos de áreas vizinhas</h3><p>${v("#doc-riscos")||"Sem riscos registrados."}</p>
+  ${blocoObs}${blocoFoto}
+  <h3 style="color:var(--verde)">Produtos usados</h3>
+  <div style="overflow-x:auto"><table><tr><th>Produto</th><th>Grupo químico</th><th>Princípio ativo</th><th>Solvente</th><th>Modo de aplicação</th><th>Informações médicas e antídotos</th><th>Número do registro</th><th>Concentração</th><th>Quantidade</th></tr>${linhasProdutos}</table></div>
+  <p>Responsável técnico: <b>${v("#doc-resp")||"A preencher"}</b> · Registro: <b>${v("#doc-registro-resp")||"A preencher"}</b></p>
+  ${blocoAssin}${rodape}`;
  }else{
   corpo=`${cabDoc("Ordem de serviço")}
   <table><tr><th>Empresa</th><td>${empresa.nome}</td></tr>
@@ -466,11 +536,41 @@ function gerarDoc(){
   ${dadosCliente}
   <table><tr><th>Serviço solicitado</th><td>${esc(servico)}</td></tr>
   <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
-  ${obs?`<tr><th>Observações</th><td>${esc(obs)}</td></tr>`:""}</table>
+</table>
+  ${blocoDescricao}${blocoObs}${blocoFoto}
   <p>Declaro que o serviço descrito foi executado no local e na data acima, conforme as orientações técnicas da ${empresa.fantasia}.</p>
-  <div class="assin"><div>Técnico responsável</div><div>Cliente</div></div>${rodape}`;
+  ${blocoAssin}${rodape}`;
  }
  $("#area-doc").innerHTML=`<div class="doc">${corpo}</div>`;
+}
+
+let fotoServico="", assinaturaImg="";
+$("#doc-foto").addEventListener("change",e=>{
+ const f=e.target.files[0]; if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{fotoServico=r.result;const img=$("#foto-preview");img.src=fotoServico;img.style.display="block";$("#foto-acoes").style.display="flex"};
+ r.readAsDataURL(f);
+});
+$("#foto-remover").addEventListener("click",()=>{fotoServico="";$("#doc-foto").value="";$("#foto-preview").style.display="none";$("#foto-acoes").style.display="none"});
+(function(){
+ const cv=$("#assinatura"),ctx=cv.getContext("2d");let desenhando=false,ultimo=null;
+ ctx.lineWidth=2.4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#1c2b1f";
+ const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}};
+ cv.addEventListener("pointerdown",e=>{desenhando=true;ultimo=pos(e);cv.setPointerCapture(e.pointerId);e.preventDefault()});
+ cv.addEventListener("pointermove",e=>{if(!desenhando)return;const p=pos(e);ctx.beginPath();ctx.moveTo(ultimo.x,ultimo.y);ctx.lineTo(p.x,p.y);ctx.stroke();ultimo=p;assinaturaImg=cv.toDataURL("image/png");e.preventDefault()});
+ const fim=()=>{desenhando=false};
+ cv.addEventListener("pointerup",fim);cv.addEventListener("pointercancel",fim);
+ $("#assinatura-limpar").addEventListener("click",()=>{ctx.clearRect(0,0,cv.width,cv.height);assinaturaImg=""});
+})();
+function resumoDoc(){
+ const c=db.clientes[+$("#doc-cliente").value]||{};
+ const titulo=$("#doc-tipo").selectedOptions[0].textContent;
+ const linhas=[titulo+" - "+empresa.fantasia,"Cliente: "+(c.nome||""),"Serviço: "+$("#doc-servico").value,"Data: "+fmtData($("#doc-data").value||iso(hoje))];
+ if($("#doc-descricao").value)linhas.push("Descrição do serviço: "+$("#doc-descricao").value);
+ if($("#doc-obs").value)linhas.push("Observação de serviço: "+$("#doc-obs").value);
+ if($("#doc-aplicador").value)linhas.push("Aplicador: "+$("#doc-aplicador").value);
+ linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
+ return{titulo,texto:linhas.join("\n"),cliente:c};
 }
 function prepararDocs(){
  $("#doc-cliente").innerHTML=db.clientes.map((c,i)=>`<option value="${i}">${esc(c.nome)}</option>`).join("");
@@ -479,6 +579,8 @@ function prepararDocs(){
 document.addEventListener("click",e=>{
  if(e.target.id==="doc-gerar")gerarDoc();
  if(e.target.id==="doc-imprimir"){if(!$("#area-doc").innerHTML)gerarDoc();window.print()}
+ if(e.target.id==="doc-email"){gerarDoc();const r=resumoDoc();location.href="mailto:?subject="+encodeURIComponent(r.titulo+" - "+(r.cliente.nome||empresa.fantasia))+"&body="+encodeURIComponent(r.texto)}
+ if(e.target.id==="doc-whatsapp"){gerarDoc();const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");const numero=tel?(tel.startsWith("55")?tel:"55"+tel):"";window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank")}
 });
 const renderBase=render;
 render=function(){renderBase();prepararDocs()};
