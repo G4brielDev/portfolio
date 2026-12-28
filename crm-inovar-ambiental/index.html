@@ -328,7 +328,7 @@ dialog h3{color:var(--verde);font-size:18px}
     </section>
 
     <section id="sec-ordens">
-      <div class="topo"><h2>Ordens de Repasse</h2><a class="btn sec peq" style="text-decoration:none" href="app-profissional/">App do profissional de campo</a><input class="busca" id="busca-or" placeholder="Buscar OR, contrato ou cliente"><button class="btn peq" data-novo="ordem">Nova OR</button></div>
+      <div class="topo"><h2>Ordens de Repasse</h2><a class="btn sec peq" style="text-decoration:none" href="app-profissional/">App do profissional de campo</a><input class="busca" id="busca-or" placeholder="Buscar OR, contrato ou cliente"><button class="btn peq" data-or-novo-tipo="contrato">Nova OR de contrato</button><button class="btn sec peq" data-or-novo-tipo="avulso">Nova OR de serviço avulso</button></div>
       <p class="desc">Controle total da OR ligada ao contrato ou ao serviço avulso: produtos do estoque, confirmar, fechar, documentos e envio para o e-mail cadastrado do cliente.</p>
       <div class="topo" id="filtro-ordens"></div>
       <div id="lista-ordens"></div>
@@ -671,6 +671,7 @@ document.addEventListener("click",e=>{
  const ov=e.target.closest("[data-or-ver]");if(ov){abrirOrdem(+ov.dataset.orVer);return}
  const oe=e.target.closest("[data-or-email]");if(oe){enviarOrdemEmail(+oe.dataset.orEmail);return}
  const onc=e.target.closest("[data-or-nova-contrato]");if(onc){abrirModalOrdem(null,+onc.dataset.orNovaContrato);return}
+ const ont=e.target.closest("[data-or-novo-tipo]");if(ont){tipoOrdemPreselecionado=ont.dataset.orNovoTipo;abrirModal("ordem");return}
  const ovc=e.target.closest("[data-or-ver-contrato]");if(ovc){const c=db.contratos[+ovc.dataset.orVerContrato];filtroOrdem="todos";$("#busca-or").value=c?c.cliente:"";abrirAba("ordens");render();return}
  const ed=e.target.closest("[data-editar-chamado]");if(ed){abrirModal("chamado",+ed.dataset.editarChamado);return}
  const dc=e.target.closest("[data-doc-chamado]");if(dc){const i=+dc.dataset.docChamado;abrirAba("documentos");prepararDocs();$("#doc-chamado").value=String(i);aplicarChamadoNoDoc();gerarDoc();return}
@@ -888,11 +889,15 @@ const formularios={
    }},
  ordem:{titulo:"Nova Ordem de Repasse",html:(o=null)=>{
    const contratoSel=o?o.contratoId:(contratoPreselecionado!==null&&db.contratos[contratoPreselecionado]?db.contratos[contratoPreselecionado].id:"");
+   const tipoCadastro=o?(db.contratos.find(c=>c.id===o.contratoId)||{}).tipo||"":(contratoPreselecionado!==null&&db.contratos[contratoPreselecionado]?db.contratos[contratoPreselecionado].tipo:(tipoOrdemPreselecionado||""));
+   const contratosOpcoes=db.contratos.filter(c=>!tipoCadastro||c.tipo===tipoCadastro);
    const pragasLista=["Barata","Escorpião","Formigas Doceiras","Rato Camundongo (Catita)","Cupim","Mosca","Formiga de Jardim","Cupim Subterrâneo"];
    const pragasAtuais=(o&&o.pragas||"").split(",").map(x=>x.trim());
    return `
-   <label>Contrato ou serviço avulso vinculado</label>
-   <select name="contratoId" required>${db.contratos.map(c=>`<option value="${esc(c.id)}" ${c.id===contratoSel?"selected":""}>${esc(c.cliente)} · ${esc(rotuloContrato(c))}</option>`).join("")}</select>
+   <label>Cadastro da OR</label>
+   <input value="${tipoCadastro==="contrato"?"Ordem de Repasse de contrato":tipoCadastro==="avulso"?"Ordem de Repasse de serviço avulso":"Ordem de Repasse de contrato ou serviço avulso"}" readonly>
+   <label>${tipoCadastro==="contrato"?"Contrato vinculado":tipoCadastro==="avulso"?"Serviço avulso vinculado":"Contrato ou serviço avulso vinculado"}</label>
+   <select name="contratoId" required>${contratosOpcoes.length?contratosOpcoes.map(c=>`<option value="${esc(c.id)}" ${c.id===contratoSel?"selected":""}>${esc(c.cliente)} · ${esc(rotuloContrato(c))}</option>`).join(""):`<option value="">Nenhum registro deste tipo cadastrado ainda</option>`}</select>
    <p class="meta" style="margin-top:6px">O cliente da OR vem deste registro. Para enviar por e-mail, o cliente precisa ter e-mail cadastrado em Clientes.</p>
    <label>Tipo de serviço, pragas controladas</label>
    <div>${pragasLista.map(pr=>`<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 12px 0 0;font-weight:500;color:var(--texto)"><input type="checkbox" name="praga" value="${esc(pr)}" ${pragasAtuais.includes(pr)?"checked":""} style="width:18px;height:18px;accent-color:var(--verde)">${esc(pr)}</label>`).join("")}</div>
@@ -919,6 +924,19 @@ const formularios={
    <div class="grade"><div><label>Aplicador</label><input name="aplicador" value="${esc(o&&o.aplicador||"")}"></div>
    <div><label>Responsável técnico</label><input name="resp" value="${esc(o&&o.resp||"")}"></div>
    <div><label>Registro do responsável</label><input name="registroResp" value="${esc(o&&o.registroResp||"")}"></div></div></details>
+   <details style="margin-top:14px"><summary style="font-weight:700;color:var(--verde);cursor:pointer">Outros campos do cadastro da OR</summary>
+   <div class="grade">
+    <div><label>Local de execução</label><input name="localExecucao" placeholder="Endereço ou setor onde o serviço será feito" value="${esc(o&&o.localExecucao||"")}"></div>
+    <div><label>Contato no local</label><input name="contatoLocal" value="${esc(o&&o.contatoLocal||"")}"></div>
+    <div><label>Telefone do contato</label><input name="telefoneContato" type="tel" value="${esc(o&&o.telefoneContato||"")}"></div>
+    <div><label>Prioridade</label><select name="prioridade">${["Normal","Alta","Urgente"].map(v=>`<option ${o&&o.prioridade===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label>Recorrência</label><input name="recorrencia" placeholder="Ex.: mensal, quinzenal, serviço único" value="${esc(o&&o.recorrencia||"")}"></div>
+    <div><label>Próxima visita</label><input name="proximaVisita" type="date" value="${esc(o&&o.proximaVisita||"")}"></div>
+    <div><label>Valor do serviço</label><input name="valorServico" placeholder="Ex.: a combinar" value="${esc(o&&o.valorServico||"")}"></div>
+    <div><label>Forma de pagamento</label><input name="formaPagamento" value="${esc(o&&o.formaPagamento||"")}"></div>
+   </div>
+   <label>Ferramentas</label><input name="ferramentas" placeholder="Ferramentas e equipamentos levados para o serviço" value="${esc(o&&o.ferramentas||"")}">
+   <label>Campo livre do cadastro</label><textarea name="campoLivre" rows="2" placeholder="Qualquer outro dado do cadastro atual que precise ficar registrado nesta OR">${esc(o&&o.campoLivre||"")}</textarea></details>
    ${secaoProdutosChamado(o,"Produtos do estoque que vai usar nesta OR")}`;
   },
   salvar:(d,form,indice)=>{
@@ -929,14 +947,14 @@ const formularios={
    const pragas=[...form.querySelectorAll('input[name="praga"]:checked')].map(x=>x.value);
    if(d.pragasExtra&&d.pragasExtra.trim())pragas.push(d.pragasExtra.trim());
    baixarEstoqueChamado(anterior,produtos);
-   const registro={...(anterior||{}),contratoId:contrato.id,cliente:contrato.cliente,contratoRotulo:rotuloContrato(contrato),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,higiene:d.higiene,ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,produtos};
+   const registro={...(anterior||{}),contratoId:contrato.id,tipoCadastro:contrato.tipo,cliente:contrato.cliente,contratoRotulo:rotuloContrato(contrato),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,higiene:d.higiene,ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,localExecucao:d.localExecucao,contatoLocal:d.contatoLocal,telefoneContato:d.telefoneContato,prioridade:d.prioridade,recorrencia:d.recorrencia,proximaVisita:d.proximaVisita,valorServico:d.valorServico,formaPagamento:d.formaPagamento,ferramentas:d.ferramentas,campoLivre:d.campoLivre,produtos};
    if(anterior)db.ordens[indice]=registro;
    else{registro.id="or-"+Date.now();registro.numero=Math.max(0,...(db.ordens||[]).map(o=>+o.numero||0))+1;db.ordens.unshift(registro)}
-   contratoPreselecionado=null;
+   contratoPreselecionado=null;tipoOrdemPreselecionado=null;
    return true;
   }}
 };
-let formAtual=null, indiceEdicao=null, contratoPreselecionado=null;
+let formAtual=null, indiceEdicao=null, contratoPreselecionado=null, tipoOrdemPreselecionado=null;
 function abrirModalOrdem(indice,contratoIndice){contratoPreselecionado=contratoIndice===undefined?null:contratoIndice;abrirModal("ordem",indice===null?undefined:indice)}
 const registrosPorTipo={cliente:()=>db.clientes,chamado:()=>db.chamados,produto:()=>db.produtos,entrada:()=>db.entradas||[],fornecedor:()=>db.fornecedores,contrato:()=>db.contratos,ordem:()=>db.ordens||[],controle:()=>db.controles||[],whatsapp:()=>db.whatsapps||[]};
 const titulosEdicao={cliente:"Editar cliente",chamado:"Editar chamado",produto:"Editar produto",entrada:"Editar entrada do estoque",fornecedor:"Editar fornecedor",contrato:"Editar contrato ou serviço avulso",ordem:"Editar Ordem de Repasse",controle:"Editar controle de serviço",whatsapp:"Editar número de WhatsApp"};
@@ -1123,7 +1141,7 @@ function gerarDoc(){
 }
 let ordemAberta=null, documentoOrdemAtual="comprovante";
 function dadosDocumentoOrdem(o,tipo){
- return{tipo,cliente:clientePorNome(o.cliente),numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,produtos:o.produtos||[]};
+ return{tipo,cliente:clientePorNome(o.cliente),numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[]};
 }
 function abrirOrdem(indice){
  const o=(db.ordens||[])[indice];if(!o)return;
@@ -1143,7 +1161,16 @@ function abrirOrdem(indice){
   <div>Data de emissão<b>${fmtData(o.emissao)}</b></div>
   <div>Equipe<b>${esc(o.equipe||"A preencher")}</b></div>
   <div>Fim da garantia<b>${o.garantia?fmtData(o.garantia):"A preencher"}</b></div>
+  ${o.localExecucao?`<div>Local de execução<b>${esc(o.localExecucao)}</b></div>`:""}
+  ${o.contatoLocal?`<div>Contato no local<b>${esc(o.contatoLocal)}${o.telefoneContato?" · "+esc(o.telefoneContato):""}</b></div>`:""}
+  ${o.prioridade?`<div>Prioridade<b>${esc(o.prioridade)}</b></div>`:""}
+  ${o.recorrencia?`<div>Recorrência<b>${esc(o.recorrencia)}</b></div>`:""}
+  ${o.proximaVisita?`<div>Próxima visita<b>${fmtData(o.proximaVisita)}</b></div>`:""}
+  ${o.valorServico?`<div>Valor do serviço<b>${esc(o.valorServico)}</b></div>`:""}
+  ${o.formaPagamento?`<div>Forma de pagamento<b>${esc(o.formaPagamento)}</b></div>`:""}
+  ${o.ferramentas?`<div>Ferramentas<b>${esc(o.ferramentas)}</b></div>`:""}
  </div>
+ ${o.campoLivre?`<p style="margin-top:10px"><b>Campo livre do cadastro:</b> ${esc(o.campoLivre)}</p>`:""}
  ${o.descricao?`<p style="margin-top:12px"><b>Descrição do serviço:</b> ${esc(o.descricao)}</p>`:""}
  ${o.obs?`<p style="margin-top:8px"><b>Observação de serviço:</b> ${esc(o.obs)}</p>`:""}
  ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")} · ${esc(pr.aplicacao||"")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:10px">Nenhum produto do estoque vinculado a esta OR.</p>`}
