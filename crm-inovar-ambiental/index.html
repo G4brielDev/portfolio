@@ -122,6 +122,22 @@ dialog h3{color:var(--verde);font-size:18px}
 .prod-uso.indisponivel{opacity:.55}
 .lista-prod-chamado{margin-top:8px;background:var(--verde-claro);border-radius:8px;padding:8px 11px}
 .mes button{margin-top:9px;border:1px solid var(--verde);color:var(--verde);background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px}
+.tag.conectado{background:var(--verde-claro);color:var(--verde)}
+.tag.desconectado{background:#e6e9e6;color:#556}
+.tag.aguardando{background:#fdf0d5;color:var(--ambar)}
+.whatsapp-grade{display:grid;grid-template-columns:1fr 320px;gap:16px;align-items:start}
+.whatsapp-status{display:flex;align-items:center;gap:10px;background:var(--fundo);border:1px solid var(--borda);border-radius:10px;padding:13px 15px;margin-top:16px}
+.whatsapp-status .ponto{width:13px;height:13px;border-radius:50%;background:#9aa79d;flex:none}
+.whatsapp-status.conectado .ponto{background:var(--verde2)}
+.whatsapp-status.aguardando .ponto{background:var(--ambar)}
+.whatsapp-status b{font-size:16px}
+.qr-box{text-align:center}
+.qr-moldura{width:272px;max-width:100%;aspect-ratio:1;margin:4px auto 10px;border:2px dashed #b9cbbd;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;padding:10px;color:var(--muted);font-size:14px;line-height:1.6}
+.qr-moldura canvas{width:100%;height:100%;display:block}
+.qr-moldura.conectado{border-style:solid;border-color:var(--verde2);background:var(--verde-claro);color:var(--verde);font-weight:700}
+.passos{margin:8px 0 0 20px;line-height:1.9;color:var(--texto)}
+.passos b{color:var(--verde)}
+@media(max-width:760px){.whatsapp-grade{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -262,6 +278,47 @@ dialog h3{color:var(--verde);font-size:18px}
       <div class="topo" id="filtro-contratos"></div>
       <div id="lista-contratos"></div>
     </section>
+
+    <section id="sec-whatsapp">
+      <div class="topo"><h2>WhatsApp</h2></div>
+      <p class="desc">Cadastre o número da empresa e conecte pelo QR code, como no WhatsApp Web.</p>
+      <div class="whatsapp-grade">
+        <div class="card">
+          <h3>Número cadastrado</h3>
+          <label for="whatsapp-nome">Identificação</label>
+          <input id="whatsapp-nome" placeholder="Ex.: WhatsApp da Inovar Ambiental">
+          <label for="whatsapp-numero">Número de WhatsApp, com DDD</label>
+          <input id="whatsapp-numero" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex.: (81) 90000-0000">
+          <p class="meta" style="margin-top:8px">Use o número que fica no celular da empresa. É esse aparelho que vai escanear o QR code.</p>
+          <div class="acoes">
+            <button class="btn peq" id="whatsapp-salvar" type="button">Salvar cadastro</button>
+            <button class="btn sec peq" id="whatsapp-conectar" type="button">Conectar pelo QR code</button>
+          </div>
+          <div class="whatsapp-status" id="whatsapp-status-box">
+            <span class="ponto"></span>
+            <div><b id="whatsapp-status">Desconectado</b><p class="meta" id="whatsapp-detalhe">Nenhum número conectado.</p></div>
+          </div>
+          <div class="acoes" id="whatsapp-acoes"></div>
+        </div>
+        <div class="card qr-box">
+          <h3>QR code de conexão</h3>
+          <div class="qr-moldura" id="whatsapp-qr-moldura">O QR code aparece aqui ao clicar em Conectar pelo QR code.</div>
+          <p class="meta" id="whatsapp-qr-legenda">Depois de conectar, o status muda para conectado nesta tela.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Como conectar, passo a passo</h3>
+        <ol class="passos">
+          <li>Abra o <b>WhatsApp no celular</b> do número cadastrado.</li>
+          <li>Toque nos <b>três pontos</b>, no Android, ou em <b>Configurações</b>, no iPhone.</li>
+          <li>Toque em <b>Aparelhos conectados</b>.</li>
+          <li>Toque em <b>Conectar um aparelho</b> e confirme com a digital ou senha do celular, se ele pedir.</li>
+          <li>Aponte a câmera do celular para o <b>QR code desta tela</b> e aguarde a confirmação.</li>
+          <li>Volte aqui e toque em <b>Já escaneei, confirmar conexão</b>.</li>
+        </ol>
+        <div class="nota-rascunho">Versão de demonstração: o QR code desta tela é demonstrativo e o status fica salvo neste navegador. A conexão real do número e o envio automático pelo sistema dependem do servidor de WhatsApp, que ainda não está ativado. Por enquanto, os botões de documento continuam abrindo a conversa com o resumo preenchido, sem envio automático.</div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -311,6 +368,7 @@ const seed={
   {cliente:"Maria do Carmo Silva (exemplo)",tipo:"avulso",servico:"Tratamento de cupins, serviço único",inicio:emDias(-2),renovacao:"",valor:"a combinar"},
   {cliente:"João Pereira Santos (exemplo)",tipo:"avulso",servico:"Dedetização residencial, serviço único",inicio:emDias(-1),renovacao:"",valor:"a combinar"}
  ],
+ whatsapp:{nome:"",numero:"",status:"desconectado",atualizado:""},
  controles:[
   {cliente:"Condomínio Parque das Águas (exemplo)",dia:1,servico:"Controle integrado de pragas",inicio:(()=>{const d=new Date();d.setMonth(d.getMonth()-3);return d.toISOString().slice(0,7)})(),meses:12,feitos:{}},
   {cliente:"Restaurante Sabor da Casa (exemplo)",dia:10,servico:"Dedetização com certificado",inicio:(()=>{const d=new Date();d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)})(),meses:12,feitos:{}}
@@ -320,6 +378,7 @@ const seed={
 let db;
 try{db=JSON.parse(localStorage.getItem("inovar-crm"))||structuredClone(seed)}catch(e){db=structuredClone(seed)}
 if(!db.controles)db.controles=structuredClone(seed.controles);
+if(!db.whatsapp)db.whatsapp=structuredClone(seed.whatsapp);
 db.produtos.forEach((p,i)=>{if(!p.id)p.id="produto-"+(i+1)+"-"+String(p.nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")});
 db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
 const salvar=()=>localStorage.setItem("inovar-crm",JSON.stringify(db));
@@ -334,7 +393,8 @@ const abas=[
  ["estoque","Estoque","M3 9l9-6 9 6v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"],
  ["servicos","Controle de serviços","M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16l2 2 4-4"],
  ["documentos","Documentos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"],
- ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"]
+ ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"],
+ ["whatsapp","WhatsApp","M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"]
 ];
 $("#menu").innerHTML=abas.map(([id,nome,p])=>`<button data-aba="${id}">${icone(p)}${nome}</button>`).join("");
 function abrirAba(id){
@@ -763,6 +823,97 @@ formularios.controle={titulo:"Novo controle de serviço",html:()=>`
  salvar:d=>{d.dia=+d.dia;d.meses=+d.meses;d.feitos={};db.controles.unshift(d)}};
 const renderBase2=render;
 render=function(){renderBase2();renderControles()};
+
+const digitosTel=v=>String(v||"").replace(/\D/g,"");
+function fmtTel(v){
+ const d=digitosTel(v);if(!d)return"";
+ const n=d.startsWith("55")&&d.length>11?d.slice(2):d;
+ if(n.length===11)return `(${n.slice(0,2)}) ${n.slice(2,7)}-${n.slice(7)}`;
+ if(n.length===10)return `(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`;
+ return v;
+}
+function desenharQrDemo(texto){
+ const moldura=$("#whatsapp-qr-moldura");
+ moldura.className="qr-moldura";
+ moldura.innerHTML=`<canvas id="whatsapp-qr" width="260" height="260" role="img" aria-label="QR code demonstrativo de conexão do WhatsApp"></canvas>`;
+ const cv=$("#whatsapp-qr"),ctx=cv.getContext("2d");
+ const modulos=29,celula=cv.width/modulos;
+ let semente=2166136261;
+ for(const ch of texto){semente^=ch.charCodeAt(0);semente=Math.imul(semente,16777619)}
+ const aleatorio=()=>{semente^=semente<<13;semente^=semente>>>17;semente^=semente<<5;return ((semente>>>0)%1000)/1000};
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+ ctx.fillStyle="#173d22";
+ const finder=(x,y)=>{
+  ctx.fillRect(x*celula,y*celula,7*celula,7*celula);
+  ctx.fillStyle="#fff";ctx.fillRect((x+1)*celula,(y+1)*celula,5*celula,5*celula);
+  ctx.fillStyle="#173d22";ctx.fillRect((x+2)*celula,(y+2)*celula,3*celula,3*celula);
+ };
+ for(let y=0;y<modulos;y++)for(let x=0;x<modulos;x++){
+  const canto=(x<8&&y<8)||(x>=modulos-8&&y<8)||(x<8&&y>=modulos-8);
+  if(!canto&&aleatorio()>.52)ctx.fillRect(x*celula,y*celula,Math.ceil(celula),Math.ceil(celula));
+ }
+ finder(0,0);finder(modulos-7,0);finder(0,modulos-7);
+}
+function renderWhatsApp(){
+ const w=db.whatsapp||{nome:"",numero:"",status:"desconectado",atualizado:""};
+ if(document.activeElement!==$("#whatsapp-nome"))$("#whatsapp-nome").value=w.nome||"";
+ if(document.activeElement!==$("#whatsapp-numero"))$("#whatsapp-numero").value=w.numero||"";
+ const rotulos={conectado:"Conectado",aguardando:"Aguardando leitura do QR code",desconectado:"Desconectado"};
+ const status=rotulos[w.status]?w.status:"desconectado";
+ $("#whatsapp-status-box").className="whatsapp-status "+status;
+ $("#whatsapp-status").innerHTML=`${rotulos[status]} <span class="tag ${status}">${status==="conectado"?"ativo":status==="aguardando"?"escaneie o QR code":"sem conexão"}</span>`;
+ $("#whatsapp-detalhe").textContent=w.numero
+  ?`${w.nome?w.nome+" · ":""}${fmtTel(w.numero)}${w.atualizado?" · atualizado em "+w.atualizado:""}`
+  :"Cadastre o número da empresa para conectar.";
+ $("#whatsapp-conectar").disabled=status!=="desconectado";
+ $("#whatsapp-conectar").style.opacity=status!=="desconectado"?.55:1;
+ const moldura=$("#whatsapp-qr-moldura"),legenda=$("#whatsapp-qr-legenda");
+ if(status==="aguardando"){
+  desenharQrDemo("INOVAR-CRM-WHATSAPP-"+digitosTel(w.numero));
+  legenda.textContent="Aponte a câmera do celular, em Aparelhos conectados, para este QR code. QR demonstrativo nesta versão.";
+ }else if(status==="conectado"){
+  moldura.className="qr-moldura conectado";
+  moldura.textContent="WhatsApp conectado nesta demonstração. Para trocar de número, desconecte primeiro.";
+  legenda.textContent="O envio automático pelo sistema ainda depende do servidor de WhatsApp.";
+ }else{
+  moldura.className="qr-moldura";
+  moldura.textContent="O QR code aparece aqui ao clicar em Conectar pelo QR code.";
+  legenda.textContent="Depois de conectar, o status muda para conectado nesta tela.";
+ }
+ $("#whatsapp-acoes").innerHTML=
+  (status==="aguardando"?`<button class="btn peq" id="whatsapp-confirmar" type="button">Já escaneei, confirmar conexão</button>`:"")+
+  (status!=="desconectado"?`<button class="btn sec peq" id="whatsapp-desconectar" type="button">Desconectar</button>`:"");
+}
+function salvarCadastroWhatsApp(){
+ const numero=$("#whatsapp-numero").value.trim(),digitos=digitosTel(numero);
+ const nacional=digitos.startsWith("55")&&digitos.length>11?digitos.slice(2):digitos;
+ if(nacional.length<10||nacional.length>11){alert("Informe o número de WhatsApp com DDD. Exemplo: (81) 90000-0000.");$("#whatsapp-numero").focus();return false}
+ const numeroAnterior=digitosTel(db.whatsapp.numero);
+ db.whatsapp.nome=$("#whatsapp-nome").value.trim();
+ db.whatsapp.numero=fmtTel(numero);
+ if(numeroAnterior&&numeroAnterior!==digitosTel(db.whatsapp.numero))db.whatsapp.status="desconectado";
+ db.whatsapp.atualizado=new Date().toLocaleString("pt-BR");
+ salvar();render();return true;
+}
+document.addEventListener("click",e=>{
+ if(e.target.id==="whatsapp-salvar"){if(salvarCadastroWhatsApp())alert("Cadastro de WhatsApp salvo.");return}
+ if(e.target.id==="whatsapp-conectar"){
+  if(!salvarCadastroWhatsApp())return;
+  db.whatsapp.status="aguardando";db.whatsapp.atualizado=new Date().toLocaleString("pt-BR");
+  salvar();render();return;
+ }
+ if(e.target.id==="whatsapp-confirmar"){
+  db.whatsapp.status="conectado";db.whatsapp.atualizado=new Date().toLocaleString("pt-BR");
+  salvar();render();return;
+ }
+ if(e.target.id==="whatsapp-desconectar"){
+  if(!confirm("Desconectar o WhatsApp "+fmtTel(db.whatsapp.numero)+" deste CRM?"))return;
+  db.whatsapp.status="desconectado";db.whatsapp.atualizado=new Date().toLocaleString("pt-BR");
+  salvar();render();return;
+ }
+});
+const renderBase3=render;
+render=function(){renderBase3();renderWhatsApp()};
 </script>
 </body>
 </html>
