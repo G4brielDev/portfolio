@@ -65,6 +65,12 @@ h2{font-size:21px;color:var(--verde);margin-bottom:4px}
 .acoes button{border:1px solid var(--borda);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--muted)}
 .acoes button:hover{border-color:var(--verde);color:var(--verde)}
 .acoes button.sel{background:var(--verde);color:#fff;border-color:var(--verde)}
+.acoes button.perigo{color:var(--vermelho);border-color:#e3b3b0}
+.acoes button.perigo:hover{background:var(--vermelho);border-color:var(--vermelho);color:#fff}
+.btn.perigo{background:var(--vermelho)}
+.btn.perigo:hover{background:#8f1d18}
+#confirmacao-exclusao p{line-height:1.65;margin-top:10px}
+#confirmacao-exclusao .alerta-exclusao{background:#fbe3e1;border:1px solid #e3b3b0;color:#7a1712;border-radius:10px;padding:11px 14px;font-weight:600}
 .barra{height:10px;background:#e6ece7;border-radius:99px;overflow:hidden;margin:8px 0 5px}
 .barra i{display:block;height:100%;background:var(--verde2);border-radius:99px}
 .barra i.baixo{background:var(--ambar)}
@@ -260,6 +266,13 @@ dialog h3{color:var(--verde);font-size:18px}
 </div>
 
 <dialog id="modal"><h3 id="modal-titulo"></h3><form id="modal-form" method="dialog"></form></dialog>
+<dialog id="confirmacao-exclusao" aria-labelledby="confirmacao-titulo">
+ <h3 id="confirmacao-titulo">Excluir cliente?</h3>
+ <p id="confirmacao-texto"></p>
+ <p class="alerta-exclusao">Esta exclusão não tem volta. Confira o nome antes de confirmar.</p>
+ <button class="btn perigo" type="button" id="confirmacao-excluir">Sim, excluir cliente</button>
+ <button class="btn sec" type="button" id="confirmacao-cancelar" style="width:100%;margin-top:10px">Cancelar, não excluir</button>
+</dialog>
 
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -379,9 +392,10 @@ function render(){
  $("#inicio-chamados").innerHTML=pendentes.length?pendentes.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado pendente. Tudo em dia.</div>`;
 
  const bc=($("#busca-cliente").value||"").toLowerCase();
- const clientes=db.clientes.filter(c=>c.nome.toLowerCase().includes(bc));
- $("#lista-clientes").innerHTML=clientes.length?clientes.map(c=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
-  <p class="meta">${esc(c.doc)} · ${esc(c.tel)}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p></div>`).join("")
+ const clientes=db.clientes.map((c,i)=>[c,i]).filter(([c])=>c.nome.toLowerCase().includes(bc));
+ $("#lista-clientes").innerHTML=clientes.length?clientes.map(([c,i])=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
+  <p class="meta">${esc(c.doc)} · ${esc(c.tel)}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p>
+  <div class="acoes"><button type="button" data-editar-cliente="${i}">Editar</button><button type="button" class="perigo" data-excluir-cliente="${i}">Excluir</button></div></div>`).join("")
   :`<div class="vazio">Nenhum cliente encontrado.</div>`;
 
  $("#filtro-chamados").innerHTML=["todos",...Object.keys(statusNome)].map(s=>`<button class="btn sec peq" data-filtro-chamado="${s}" style="${filtroChamado===s?"background:var(--verde);color:#fff":""}">${s==="todos"?"Todos":statusNome[s]}</button>`).join("");
@@ -415,9 +429,28 @@ document.addEventListener("click",e=>{
  const ft=e.target.closest("[data-filtro-contrato]");if(ft){filtroContrato=ft.dataset.filtroContrato;render();return}
  const ed=e.target.closest("[data-editar-chamado]");if(ed){abrirModal("chamado",+ed.dataset.editarChamado);return}
  const dc=e.target.closest("[data-doc-chamado]");if(dc){const i=+dc.dataset.docChamado;abrirAba("documentos");prepararDocs();$("#doc-chamado").value=String(i);aplicarChamadoNoDoc();gerarDoc();return}
+ const ec=e.target.closest("[data-editar-cliente]");if(ec){abrirModal("cliente",+ec.dataset.editarCliente);return}
+ const xc=e.target.closest("[data-excluir-cliente]");if(xc){pedirExclusaoCliente(+xc.dataset.excluirCliente);return}
  const nv=e.target.closest("[data-novo]");if(nv)abrirModal(nv.dataset.novo);
 });
 ["busca-cliente","busca-chamado","busca-produto","busca-contrato"].forEach(id=>$("#"+id).addEventListener("input",render));
+
+let indiceExclusaoCliente=null;
+function pedirExclusaoCliente(indice){
+ const cliente=db.clientes[indice];if(!cliente)return;
+ indiceExclusaoCliente=indice;
+ const vinculados=(db.chamados||[]).filter(c=>c.cliente===cliente.nome).length+(db.contratos||[]).filter(c=>c.cliente===cliente.nome).length+(db.controles||[]).filter(c=>c.cliente===cliente.nome).length;
+ $("#confirmacao-texto").innerHTML=`Você está prestes a excluir o cadastro de <b>${esc(cliente.nome)}</b> (${cliente.tipo==="PF"?"pessoa física":"pessoa jurídica"}).`+(vinculados?`<br>Existem ${vinculados} registro(s) vinculado(s) a este nome em chamados, contratos ou controle de serviços. Esses registros não serão apagados, apenas o cadastro do cliente.`:"");
+ $("#confirmacao-exclusao").showModal();
+}
+$("#confirmacao-cancelar").addEventListener("click",()=>{indiceExclusaoCliente=null;$("#confirmacao-exclusao").close()});
+$("#confirmacao-exclusao").addEventListener("close",()=>{indiceExclusaoCliente=null});
+$("#confirmacao-excluir").addEventListener("click",()=>{
+ if(indiceExclusaoCliente===null||!db.clientes[indiceExclusaoCliente]){$("#confirmacao-exclusao").close();return}
+ db.clientes.splice(indiceExclusaoCliente,1);
+ indiceExclusaoCliente=null;
+ salvar();render();$("#confirmacao-exclusao").close();
+});
 
 const campo=(nome,rotulo,tipo="text",extra="")=>`<label>${rotulo}</label><input name="${nome}" type="${tipo}" ${extra}>`;
 const opcoesClientes=sel=>db.clientes.map(c=>`<option ${c.nome===sel?"selected":""}>${esc(c.nome)}</option>`).join("");
@@ -464,13 +497,24 @@ function htmlChamado(chamado){
    ${secaoProdutosChamado(chamado.titulo?chamado:null)}`;
 }
 const formularios={
- cliente:{titulo:"Novo cliente",html:()=>`
-   <label>Nome</label><input name="nome" required>
-   <div class="grade"><div><label>Tipo</label><select name="tipo"><option value="PF">Pessoa física</option><option value="PJ">Pessoa jurídica</option></select></div>
-   <div>${campo("doc","CPF ou CNPJ")}</div></div>
-   <div class="grade"><div>${campo("tel","Telefone","tel")}</div><div>${campo("endereco","Endereço")}</div></div>
-   <label>Ocorrência do cliente</label><textarea name="ocorrencia" rows="2" placeholder="Algo que a equipe precisa saber"></textarea>`,
-   salvar:d=>db.clientes.unshift(d)},
+ cliente:{titulo:"Novo cliente",html:(cliente={})=>`
+   <label>Nome</label><input name="nome" required value="${esc(cliente.nome||"")}">
+   <div class="grade"><div><label>Tipo</label><select name="tipo"><option value="PF" ${cliente.tipo==="PF"?"selected":""}>Pessoa física</option><option value="PJ" ${cliente.tipo==="PJ"?"selected":""}>Pessoa jurídica</option></select></div>
+   <div><label>CPF ou CNPJ</label><input name="doc" value="${esc(cliente.doc||"")}"></div></div>
+   <div class="grade"><div><label>Telefone</label><input name="tel" type="tel" value="${esc(cliente.tel||"")}"></div><div><label>Endereço</label><input name="endereco" value="${esc(cliente.endereco||"")}"></div></div>
+   <label>Ocorrência do cliente</label><textarea name="ocorrencia" rows="2" placeholder="Algo que a equipe precisa saber">${esc(cliente.ocorrencia||"")}</textarea>`,
+   salvar:(d,form,indice)=>{
+    if(indice===null||indice===undefined){db.clientes.unshift(d);return true}
+    const anterior=db.clientes[indice];if(!anterior)return false;
+    const nomeAnterior=anterior.nome;
+    db.clientes[indice]={...anterior,...d};
+    if(nomeAnterior&&d.nome&&nomeAnterior!==d.nome){
+     (db.chamados||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
+     (db.contratos||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
+     (db.controles||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
+    }
+    return true;
+   }},
  chamado:{titulo:"Novo chamado",html:()=>htmlChamado(null),
    salvar:(d,form,indice)=>{
     const anterior=indice===null||indice===undefined?null:db.chamados[indice];
@@ -510,9 +554,11 @@ const formularios={
 let formAtual=null, indiceEdicao=null;
 function abrirModal(tipo,indice){
  formAtual=formularios[tipo];indiceEdicao=indice===undefined?null:indice;
- const editando=tipo==="chamado"&&indiceEdicao!==null;
- $("#modal-titulo").textContent=editando?"Editar chamado":formAtual.titulo;
- const html=editando?htmlChamado(db.chamados[indiceEdicao]):(typeof formAtual.html==="function"?formAtual.html():formAtual.html);
+ const editando=(tipo==="chamado"||tipo==="cliente")&&indiceEdicao!==null;
+ $("#modal-titulo").textContent=editando?(tipo==="cliente"?"Editar cliente":"Editar chamado"):formAtual.titulo;
+ const html=tipo==="chamado"&&editando?htmlChamado(db.chamados[indiceEdicao])
+  :tipo==="cliente"&&editando?formAtual.html(db.clientes[indiceEdicao])
+  :(typeof formAtual.html==="function"?formAtual.html():formAtual.html);
  $("#modal-form").innerHTML=html+`<button class="btn" type="submit">Salvar</button>
  <button class="btn sec" type="button" id="modal-cancelar" style="width:100%;margin-top:10px">Cancelar</button>`;
  $("#modal-cancelar").onclick=()=>$("#modal").close();
