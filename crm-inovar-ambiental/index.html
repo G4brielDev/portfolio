@@ -93,6 +93,13 @@ dialog h3{color:var(--verde);font-size:18px}
 .doc .assin div{border-top:1px solid #888;padding-top:7px}
 .doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:30px;padding-top:12px}
 @media print{body>*{display:none!important}#area-doc{display:block!important}.doc{border:0;margin:0;max-width:none}}
+
+.meses{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.mes{border:1px solid var(--borda);border-radius:10px;padding:12px;font-size:13px}
+.mes b{display:block;font-size:14px;margin-bottom:4px}
+.mes.feito{background:var(--verde-claro);border-color:#bcd8c2}
+.mes.atual{border-color:var(--ambar);background:#fdf6e0}
+.mes button{margin-top:9px;border:1px solid var(--verde);color:var(--verde);background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px}
 </style>
 </head>
 <body>
@@ -155,6 +162,13 @@ dialog h3{color:var(--verde);font-size:18px}
       <div id="lista-fornecedores"></div>
     </section>
 
+
+
+    <section id="sec-servicos">
+      <div class="topo"><h2>Controle de serviços</h2><button class="btn peq" data-novo="controle">Novo controle</button></div>
+      <p class="desc">Cliente com dia fixo no mês, por exemplo todo dia 01. Veja os meses restantes do contrato, o mês já feito e o tipo de serviço de cada mês.</p>
+      <div id="lista-controles"></div>
+    </section>
 
     <section id="sec-documentos">
       <div class="topo"><h2>Documentos</h2></div>
@@ -231,10 +245,16 @@ const seed={
   {cliente:"Restaurante Sabor da Casa (exemplo)",tipo:"contrato",servico:"Dedetização mensal com certificado",inicio:emDias(-45),renovacao:emDias(320),valor:"a combinar"},
   {cliente:"Maria do Carmo Silva (exemplo)",tipo:"avulso",servico:"Tratamento de cupins, serviço único",inicio:emDias(-2),renovacao:"",valor:"a combinar"},
   {cliente:"João Pereira Santos (exemplo)",tipo:"avulso",servico:"Dedetização residencial, serviço único",inicio:emDias(-1),renovacao:"",valor:"a combinar"}
+ ],
+ controles:[
+  {cliente:"Condomínio Parque das Águas (exemplo)",dia:1,servico:"Controle integrado de pragas",inicio:(()=>{const d=new Date();d.setMonth(d.getMonth()-3);return d.toISOString().slice(0,7)})(),meses:12,feitos:{}},
+  {cliente:"Restaurante Sabor da Casa (exemplo)",dia:10,servico:"Dedetização com certificado",inicio:(()=>{const d=new Date();d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7)})(),meses:12,feitos:{}}
  ]
 };
+(function(){const m=n=>{const d=new Date();d.setMonth(d.getMonth()+n);return d.toISOString().slice(0,7)};seed.controles[0].feitos={[m(-3)]:{tipo:'Controle integrado de pragas',data:m(-3)+'-01'},[m(-2)]:{tipo:'Controle integrado de pragas',data:m(-2)+'-01'},[m(-1)]:{tipo:'Limpeza de reservatório',data:m(-1)+'-01'}};seed.controles[1].feitos={[m(-1)]:{tipo:'Dedetização com certificado',data:m(-1)+'-10'}}})();
 let db;
 try{db=JSON.parse(localStorage.getItem("inovar-crm"))||structuredClone(seed)}catch(e){db=structuredClone(seed)}
+if(!db.controles)db.controles=structuredClone(seed.controles);
 const salvar=()=>localStorage.setItem("inovar-crm",JSON.stringify(db));
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -245,6 +265,7 @@ const abas=[
  ["chamados","Chamados","M4 4h16v16H4zM8 2v4M16 2v4M8 12h8M8 16h5"],
  ["produtos","Produtos","M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"],
  ["estoque","Estoque","M3 9l9-6 9 6v11a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"],
+ ["servicos","Controle de serviços","M8 2v4M16 2v4M3 8h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 16l2 2 4-4"],
  ["documentos","Documentos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"],
  ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"]
 ];
@@ -304,7 +325,7 @@ function render(){
  const bc=($("#busca-cliente").value||"").toLowerCase();
  const clientes=db.clientes.filter(c=>c.nome.toLowerCase().includes(bc));
  $("#lista-clientes").innerHTML=clientes.length?clientes.map(c=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
-  <p class="meta">${esc(c.doc)} · ${esc(c.tel)}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}</p></div>`).join("")
+  <p class="meta">${esc(c.doc)} · ${esc(c.tel)}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p></div>`).join("")
   :`<div class="vazio">Nenhum cliente encontrado.</div>`;
 
  $("#filtro-chamados").innerHTML=["todos",...Object.keys(statusNome)].map(s=>`<button class="btn sec peq" data-filtro-chamado="${s}" style="${filtroChamado===s?"background:var(--verde);color:#fff":""}">${s==="todos"?"Todos":statusNome[s]}</button>`).join("");
@@ -461,6 +482,48 @@ document.addEventListener("click",e=>{
 });
 const renderBase=render;
 render=function(){renderBase();prepararDocs()};
+
+const nomeMes=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function mesesDoControle(c){
+ const [ano,mes]=c.inicio.split("-").map(Number);const lista=[];
+ for(let i=0;i<c.meses;i++){const d=new Date(ano,mes-1+i,1);const chave=d.toISOString().slice(0,7);
+  lista.push({chave,rotulo:nomeMes[d.getMonth()]+" de "+d.getFullYear(),feito:c.feitos[chave]||null});}
+ return lista;
+}
+function renderControles(){
+ const atual=iso(hoje).slice(0,7);
+ $("#lista-controles").innerHTML=db.controles.length?db.controles.map((c,i)=>{
+  const meses=mesesDoControle(c);
+  const feitos=meses.filter(m=>m.feito).length;
+  const restantes=c.meses-feitos;
+  const proximo=meses.find(m=>!m.feito);
+  return `<div class="card"><h3>${esc(c.cliente)}</h3>
+  <p class="meta">Tratamento todo dia <b>${String(c.dia).padStart(2,"0")}</b> do mês · ${esc(c.servico)}<br>
+  Contrato de ${c.meses} meses, início em ${esc(c.inicio.split("-").reverse().join("/"))} · <b>${restantes} mês(es) restante(s)</b> · ${feitos} já feito(s)${proximo?` · Próximo: ${proximo.rotulo}, dia ${String(c.dia).padStart(2,"0")}`:" · Contrato concluído"}</p>
+  <div class="meses">${meses.map(m=>`<div class="mes ${m.feito?"feito":m.chave===atual?"atual":""}">
+    <b>${m.rotulo}</b>
+    ${m.feito?`<span class="tag finalizado">Feito</span><br>${esc(m.feito.tipo)}<br>em ${fmtData(m.feito.data)}`
+      :m.chave<atual?`<span class="tag ocorrencia">Não registrado</span>`
+      :m.chave===atual?`<span class="tag pendente">Mês atual</span>`:`<span class="tag encerrado">A fazer</span>`}
+    ${!m.feito?`<br><button data-feito="${i}:${m.chave}">Marcar feito</button>`:""}
+   </div>`).join("")}</div></div>`;
+ }).join(""):`<div class="vazio">Nenhum controle de serviço cadastrado.</div>`;
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-feito]");if(!b)return;
+ const[i,chave]=b.dataset.feito.split(":");const c=db.controles[+i];
+ c.feitos[chave]={tipo:c.servico,data:chave+"-"+String(c.dia).padStart(2,"0")};
+ salvar();render();
+});
+formularios.controle={titulo:"Novo controle de serviço",html:`
+ <label>Cliente</label><select name="cliente">${opcoesClientes()}</select>
+ <div class="grade"><div><label>Dia fixo do mês</label><input name="dia" type="number" min="1" max="28" value="1" required></div>
+ <div><label>Duração do contrato, em meses</label><input name="meses" type="number" min="1" max="60" value="12" required></div></div>
+ <label>Tipo de serviço</label><input name="servico" required placeholder="Ex.: Controle integrado de pragas">
+ <label>Mês de início</label><input name="inicio" type="month" value="${iso(hoje).slice(0,7)}" required>`,
+ salvar:d=>{d.dia=+d.dia;d.meses=+d.meses;d.feitos={};db.controles.unshift(d)}};
+const renderBase2=render;
+render=function(){renderBase2();renderControles()};
 </script>
 </body>
 </html>
