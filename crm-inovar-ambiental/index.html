@@ -269,7 +269,10 @@ dialog h3{color:var(--verde);font-size:18px}
         <select id="doc-cliente"></select>
         <label>Chamado</label>
         <select id="doc-chamado"></select>
-        <p class="meta" style="margin-top:6px">Ao escolher um chamado, os produtos usados nele entram no documento.</p>
+        <label>Ordem de Repasse (OR)</label>
+        <select id="doc-or"></select>
+        <p class="meta" style="margin-top:6px">Ao escolher um chamado ou uma OR, o cliente, o serviço, a data e os produtos já vêm preenchidos. Dá para ajustar os produtos do documento logo abaixo.</p>
+        <div id="doc-produtos"></div>
         <div class="grade">
           <div><label>Serviço</label><input id="doc-servico" value="Controle integrado de pragas"></div>
           <div><label>Data do serviço</label><input id="doc-data" type="date"></div>
@@ -1112,7 +1115,8 @@ function htmlDocumento(d){
  return `<div class="doc">${corpo}</div>`;
 }
 function gerarDoc(){
- const chamadoDoc=$("#doc-chamado").value===""?null:(db.chamados[+$("#doc-chamado").value]||null);
+ const produtosDoc=lerProdutosDoc();
+ if(produtosDoc===null)return false;
  $("#area-doc").innerHTML=htmlDocumento({
   tipo:$("#doc-tipo").value,
   cliente:db.clientes[+$("#doc-cliente").value]||{},
@@ -1134,10 +1138,11 @@ function gerarDoc(){
   aplicador:$("#doc-aplicador").value,
   resp:$("#doc-resp").value,
   registroResp:$("#doc-registro-resp").value,
-  produtos:chamadoDoc&&Array.isArray(chamadoDoc.produtos)?chamadoDoc.produtos:[],
+  produtos:produtosDoc,
   foto:fotoServico,
   assinaturaAplicador:assinaturaImg
  });
+ return true;
 }
 let ordemAberta=null, documentoOrdemAtual="comprovante";
 function dadosDocumentoOrdem(o,tipo){
@@ -1237,35 +1242,131 @@ function resumoDoc(){
  const linhas=[titulo+" - "+empresa.fantasia,"Cliente: "+(c.nome||""),"Serviço: "+$("#doc-servico").value,"Data: "+fmtData($("#doc-data").value||iso(hoje))];
  if($("#doc-descricao").value)linhas.push("Descrição do serviço: "+$("#doc-descricao").value);
  if($("#doc-obs").value)linhas.push("Observação de serviço: "+$("#doc-obs").value);
- const chamadoResumo=$("#doc-chamado").value===""?null:db.chamados[+$("#doc-chamado").value];
- if(chamadoResumo&&chamadoResumo.produtos&&chamadoResumo.produtos.length)linhas.push("Produtos usados: "+chamadoResumo.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade)+" "+(pr.unidade||"un")+")").join(", "));
+ const produtosResumo=lerProdutosDoc(false)||[];
+ if(produtosResumo.length)linhas.push("Produtos do documento: "+produtosResumo.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade)+" "+(pr.unidade||"un")+")").join(", "));
  if($("#doc-aplicador").value)linhas.push("Aplicador: "+$("#doc-aplicador").value);
  linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
  return{titulo,texto:linhas.join("\n"),cliente:c};
 }
+let docProdutosEstado={};
+function registroVinculadoDoc(){
+ if($("#doc-or").value!=="")return (db.ordens||[])[+$("#doc-or").value]||null;
+ if($("#doc-chamado").value!=="")return db.chamados[+$("#doc-chamado").value]||null;
+ return null;
+}
+function produtosVinculadosDoc(){
+ const vinculados={};
+ const registro=registroVinculadoDoc();
+ (registro&&registro.produtos||[]).forEach(pr=>{if(pr.produtoId)vinculados[pr.produtoId]=+pr.quantidade||0});
+ return vinculados;
+}
+function definirProdutosDoc(produtos){
+ docProdutosEstado={};
+ (produtos||[]).forEach(pr=>{if(pr.produtoId)docProdutosEstado[pr.produtoId]=+pr.quantidade||1});
+ renderProdutosDoc();
+}
+function renderProdutosDoc(){
+ const caixa=$("#doc-produtos");if(!caixa)return;
+ Object.keys(docProdutosEstado).forEach(id=>{if(!db.produtos.some(p=>p.id===id))delete docProdutosEstado[id]});
+ const vinculados=produtosVinculadosDoc();
+ if(!db.produtos.length){caixa.innerHTML=`<label>Produtos que entram no documento</label><div class="vazio">Nenhum produto cadastrado no estoque. Cadastre em Produtos para poder colocar no documento.</div>`;return}
+ caixa.innerHTML=`<label>Produtos que entram no documento</label>
+ <p class="meta">Marque os produtos do estoque cadastrado que vão sair neste documento e informe a quantidade de cada um, igual ao chamado e à OR. Se o documento vier de um chamado ou de uma OR, os produtos deles já vêm marcados e dá para ajustar. Gerar o documento não baixa o estoque de novo: a baixa acontece ao salvar o chamado ou a OR.</p>
+ ${db.produtos.map(p=>{
+  const marcado=Object.prototype.hasOwnProperty.call(docProdutosEstado,p.id);
+  const vinculado=vinculados[p.id]||0;
+  const disponivel=(+p.estoque||0)+vinculado;const v=validadeInfo(p);
+  const tecnicos=[p.grupoQuimico,p.principioAtivo].filter(Boolean).join(" · ");
+  return `<div class="prod-uso ${disponivel<=0&&!marcado?"indisponivel":""}">
+   <input type="checkbox" name="docProdutoUsado" value="${esc(p.id)}" ${marcado?"checked":""} ${disponivel<=0&&!marcado?"disabled":""} aria-label="Colocar ${esc(p.nome)} no documento">
+   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel)} ${esc(p.unidade||"un")}</b>${vinculado?` (estoque atual ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, já vinculados aqui ${fmtQtd(vinculado)} ${esc(p.unidade||"un")})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")}${tecnicos?" · "+esc(tecnicos):""} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
+   <div class="qtd"><label>Quantidade</label><input name="doc_qtd_${esc(p.id)}" type="number" min="0" step="any" max="${disponivel}" value="${marcado?docProdutosEstado[p.id]:1}" ${marcado?"":"disabled"}></div>
+  </div>`}).join("")}`;
+}
+function lerProdutosDoc(validar=true){
+ const caixa=$("#doc-produtos");if(!caixa)return [];
+ const vinculados=produtosVinculadosDoc();
+ const escolhidos=[];
+ for(const marca of caixa.querySelectorAll('input[name="docProdutoUsado"]:checked')){
+  const p=db.produtos.find(x=>x.id===marca.value);if(!p)continue;
+  const campoQtd=caixa.querySelector(`input[name="doc_qtd_${CSS.escape(p.id)}"]`);
+  const quantidade=parseFloat(String(campoQtd&&campoQtd.value||"").replace(",","."));
+  const disponivel=(+p.estoque||0)+(vinculados[p.id]||0);
+  if(!quantidade||quantidade<=0){if(validar)alert("Informe a quantidade de "+p.nome+" que entra no documento.");return validar?null:escolhidos}
+  if(quantidade>disponivel){if(validar)alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel)+" "+(p.unidade||"un")+".");return validar?null:escolhidos}
+  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:p.unidade||"un",quantidade,grupoQuimico:p.grupoQuimico||"",principioAtivo:p.principioAtivo||"",solvente:p.solvente||"",classeToxicologica:p.classeToxicologica||"",infoMedica:p.infoMedica||"",registro:p.registro||"",concentracao:p.concentracao||"",diluicao:p.diluicao||""});
+ }
+ return escolhidos;
+}
 function aplicarChamadoNoDoc(){
- if($("#doc-chamado").value==="")return;const chamado=db.chamados[+$("#doc-chamado").value];if(!chamado)return;
+ if($("#doc-chamado").value===""){definirProdutosDoc([]);return}
+ const chamado=db.chamados[+$("#doc-chamado").value];if(!chamado)return;
+ $("#doc-or").value="";
  const i=db.clientes.findIndex(c=>c.nome===chamado.cliente);if(i>=0)$("#doc-cliente").value=String(i);
  $("#doc-servico").value=chamado.titulo||$("#doc-servico").value;
  if(chamado.data)$("#doc-data").value=chamado.data;
  if(chamado.obs)$("#doc-obs").value=chamado.obs;
+ definirProdutosDoc(chamado.produtos||[]);
+}
+function aplicarOrdemNoDoc(){
+ if($("#doc-or").value===""){definirProdutosDoc([]);return}
+ const ordem=(db.ordens||[])[+$("#doc-or").value];if(!ordem)return;
+ $("#doc-chamado").value="";
+ const i=db.clientes.findIndex(c=>c.nome===ordem.cliente);if(i>=0)$("#doc-cliente").value=String(i);
+ $("#doc-servico").value=ordem.contratoRotulo||ordem.pragas||$("#doc-servico").value;
+ if(ordem.data)$("#doc-data").value=ordem.data;
+ if(ordem.hora)$("#doc-hora").value=ordem.hora;
+ if(ordem.pragas)$("#doc-pragas").value=ordem.pragas;
+ if(ordem.descricao)$("#doc-descricao").value=ordem.descricao;
+ if(ordem.obs)$("#doc-obs").value=ordem.obs;
+ if(ordem.numero)$("#doc-numero").value=String(ordem.numero).padStart(4,"0");
+ if(ordem.garantia)$("#doc-garantia").value=ordem.garantia;
+ if(ordem.infestacao)$("#doc-infestacao").value=ordem.infestacao;
+ if(ordem.area)$("#doc-area").value=ordem.area;
+ if(ordem.higiene)$("#doc-higiene").value=ordem.higiene;
+ $("#doc-ocorrencia").value=ordem.ocorrencia||"";
+ $("#doc-naoconf").value=ordem.naoconf||"";
+ $("#doc-medidas").value=ordem.medidas||"";
+ $("#doc-riscos").value=ordem.riscos||"";
+ if(ordem.aplicador)$("#doc-aplicador").value=ordem.aplicador;
+ if(ordem.resp)$("#doc-resp").value=ordem.resp;
+ if(ordem.registroResp)$("#doc-registro-resp").value=ordem.registroResp;
+ definirProdutosDoc(ordem.produtos||[]);
 }
 function prepararDocs(){
- const clienteSel=$("#doc-cliente").value, chamadoSel=$("#doc-chamado").value;
+ const clienteSel=$("#doc-cliente").value, chamadoSel=$("#doc-chamado").value, ordemSel=$("#doc-or").value;
  $("#doc-cliente").innerHTML=db.clientes.map((c,i)=>`<option value="${i}">${esc(c.nome)}</option>`).join("");
  if(clienteSel)$("#doc-cliente").value=clienteSel;
  $("#doc-chamado").innerHTML=`<option value="">Sem chamado vinculado</option>`+db.chamados.map((c,i)=>[c,i]).filter(([c])=>dentroPeriodo(c.data)).map(([c,i])=>`<option value="${i}">${esc(c.cliente)}: ${esc(c.titulo)} (${fmtData(c.data)})</option>`).join("");
  if(chamadoSel)$("#doc-chamado").value=chamadoSel;
+ $("#doc-or").innerHTML=`<option value="">Sem OR vinculada</option>`+(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>dentroPeriodo(o.data)).map(([o,i])=>`<option value="${i}">OR Nº ${esc(o.numero)}: ${esc(o.cliente)} (${fmtData(o.data)})</option>`).join("");
+ if(ordemSel)$("#doc-or").value=ordemSel;
  if(!$("#doc-data").value)$("#doc-data").value=iso(hoje);
+ renderProdutosDoc();
  const historico=$("#doc-historico");
  if(historico&&typeof htmlHistoricoRelatorios==="function")historico.innerHTML=htmlHistoricoRelatorios();
 }
 $("#doc-chamado").addEventListener("change",aplicarChamadoNoDoc);
+$("#doc-or").addEventListener("change",aplicarOrdemNoDoc);
+$("#doc-produtos").addEventListener("input",e=>{
+ const campoQtd=e.target.closest('input[name^="doc_qtd_"]');if(!campoQtd)return;
+ const id=campoQtd.name.slice("doc_qtd_".length);
+ if(Object.prototype.hasOwnProperty.call(docProdutosEstado,id))docProdutosEstado[id]=campoQtd.value;
+});
+$("#doc-produtos").addEventListener("change",e=>{
+ const marca=e.target.closest('input[name="docProdutoUsado"]');
+ if(marca){
+  const campoQtd=$('#doc-produtos input[name="doc_qtd_'+CSS.escape(marca.value)+'"]');
+  if(marca.checked){docProdutosEstado[marca.value]=campoQtd&&campoQtd.value?campoQtd.value:1;if(campoQtd){campoQtd.disabled=false;campoQtd.focus();campoQtd.select()}}
+  else{delete docProdutosEstado[marca.value];if(campoQtd)campoQtd.disabled=true}
+ }
+ if($("#area-doc").innerHTML)gerarDoc();
+});
 document.addEventListener("click",e=>{
  if(e.target.id==="doc-gerar")gerarDoc();
- if(e.target.id==="doc-imprimir"){if(!$("#area-doc").innerHTML)gerarDoc();window.print()}
- if(e.target.id==="doc-email"){gerarDoc();const r=resumoDoc();if(!r.cliente.email){alert("O cliente escolhido está sem e-mail cadastrado. Edite o cliente em Clientes e cadastre o e-mail para enviar.");return}location.href="mailto:"+encodeURIComponent(r.cliente.email)+"?subject="+encodeURIComponent(r.titulo+" - "+(r.cliente.nome||empresa.fantasia))+"&body="+encodeURIComponent(r.texto)}
- if(e.target.id==="doc-whatsapp"){gerarDoc();const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");const numero=tel?(tel.startsWith("55")?tel:"55"+tel):"";window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank")}
+ if(e.target.id==="doc-imprimir"){if(gerarDoc())window.print()}
+ if(e.target.id==="doc-email"){if(!gerarDoc())return;const r=resumoDoc();if(!r.cliente.email){alert("O cliente escolhido está sem e-mail cadastrado. Edite o cliente em Clientes e cadastre o e-mail para enviar.");return}location.href="mailto:"+encodeURIComponent(r.cliente.email)+"?subject="+encodeURIComponent(r.titulo+" - "+(r.cliente.nome||empresa.fantasia))+"&body="+encodeURIComponent(r.texto)}
+ if(e.target.id==="doc-whatsapp"){if(!gerarDoc())return;const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");const numero=tel?(tel.startsWith("55")?tel:"55"+tel):"";window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank")}
 });
 const renderBase=render;
 render=function(){renderBase();prepararDocs()};
