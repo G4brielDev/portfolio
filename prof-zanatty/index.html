@@ -134,11 +134,11 @@ const mensagemGenerica='Olá, gostaria de saber mais sobre as aulas particulares
 function mensagemWhats(){
 const n=campoNome.value.trim(),o=campoObjetivo.value,t=campoMsg.value.trim();
 if(!n&&!t&&!objetivoEscolhido)return mensagemGenerica;
-const linhas=['Olá, professor.'];
-if(n)linhas.push('Meu nome é '+n+'.');
-if(o)linhas.push('Objetivo: '+o+'.');
-if(t)linhas.push('O que está travando: '+t);
-linhas.push('Gostaria de saber mais sobre as aulas particulares.');
+const linhas=['👋 *Olá, professor!*',''];
+if(n)linhas.push('🙋 *Nome:* '+n);
+if(objetivoEscolhido&&o)linhas.push('🎯 *Objetivo:* '+o);
+if(t)linhas.push('🧠 *O que está travando:* '+t);
+linhas.push('','📚 Gostaria de saber mais sobre as aulas particulares.');
 return linhas.join('\n');
 }
 function linkWhats(){return 'https://wa.me/'+numeroWhats+'?text='+encodeURIComponent(mensagemWhats())}
