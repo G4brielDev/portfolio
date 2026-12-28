@@ -74,7 +74,7 @@ h2{font-size:21px;color:var(--verde);margin-bottom:4px}
 .validade.perto{color:var(--ambar)}
 .validade.vencido{color:var(--vermelho)}
 .vazio{text-align:center;color:var(--muted);padding:36px 16px;background:#fff;border:1px dashed var(--borda);border-radius:12px}
-dialog{border:0;border-radius:16px;padding:24px;width:min(94vw,480px);max-height:92dvh;overflow:auto}
+dialog{border:0;border-radius:16px;padding:24px;width:min(94vw,560px);max-height:92dvh;overflow:auto}
 dialog::backdrop{background:rgba(10,30,16,.55)}
 dialog h3{color:var(--verde);font-size:18px}
 .grade{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
@@ -105,6 +105,16 @@ dialog h3{color:var(--verde);font-size:18px}
 .mes b{display:block;font-size:14px;margin-bottom:4px}
 .mes.feito{background:var(--verde-claro);border-color:#bcd8c2}
 .mes.atual{border-color:var(--ambar);background:#fdf6e0}
+.prod-uso{display:flex;gap:10px;align-items:center;border:1px solid var(--borda);border-radius:10px;padding:10px 12px;margin-top:8px;background:#fff}
+.prod-uso input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--verde)}
+.prod-uso .info{flex:1;min-width:0}
+.prod-uso .info b{display:block;font-size:14px}
+.prod-uso .info span{font-size:12px;color:var(--muted);line-height:1.5}
+.prod-uso .qtd{width:92px;flex:none}
+.prod-uso .qtd label{margin:0 0 3px;font-size:11px}
+.prod-uso .qtd input{padding:8px}
+.prod-uso.indisponivel{opacity:.55}
+.lista-prod-chamado{margin-top:8px;background:var(--verde-claro);border-radius:8px;padding:8px 11px}
 .mes button{margin-top:9px;border:1px solid var(--verde);color:var(--verde);background:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px}
 </style>
 </head>
@@ -189,6 +199,9 @@ dialog h3{color:var(--verde);font-size:18px}
         </select>
         <label>Cliente</label>
         <select id="doc-cliente"></select>
+        <label>Chamado</label>
+        <select id="doc-chamado"></select>
+        <p class="meta" style="margin-top:6px">Ao escolher um chamado, os produtos usados nele entram no documento.</p>
         <div class="grade">
           <div><label>Serviço</label><input id="doc-servico" value="Controle integrado de pragas"></div>
           <div><label>Data do serviço</label><input id="doc-data" type="date"></div>
@@ -263,17 +276,17 @@ const seed={
   {nome:"João Pereira Santos (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0004",endereco:"Camaragibe/PE",ocorrencia:""}
  ],
  chamados:[
-  {titulo:"Dedetização de baratas na cozinha",cliente:"Restaurante Sabor da Casa (exemplo)",data:emDias(0),status:"pendente",obs:"Retorno de garantia."},
-  {titulo:"Limpeza de caixa d'água 5.000L",cliente:"Condomínio Parque das Águas (exemplo)",data:emDias(1),status:"pendente",obs:"Levar bomba e escada."},
+  {titulo:"Dedetização de baratas na cozinha",cliente:"Restaurante Sabor da Casa (exemplo)",data:emDias(0),status:"pendente",obs:"Retorno de garantia.",produtos:[{produtoId:"gel-mata-baratas",nome:"Gel mata-baratas 30g",tipo:"Gel inseticida",aplicacao:"Aplicação em pontos",unidade:"un",quantidade:2}]},
+  {titulo:"Limpeza de caixa d'água 5.000L",cliente:"Condomínio Parque das Águas (exemplo)",data:emDias(1),status:"pendente",obs:"Levar bomba e escada.",produtos:[{produtoId:"desinfetante-reservatorio",nome:"Desinfetante para reservatório 5L",tipo:"Sanitizante",aplicacao:"Limpeza de caixa d'água",unidade:"un",quantidade:1}]},
   {titulo:"Controle de cupins no telhado",cliente:"Maria do Carmo Silva (exemplo)",data:emDias(-2),status:"finalizado",obs:"Aplicação concluída, retorno em 30 dias."},
   {titulo:"Cliente relatou retorno de formigas",cliente:"João Pereira Santos (exemplo)",data:emDias(-1),status:"ocorrencia",obs:"Verificar ponto de entrada no quintal."}
  ],
  produtos:[
-  {nome:"Inseticida líquido concentrado 1L",tipo:"Inseticida",aplicacao:"Pulverização",validade:emDias(240),estoque:14,minimo:6,unidade:"un"},
-  {nome:"Gel mata-baratas 30g",tipo:"Gel inseticida",aplicacao:"Aplicação em pontos",validade:emDias(35),estoque:22,minimo:10,unidade:"un"},
-  {nome:"Raticida em bloco 1kg",tipo:"Raticida",aplicacao:"Porta-iscas",validade:emDias(12),estoque:3,minimo:8,unidade:"kg"},
-  {nome:"Cupinicida concentrado 1L",tipo:"Cupinicida",aplicacao:"Injeção e pulverização",validade:emDias(-6),estoque:5,minimo:4,unidade:"un"},
-  {nome:"Desinfetante para reservatório 5L",tipo:"Sanitizante",aplicacao:"Limpeza de caixa d'água",validade:emDias(180),estoque:9,minimo:5,unidade:"un"}
+  {id:"inseticida-liquido",nome:"Inseticida líquido concentrado 1L",tipo:"Inseticida",aplicacao:"Pulverização",validade:emDias(240),estoque:14,minimo:6,unidade:"un"},
+  {id:"gel-mata-baratas",nome:"Gel mata-baratas 30g",tipo:"Gel inseticida",aplicacao:"Aplicação em pontos",validade:emDias(35),estoque:22,minimo:10,unidade:"un"},
+  {id:"raticida-bloco",nome:"Raticida em bloco 1kg",tipo:"Raticida",aplicacao:"Porta-iscas",validade:emDias(12),estoque:3,minimo:8,unidade:"kg"},
+  {id:"cupinicida",nome:"Cupinicida concentrado 1L",tipo:"Cupinicida",aplicacao:"Injeção e pulverização",validade:emDias(-6),estoque:5,minimo:4,unidade:"un"},
+  {id:"desinfetante-reservatorio",nome:"Desinfetante para reservatório 5L",tipo:"Sanitizante",aplicacao:"Limpeza de caixa d'água",validade:emDias(180),estoque:9,minimo:5,unidade:"un"}
  ],
  fornecedores:[
   {nome:"Distribuidora de produtos profissionais (exemplo)",tel:"(81) 90000-0010",obs:"Entrega em 2 dias úteis."},
@@ -294,6 +307,8 @@ const seed={
 let db;
 try{db=JSON.parse(localStorage.getItem("inovar-crm"))||structuredClone(seed)}catch(e){db=structuredClone(seed)}
 if(!db.controles)db.controles=structuredClone(seed.controles);
+db.produtos.forEach((p,i)=>{if(!p.id)p.id="produto-"+(i+1)+"-"+String(p.nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")});
+db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
 const salvar=()=>localStorage.setItem("inovar-crm",JSON.stringify(db));
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -338,9 +353,11 @@ function nivelInfo(p){
  const aviso=p.estoque<=p.minimo?" Está acabando, providenciar compra.":"";
  return{pct,classe,aviso};
 }
+const fmtQtd=q=>String(q).replace(".",",");
 const cardChamado=(c,i)=>`<div class="card"><h3>${esc(c.titulo)} <span class="tag ${c.status}">${statusNome[c.status]}</span></h3>
  <p class="meta">${esc(c.cliente)}<br>Data: ${fmtData(c.data)}${c.obs?"<br>"+esc(c.obs):""}</p>
- <div class="acoes">${Object.keys(statusNome).map(s=>`<button data-status="${i}:${s}" class="${c.status===s?"sel":""}">${statusNome[s]}</button>`).join("")}</div></div>`;
+ ${(c.produtos&&c.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos usados neste chamado</b><p class="meta">${c.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a este chamado.</p>`}
+ <div class="acoes">${Object.keys(statusNome).map(s=>`<button data-status="${i}:${s}" class="${c.status===s?"sel":""}">${statusNome[s]}</button>`).join("")}<button data-editar-chamado="${i}">Editar chamado</button><button data-doc-chamado="${i}">Gerar documento</button></div></div>`;
 
 function render(){
  const pend=db.chamados.filter(c=>c.status==="pendente").length;
@@ -396,46 +413,92 @@ document.addEventListener("click",e=>{
  if(st){const[i,s]=st.dataset.status.split(":");db.chamados[+i].status=s;salvar();render();return}
  const fc=e.target.closest("[data-filtro-chamado]");if(fc){filtroChamado=fc.dataset.filtroChamado;render();return}
  const ft=e.target.closest("[data-filtro-contrato]");if(ft){filtroContrato=ft.dataset.filtroContrato;render();return}
+ const ed=e.target.closest("[data-editar-chamado]");if(ed){abrirModal("chamado",+ed.dataset.editarChamado);return}
+ const dc=e.target.closest("[data-doc-chamado]");if(dc){const i=+dc.dataset.docChamado;abrirAba("documentos");prepararDocs();$("#doc-chamado").value=String(i);aplicarChamadoNoDoc();gerarDoc();return}
  const nv=e.target.closest("[data-novo]");if(nv)abrirModal(nv.dataset.novo);
 });
 ["busca-cliente","busca-chamado","busca-produto","busca-contrato"].forEach(id=>$("#"+id).addEventListener("input",render));
 
 const campo=(nome,rotulo,tipo="text",extra="")=>`<label>${rotulo}</label><input name="${nome}" type="${tipo}" ${extra}>`;
-const opcoesClientes=()=>db.clientes.map(c=>`<option>${esc(c.nome)}</option>`).join("");
+const opcoesClientes=sel=>db.clientes.map(c=>`<option ${c.nome===sel?"selected":""}>${esc(c.nome)}</option>`).join("");
+function secaoProdutosChamado(chamado){
+ const usados={};(chamado&&chamado.produtos||[]).forEach(pr=>usados[pr.produtoId]=pr);
+ if(!db.produtos.length)return `<label>Produtos do estoque usados neste chamado</label><div class="vazio">Nenhum produto cadastrado no estoque.</div>`;
+ return `<label>Produtos do estoque usados neste chamado</label>
+ <p class="meta">Marque os produtos cadastrados que serão usados e informe a quantidade. Ao salvar, a quantidade sai do estoque.</p>
+ ${db.produtos.map(p=>{
+  const usado=usados[p.id];const qtdAtual=usado?+usado.quantidade||0:0;
+  const disponivel=(+p.estoque||0)+qtdAtual;const v=validadeInfo(p);
+  return `<div class="prod-uso ${disponivel<=0?"indisponivel":""}">
+   <input type="checkbox" name="produtoUsado" value="${esc(p.id)}" ${usado?"checked":""} ${disponivel<=0?"disabled":""} aria-label="Usar ${esc(p.nome)} neste chamado">
+   <div class="info"><b>${esc(p.nome)}</b><span>Estoque disponível: <b>${fmtQtd(disponivel)} ${esc(p.unidade||"un")}</b>${qtdAtual?` (estoque atual ${fmtQtd(p.estoque)} ${esc(p.unidade||"un")}, já usados neste chamado ${fmtQtd(qtdAtual)} ${esc(p.unidade||"un")})`:""}<br>${esc(p.tipo||"")} · ${esc(p.aplicacao||"")} · <span class="validade ${v.classe}">${v.texto}</span></span></div>
+   <div class="qtd"><label>Quantidade</label><input name="qtd_${esc(p.id)}" type="number" min="0" step="any" max="${disponivel}" value="${usado?qtdAtual:1}" ${usado?"":"disabled"}></div>
+  </div>`}).join("")}`;
+}
+function lerProdutosChamado(form,chamadoAnterior){
+ const anteriores={};(chamadoAnterior&&chamadoAnterior.produtos||[]).forEach(pr=>anteriores[pr.produtoId]=+pr.quantidade||0);
+ const escolhidos=[];
+ for(const caixa of form.querySelectorAll('input[name="produtoUsado"]:checked')){
+  const p=db.produtos.find(x=>x.id===caixa.value);if(!p)continue;
+  const campoQtd=form.querySelector(`input[name="qtd_${CSS.escape(p.id)}"]`);
+  const quantidade=parseFloat(String(campoQtd&&campoQtd.value||"").replace(",","."));
+  const disponivel=(+p.estoque||0)+(anteriores[p.id]||0);
+  if(!quantidade||quantidade<=0){alert("Informe a quantidade usada de "+p.nome+".");return null}
+  if(quantidade>disponivel){alert("Quantidade maior que o estoque disponível de "+p.nome+". Disponível: "+fmtQtd(disponivel)+" "+(p.unidade||"un")+".");return null}
+  escolhidos.push({produtoId:p.id,nome:p.nome,tipo:p.tipo||"",aplicacao:p.aplicacao||"",unidade:p.unidade||"un",quantidade});
+ }
+ return escolhidos;
+}
+function baixarEstoqueChamado(anterior,novos){
+ (anterior&&anterior.produtos||[]).forEach(pr=>{const p=db.produtos.find(x=>x.id===pr.produtoId);if(p)p.estoque=(+p.estoque||0)+(+pr.quantidade||0)});
+ novos.forEach(pr=>{const p=db.produtos.find(x=>x.id===pr.produtoId);if(p)p.estoque=Math.max(0,(+p.estoque||0)-pr.quantidade)});
+}
+function htmlChamado(chamado){
+ chamado=chamado||{};
+ return `
+   <label>Título</label><input name="titulo" required placeholder="Ex.: Dedetização de baratas" value="${esc(chamado.titulo||"")}">
+   <label>Cliente</label><select name="cliente">${opcoesClientes(chamado.cliente)}</select>
+   <div class="grade"><div><label>Data</label><input name="data" type="date" value="${esc(chamado.data||iso(hoje))}"></div>
+   <div><label>Status</label><select name="status">${Object.entries(statusNome).map(([v,n])=>`<option value="${v}" ${chamado.status===v?"selected":""}>${n}</option>`).join("")}</select></div></div>
+   <label>Observação</label><textarea name="obs" rows="2">${esc(chamado.obs||"")}</textarea>
+   ${secaoProdutosChamado(chamado.titulo?chamado:null)}`;
+}
 const formularios={
- cliente:{titulo:"Novo cliente",html:`
+ cliente:{titulo:"Novo cliente",html:()=>`
    <label>Nome</label><input name="nome" required>
    <div class="grade"><div><label>Tipo</label><select name="tipo"><option value="PF">Pessoa física</option><option value="PJ">Pessoa jurídica</option></select></div>
    <div>${campo("doc","CPF ou CNPJ")}</div></div>
    <div class="grade"><div>${campo("tel","Telefone","tel")}</div><div>${campo("endereco","Endereço")}</div></div>
    <label>Ocorrência do cliente</label><textarea name="ocorrencia" rows="2" placeholder="Algo que a equipe precisa saber"></textarea>`,
    salvar:d=>db.clientes.unshift(d)},
- chamado:{titulo:"Novo chamado",html:`
-   <label>Título</label><input name="titulo" required placeholder="Ex.: Dedetização de baratas">
-   <label>Cliente</label><select name="cliente">${opcoesClientes()}</select>
-   <div class="grade"><div>${campo("data","Data","date",`value="${iso(hoje)}"`)}</div>
-   <div><label>Status</label><select name="status">${Object.entries(statusNome).map(([v,n])=>`<option value="${v}">${n}</option>`).join("")}</select></div></div>
-   <label>Observação</label><textarea name="obs" rows="2"></textarea>`,
-   salvar:d=>db.chamados.unshift(d)},
- produto:{titulo:"Novo produto",html:`
+ chamado:{titulo:"Novo chamado",html:()=>htmlChamado(null),
+   salvar:(d,form,indice)=>{
+    const anterior=indice===null||indice===undefined?null:db.chamados[indice];
+    const produtos=lerProdutosChamado(form,anterior);if(produtos===null)return false;
+    baixarEstoqueChamado(anterior,produtos);
+    const registro={titulo:d.titulo,cliente:d.cliente,data:d.data,status:d.status,obs:d.obs,produtos};
+    if(anterior)db.chamados[indice]=registro;else db.chamados.unshift(registro);
+    return true;
+   }},
+ produto:{titulo:"Novo produto",html:()=>`
    <label>Nome do produto</label><input name="nome" required>
    <div class="grade"><div>${campo("tipo","Tipo")}</div><div>${campo("aplicacao","Modo de aplicação")}</div></div>
    <label>Data de validade</label><input name="validade" type="date" required>
    <div class="grade"><div>${campo("estoque","Quantidade em estoque","number",'value="0" min="0"')}</div>
    <div>${campo("minimo","Estoque mínimo","number",'value="5" min="0"')}</div></div>
    ${campo("unidade","Unidade",'text','value="un"')}`,
-   salvar:d=>{d.estoque=+d.estoque;d.minimo=+d.minimo;db.produtos.unshift(d)}},
- entrada:{titulo:"Registrar entrada no estoque",html:`
+   salvar:d=>{d.id="produto-"+Date.now();d.estoque=+d.estoque;d.minimo=+d.minimo;db.produtos.unshift(d)}},
+ entrada:{titulo:"Registrar entrada no estoque",html:()=>`
    <label>Produto</label><select name="produto">${db.produtos.map((p,i)=>`<option value="${i}">${esc(p.nome)}</option>`).join("")}</select>
    ${campo("qtd","Quantidade que entrou","number",'value="1" min="1" required')}
    <label>Nova data de validade do lote</label><input name="validade" type="date">`,
    salvar:d=>{const p=db.produtos[+d.produto];p.estoque+=+d.qtd;if(d.validade)p.validade=d.validade}},
- fornecedor:{titulo:"Novo fornecedor",html:`
+ fornecedor:{titulo:"Novo fornecedor",html:()=>`
    <label>Nome</label><input name="nome" required>
    ${campo("tel","Telefone","tel")}
    <label>Observação</label><textarea name="obs" rows="2"></textarea>`,
    salvar:d=>db.fornecedores.unshift(d)},
- contrato:{titulo:"Novo contrato ou serviço avulso",html:`
+ contrato:{titulo:"Novo contrato ou serviço avulso",html:()=>`
    <label>Cliente</label><select name="cliente">${opcoesClientes()}</select>
    <label>Tipo</label><select name="tipo"><option value="contrato">Contrato</option><option value="avulso">Serviço avulso</option></select>
    <label>Serviço</label><input name="servico" required placeholder="Ex.: Controle de pragas mensal">
@@ -444,18 +507,29 @@ const formularios={
    ${campo("valor","Valor",'text','value="a combinar"')}`,
    salvar:d=>db.contratos.unshift(d)}
 };
-let formAtual=null;
-function abrirModal(tipo){
- formAtual=formularios[tipo];
- $("#modal-titulo").textContent=formAtual.titulo;
- $("#modal-form").innerHTML=formAtual.html+`<button class="btn" type="submit">Salvar</button>
+let formAtual=null, indiceEdicao=null;
+function abrirModal(tipo,indice){
+ formAtual=formularios[tipo];indiceEdicao=indice===undefined?null:indice;
+ const editando=tipo==="chamado"&&indiceEdicao!==null;
+ $("#modal-titulo").textContent=editando?"Editar chamado":formAtual.titulo;
+ const html=editando?htmlChamado(db.chamados[indiceEdicao]):(typeof formAtual.html==="function"?formAtual.html():formAtual.html);
+ $("#modal-form").innerHTML=html+`<button class="btn" type="submit">Salvar</button>
  <button class="btn sec" type="button" id="modal-cancelar" style="width:100%;margin-top:10px">Cancelar</button>`;
  $("#modal-cancelar").onclick=()=>$("#modal").close();
+ $$('#modal-form input[name="produtoUsado"]').forEach(caixa=>{
+  caixa.addEventListener("change",()=>{
+   const qtd=$('#modal-form input[name="qtd_'+CSS.escape(caixa.value)+'"]');
+   if(qtd){qtd.disabled=!caixa.checked;if(caixa.checked)qtd.focus()}
+  });
+ });
  $("#modal").showModal();
 }
 $("#modal-form").addEventListener("submit",e=>{
+ e.preventDefault();
  const dados=Object.fromEntries(new FormData(e.target).entries());
- formAtual.salvar(dados);salvar();render();
+ const ok=formAtual.salvar(dados,e.target,indiceEdicao);
+ if(ok===false)return;
+ salvar();render();$("#modal").close();
 });
 
 const empresa={nome:"Inovar Ambiental Ltda",fantasia:"Inovar Saúde Ambiental",endereco:"Rua Polinésia, 23, Jardim Primavera, Camaragibe/PE",tel:"(81) 3484-5887",email:"contato@inovarambientalpe.com.br"};
@@ -467,6 +541,9 @@ function gerarDoc(){
  const tipo=$("#doc-tipo").value;
  const c=db.clientes[+$("#doc-cliente").value]||{};
  const servico=$("#doc-servico").value, data=fmtData($("#doc-data").value||iso(hoje));
+ const chamadoDoc=$("#doc-chamado").value===""?null:(db.chamados[+$("#doc-chamado").value]||null);
+ const produtosDoc=chamadoDoc&&Array.isArray(chamadoDoc.produtos)?chamadoDoc.produtos:[];
+ const blocoProdutos=produtosDoc.length?`<h3 style="color:var(--verde)">Produtos usados</h3><table><tr><th>Produto</th><th>Quantidade</th><th>Modo de aplicação</th></tr>${produtosDoc.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td><td>${esc(pr.aplicacao||"")}</td></tr>`).join("")}</table>`:`<h3 style="color:var(--verde)">Produtos usados</h3><p>Nenhum produto do estoque registrado neste chamado.</p>`;
  const pragas=$("#doc-pragas").value, obs=$("#doc-obs").value, descricao=$("#doc-descricao").value, aplicador=$("#doc-aplicador").value;
  const dadosCliente=`<table><tr><th>Cliente</th><td>${esc(c.nome||"")}</td></tr>
  <tr><th>Tipo</th><td>${c.tipo==="PJ"?"Pessoa jurídica":"Pessoa física"}</td></tr>
@@ -484,7 +561,7 @@ function gerarDoc(){
   ${dadosCliente}
   <table><tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr></table>
   <p><b>Orientações:</b> manter pessoas e animais afastados do local durante a aplicação e pelo período orientado pelo técnico. Guardar alimentos e utensílios de cozinha. Após o retorno, ventilar o ambiente.</p>
-  ${blocoDescricao}${blocoObs}${blocoFoto}
+  ${blocoDescricao}${blocoObs}${blocoProdutos}${blocoFoto}
   <p>Em caso de dúvida, fale com a ${empresa.fantasia} pelo telefone ${empresa.tel}.</p>${rodape}`;
  }else if(tipo==="ficha"){
   corpo=`${cabDoc("Ficha técnica da ordem de serviço")}
@@ -497,13 +574,13 @@ function gerarDoc(){
   <table><tr><th>Serviço</th><td>${esc(servico)}</td></tr>
   <tr><th>Data</th><td>${data}</td></tr>
   <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
-  <tr><th>Produtos utilizados</th><td>${db.produtos.slice(0,3).map(p=>esc(p.nome)).join(", ")}</td></tr>
+  <tr><th>Produtos utilizados</th><td>${produtosDoc.length?produtosDoc.map(pr=>esc(pr.nome)+" ("+fmtQtd(pr.quantidade)+" "+esc(pr.unidade||"un")+")").join(", "):"Nenhum produto registrado neste chamado"}</td></tr>
 </table>
   ${blocoDescricao}${blocoObs}${blocoFoto}
   ${blocoAssin}${rodape}`;
  }else if(tipo==="comprovante"){
   const v=id=>esc($(id).value||"");
-  const linhasProdutos=db.produtos.slice(0,3).map(pr=>`<tr><td>${esc(pr.nome)}</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>${esc(pr.aplicacao)}</td><td>Em caso de intoxicação, procurar atendimento médico levando o rótulo. Antídoto conforme orientação médica.</td><td>A preencher</td><td>A preencher</td><td>A preencher</td></tr>`).join("");
+  const linhasProdutos=produtosDoc.length?produtosDoc.map(pr=>`<tr><td>${esc(pr.nome)}</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>Conforme rótulo do produto</td><td>${esc(pr.aplicacao||"")}</td><td>Em caso de intoxicação, procurar atendimento médico levando o rótulo. Antídoto conforme orientação médica.</td><td>A preencher</td><td>A preencher</td><td>${fmtQtd(pr.quantidade)} ${esc(pr.unidade||"un")}</td></tr>`).join(""):`<tr><td colspan="9">Nenhum produto do estoque registrado neste chamado.</td></tr>`;
   corpo=`${cabDoc("Comprovante de execução de serviço")}
   <table><tr><th>Número do comprovante</th><td>${v("#doc-numero")}</td></tr>
   <tr><th>Data de execução</th><td>${data}${$("#doc-hora").value?" às "+esc($("#doc-hora").value):""}</td></tr>
@@ -537,7 +614,7 @@ function gerarDoc(){
   <table><tr><th>Serviço solicitado</th><td>${esc(servico)}</td></tr>
   <tr><th>Pragas controladas</th><td>${esc(pragas)}</td></tr>
 </table>
-  ${blocoDescricao}${blocoObs}${blocoFoto}
+  ${blocoDescricao}${blocoObs}${blocoProdutos}${blocoFoto}
   <p>Declaro que o serviço descrito foi executado no local e na data acima, conforme as orientações técnicas da ${empresa.fantasia}.</p>
   ${blocoAssin}${rodape}`;
  }
@@ -568,14 +645,28 @@ function resumoDoc(){
  const linhas=[titulo+" - "+empresa.fantasia,"Cliente: "+(c.nome||""),"Serviço: "+$("#doc-servico").value,"Data: "+fmtData($("#doc-data").value||iso(hoje))];
  if($("#doc-descricao").value)linhas.push("Descrição do serviço: "+$("#doc-descricao").value);
  if($("#doc-obs").value)linhas.push("Observação de serviço: "+$("#doc-obs").value);
+ const chamadoResumo=$("#doc-chamado").value===""?null:db.chamados[+$("#doc-chamado").value];
+ if(chamadoResumo&&chamadoResumo.produtos&&chamadoResumo.produtos.length)linhas.push("Produtos usados: "+chamadoResumo.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade)+" "+(pr.unidade||"un")+")").join(", "));
  if($("#doc-aplicador").value)linhas.push("Aplicador: "+$("#doc-aplicador").value);
  linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
  return{titulo,texto:linhas.join("\n"),cliente:c};
 }
+function aplicarChamadoNoDoc(){
+ if($("#doc-chamado").value==="")return;const chamado=db.chamados[+$("#doc-chamado").value];if(!chamado)return;
+ const i=db.clientes.findIndex(c=>c.nome===chamado.cliente);if(i>=0)$("#doc-cliente").value=String(i);
+ $("#doc-servico").value=chamado.titulo||$("#doc-servico").value;
+ if(chamado.data)$("#doc-data").value=chamado.data;
+ if(chamado.obs)$("#doc-obs").value=chamado.obs;
+}
 function prepararDocs(){
+ const clienteSel=$("#doc-cliente").value, chamadoSel=$("#doc-chamado").value;
  $("#doc-cliente").innerHTML=db.clientes.map((c,i)=>`<option value="${i}">${esc(c.nome)}</option>`).join("");
+ if(clienteSel)$("#doc-cliente").value=clienteSel;
+ $("#doc-chamado").innerHTML=`<option value="">Sem chamado vinculado</option>`+db.chamados.map((c,i)=>`<option value="${i}">${esc(c.cliente)}: ${esc(c.titulo)} (${fmtData(c.data)})</option>`).join("");
+ if(chamadoSel)$("#doc-chamado").value=chamadoSel;
  if(!$("#doc-data").value)$("#doc-data").value=iso(hoje);
 }
+$("#doc-chamado").addEventListener("change",aplicarChamadoNoDoc);
 document.addEventListener("click",e=>{
  if(e.target.id==="doc-gerar")gerarDoc();
  if(e.target.id==="doc-imprimir"){if(!$("#area-doc").innerHTML)gerarDoc();window.print()}
@@ -617,7 +708,7 @@ document.addEventListener("click",e=>{
  c.feitos[chave]={tipo:c.servico,data:chave+"-"+String(c.dia).padStart(2,"0")};
  salvar();render();
 });
-formularios.controle={titulo:"Novo controle de serviço",html:`
+formularios.controle={titulo:"Novo controle de serviço",html:()=>`
  <label>Cliente</label><select name="cliente">${opcoesClientes()}</select>
  <div class="grade"><div><label>Dia fixo do mês</label><input name="dia" type="number" min="1" max="28" value="1" required></div>
  <div><label>Duração do contrato, em meses</label><input name="meses" type="number" min="1" max="60" value="12" required></div></div>
