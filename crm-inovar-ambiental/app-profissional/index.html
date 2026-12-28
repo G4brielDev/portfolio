@@ -54,7 +54,13 @@ h2{font-size:20px;color:var(--verde);margin-bottom:4px}
 .vazio{text-align:center;color:var(--muted);padding:34px 16px;background:#fff;border:1px dashed var(--borda);border-radius:12px;line-height:1.7}
 .aviso{background:#fdf6e0;border:1px solid #ecd9a0;color:#6b5510;border-radius:10px;padding:11px 14px;font-size:13px;margin-bottom:14px;line-height:1.65}
 canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10px;background:#fff;touch-action:none;display:block}
-#foto-preview{max-width:100%;max-height:280px;border-radius:10px;margin-top:10px;display:none}
+.fotos-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.fotos-grade figure{margin:0}
+.fotos-grade img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#10281a;border-radius:10px;display:block;border:1px solid var(--borda)}
+.fotos-grade button{width:100%;margin-top:6px;border:1px solid #d8a7a7;color:#9c2b2b;background:#fff;border-radius:8px;padding:7px 8px;font-weight:700;font-size:12px;cursor:pointer}
+.doc .fotos-servico{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.doc .fotos-servico .foto-servico{margin:0;width:100%;height:auto;max-height:none}
+@media(max-width:560px){.doc .fotos-servico{grid-template-columns:1fr}}
 .doc{background:#fff;border:1px solid var(--borda);border-radius:6px;padding:26px 20px;margin:16px auto;color:#222;line-height:1.65}
 .doc .cab{text-align:center;border-bottom:3px solid var(--verde);padding-bottom:12px;margin-bottom:16px}
 .doc .cab img{width:160px}
@@ -121,10 +127,10 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
         <textarea id="or-descricao" rows="3" placeholder="Descreva o serviço realizado: locais tratados, método e produtos aplicados"></textarea>
         <label for="or-obs">Observação de serviço</label>
         <textarea id="or-obs" rows="2" placeholder="Ex.: manter o local fechado por 2 horas após a aplicação"></textarea>
-        <label for="or-foto">Foto do serviço</label>
-        <input id="or-foto" type="file" accept="image/*" capture="environment">
-        <img id="foto-preview" alt="Foto do serviço adicionada">
-        <div class="acoes" id="foto-acoes" style="display:none"><button type="button" id="foto-remover">Remover foto</button></div>
+        <label for="or-foto">Fotos do serviço</label>
+        <input id="or-foto" type="file" accept="image/*" multiple>
+        <p class="meta" style="margin-top:6px">Adicione várias fotos pela câmera ou pela galeria. Para colocar mais, toque de novo no campo acima. Todas entram no documento, cada uma com carimbo escrito na foto: dia, horário e localização de onde foi tirada.</p>
+        <div id="foto-preview"></div>
         <label>Assinatura digital do aplicador</label>
         <canvas class="assin" id="assin-aplicador" width="700" height="220"></canvas>
         <div class="acoes"><button type="button" data-limpar-assin="aplicador">Limpar assinatura do aplicador</button></div>
@@ -175,7 +181,7 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
                   descricao, obs, garantia, infestacao, area, higiene,
                   ocorrencia, nao_conformidades, medidas_corretivas, riscos,
                   aplicador, responsavel_tecnico, registro_responsavel,
-                  foto_url, assinatura_aplicador, assinatura_cliente
+                  fotos (jsonb com as fotos do servico), assinatura_aplicador, assinatura_cliente
   or_produtos: id, ordem_id, produto_id, quantidade
   Com RLS: o profissional so ve as ORs com profissional_id igual ao dele,
   e o CRM enxerga todas. Confirmar e fechar no app atualiza o status da OR
@@ -211,9 +217,9 @@ const statusNome={aberta:"Aberta",confirmada:"Confirmada",fechada:"Fechada"};
 const seed={
  profissional:{nome:"",email:""},
  ordens:[
-  {id:"or-app-1",numero:1,cliente:{nome:"Restaurante Sabor da Casa (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0003",email:"contato@restaurante-exemplo.com.br",endereco:"Recife/PE"},contratoRotulo:"Contrato · Dedetização mensal com certificado",pragas:"Barata, Escorpião, Formigas Doceiras, Rato Camundongo (Catita)",data:emDias(0),hora:"08:00",horaFim:"08:30",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Revisão mensal para controle e desinfestação nas dependências do restaurante (exemplo).",obs:"Aplicação fora do horário de almoço.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",foto:"",assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Gel mata-baratas 30g",quantidade:2,unidade:"un",aplicacao:"Aplicação em pontos"}]},
-  {id:"or-app-2",numero:2,cliente:{nome:"Condomínio Parque das Águas (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0001",email:"contato@condominio-exemplo.com.br",endereco:"Camaragibe/PE"},contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",foto:"",assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Inseticida líquido concentrado 1L",quantidade:1,unidade:"un",aplicacao:"Pulverização"}]},
-  {id:"or-app-3",numero:3,cliente:{nome:"Maria do Carmo Silva (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0002",email:"maria@exemplo.com.br",endereco:"São Lourenço da Mata/PE"},contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(0),hora:"14:00",horaFim:"15:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Levar escada.",garantia:emDias(30),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",foto:"",assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Cupinicida concentrado 1L",quantidade:1,unidade:"un",aplicacao:"Injeção e pulverização"}]}
+  {id:"or-app-1",numero:1,cliente:{nome:"Restaurante Sabor da Casa (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0003",email:"contato@restaurante-exemplo.com.br",endereco:"Recife/PE"},contratoRotulo:"Contrato · Dedetização mensal com certificado",pragas:"Barata, Escorpião, Formigas Doceiras, Rato Camundongo (Catita)",data:emDias(0),hora:"08:00",horaFim:"08:30",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Revisão mensal para controle e desinfestação nas dependências do restaurante (exemplo).",obs:"Aplicação fora do horário de almoço.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Gel mata-baratas 30g",quantidade:2,unidade:"un",aplicacao:"Aplicação em pontos"}]},
+  {id:"or-app-2",numero:2,cliente:{nome:"Condomínio Parque das Águas (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0001",email:"contato@condominio-exemplo.com.br",endereco:"Camaragibe/PE"},contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Inseticida líquido concentrado 1L",quantidade:1,unidade:"un",aplicacao:"Pulverização"}]},
+  {id:"or-app-3",numero:3,cliente:{nome:"Maria do Carmo Silva (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0002",email:"maria@exemplo.com.br",endereco:"São Lourenço da Mata/PE"},contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(0),hora:"14:00",horaFim:"15:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Levar escada.",garantia:emDias(30),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Cupinicida concentrado 1L",quantidade:1,unidade:"un",aplicacao:"Injeção e pulverização"}]}
  ]
 };
 let db;
@@ -300,9 +306,7 @@ function abrirOrdem(indice){
  </div></div>`;
  $("#or-descricao").value=o.descricao||"";
  $("#or-obs").value=o.obs||"";
- const foto=$("#foto-preview");
- if(o.foto){foto.src=o.foto;foto.style.display="block";$("#foto-acoes").style.display="flex"}
- else{foto.removeAttribute("src");foto.style.display="none";$("#foto-acoes").style.display="none"}
+ renderFotosOrdem(o);
  desenharAssinaturaSalva("aplicador",o.assinaturaAplicador);
  desenharAssinaturaSalva("cliente",o.assinaturaCliente);
  $("#or-confirmar").style.display=o.status==="aberta"?"":"none";
@@ -329,15 +333,92 @@ $("#or-salvar").addEventListener("click",async()=>{
 $("#or-confirmar").addEventListener("click",()=>mudarStatus(ordemAtual,"confirmada"));
 $("#or-fechar").addEventListener("click",()=>mudarStatus(ordemAtual,"fechada"));
 
-$("#or-foto").addEventListener("change",e=>{
- const f=e.target.files[0];if(!f||ordemAtual===null)return;
- const r=new FileReader();
- r.onload=()=>{db.ordens[ordemAtual].foto=r.result;salvar();abrirOrdem(ordemAtual)};
- r.readAsDataURL(f);
+function fotosDaOrdem(o){
+ if(!Array.isArray(o.fotos))o.fotos=o.foto?[o.foto]:[];
+ return o.fotos;
+}
+function renderFotosOrdem(o){
+ const fotos=fotosDaOrdem(o);
+ $("#foto-preview").innerHTML=fotos.length?`<p class="meta" style="margin-top:10px">${fotos.length} foto(s) adicionada(s). Todas entram no documento.</p><div class="fotos-grade">${fotos.map((f,i)=>`<figure><img src="${f}" alt="Foto ${i+1} do serviço"><button type="button" data-remover-foto="${i}">Remover foto ${i+1}</button></figure>`).join("")}</div>`:"";
+}
+function textoDataHoraFoto(arquivo){
+ const d=arquivo&&arquivo.lastModified?new Date(arquivo.lastModified):new Date();
+ const p=n=>String(n).padStart(2,"0");
+ return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" às "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function obterLocalizacaoFoto(endereco){
+ return new Promise(resolve=>{
+  const reserva=endereco?"Local: "+endereco:"Localização não informada";
+  if(!navigator.geolocation){resolve(reserva);return}
+  navigator.geolocation.getCurrentPosition(
+   pos=>resolve("Localização: "+pos.coords.latitude.toFixed(5)+", "+pos.coords.longitude.toFixed(5)+(endereco?" · "+endereco:"")),
+   ()=>resolve(reserva),
+   {timeout:5000,maximumAge:60000}
+  );
+ });
+}
+function lerFotoComCarimbo(arquivo,localizacao){
+ return new Promise((resolve,reject)=>{
+  const r=new FileReader();
+  r.onerror=reject;
+  r.onload=()=>{
+   const img=new Image();
+   img.onerror=reject;
+   img.onload=()=>{
+    const larguraAlvo=Math.min(1280,Math.max(800,img.width));
+    const escala=Math.min(2.5,larguraAlvo/img.width);
+    const largura=Math.round(img.width*escala), alturaFoto=Math.round(img.height*escala);
+    const fonte=Math.max(26,Math.round(largura*0.03));
+    const margem=Math.round(fonte*0.7), alturaLinha=Math.round(fonte*1.35);
+    const medidor=document.createElement("canvas").getContext("2d");
+    medidor.font="700 "+fonte+"px Arial, sans-serif";
+    const quebrar=texto=>{
+     const linhas=[];let atual="";
+     for(const palavra of String(texto).split(" ")){
+      const tentativa=atual?atual+" "+palavra:palavra;
+      if(medidor.measureText(tentativa).width>largura-margem*2&&atual){linhas.push(atual);atual=palavra}
+      else atual=tentativa;
+     }
+     if(atual)linhas.push(atual);
+     return linhas;
+    };
+    const linhas=[textoDataHoraFoto(arquivo),...quebrar(localizacao||"Localização não informada")];
+    const alturaCarimbo=margem*2+alturaLinha*linhas.length;
+    const cv=document.createElement("canvas");
+    cv.width=largura;cv.height=alturaFoto+alturaCarimbo;
+    const ctx=cv.getContext("2d");
+    ctx.drawImage(img,0,0,largura,alturaFoto);
+    ctx.fillStyle="#10281a";ctx.fillRect(0,alturaFoto,largura,alturaCarimbo);
+    ctx.fillStyle="#ffffff";ctx.font="700 "+fonte+"px Arial, sans-serif";ctx.textBaseline="top";
+    linhas.forEach((linha,i)=>ctx.fillText(linha,margem,alturaFoto+margem+i*alturaLinha));
+    resolve(cv.toDataURL("image/jpeg",0.85));
+   };
+   img.src=r.result;
+  };
+  r.readAsDataURL(arquivo);
+ });
+}
+$("#or-foto").addEventListener("change",async e=>{
+ const arquivos=[...e.target.files].filter(f=>f.type.startsWith("image/"));
+ e.target.value="";
+ if(!arquivos.length||ordemAtual===null)return;
+ recolherExecucao();
+ const o=db.ordens[ordemAtual], fotos=fotosDaOrdem(o);
+ const localizacao=await obterLocalizacaoFoto(o.cliente.endereco||"");
+ for(const arquivo of arquivos){
+  try{fotos.push(await lerFotoComCarimbo(arquivo,localizacao))}catch(err){alert("Não consegui ler uma das fotos. Tente de novo.")}
+ }
+ o.foto=fotos[0]||"";
+ try{salvar()}catch(err){alert("As fotos ficaram grandes demais para salvar neste aparelho. Remova alguma foto e tente de novo.")}
+ renderFotosOrdem(o);gerarDocumento();
 });
-$("#foto-remover").addEventListener("click",()=>{
- if(ordemAtual===null)return;
- db.ordens[ordemAtual].foto="";$("#or-foto").value="";salvar();abrirOrdem(ordemAtual);
+$("#foto-preview").addEventListener("click",e=>{
+ const b=e.target.closest("[data-remover-foto]");if(!b||ordemAtual===null)return;
+ recolherExecucao();
+ const o=db.ordens[ordemAtual], fotos=fotosDaOrdem(o);
+ fotos.splice(+b.dataset.removerFoto,1);
+ o.foto=fotos[0]||"";
+ salvar();renderFotosOrdem(o);gerarDocumento();
 });
 
 function prepararAssinatura(quem){
@@ -385,7 +466,8 @@ function htmlDocumento(o,tipo){
  ${pragasLista.length?pragasLista.map(pr=>`<tr><td>${esc(pr)}</td><td>${esc(o.infestacao||"A preencher")}</td><td>${esc(o.area||"A preencher")}</td><td>${garantia}</td></tr>`).join(""):`<tr><td colspan="4">Pragas a preencher.</td></tr>`}</table></div>`;
  const descricao=o.descricao?`<h3>Descrição do Serviço</h3><p>${esc(o.descricao)}</p>`:"";
  const obs=o.obs?`<h3>Observação de serviço</h3><p>${esc(o.obs)}</p>`:"";
- const foto=o.foto?`<h3>Foto do serviço</h3><img class="foto-servico" src="${o.foto}" alt="Foto do serviço">`:"";
+ const fotosOrdem=Array.isArray(o.fotos)&&o.fotos.length?o.fotos:(o.foto?[o.foto]:[]);
+ const foto=fotosOrdem.length?`<h3>${fotosOrdem.length>1?"Fotos do serviço":"Foto do serviço"}</h3><div class="fotos-servico">${fotosOrdem.map((f,i)=>`<img class="foto-servico" src="${f}" alt="Foto ${i+1} do serviço">`).join("")}</div>`:"";
  const assinaturas=`<div class="assinaturas"><div>${o.assinaturaAplicador?`<img src="${o.assinaturaAplicador}" alt="Assinatura do aplicador">`:""}Assinatura do Aplicador${o.aplicador?": "+esc(o.aplicador):""}</div>
  <div>${o.assinaturaCliente?`<img src="${o.assinaturaCliente}" alt="Assinatura do cliente">`:""}Assinatura do Cliente</div></div>
  <p class="nota">Assinatura de rascunho, desenhada na tela, sem valor fiscal. Serve apenas para comprovar que o serviço foi feito.</p>`;

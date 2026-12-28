@@ -116,7 +116,13 @@ dialog h3{color:var(--verde);font-size:18px}
 .doc .assin img{max-width:220px;max-height:90px;display:block;margin:0 auto}
 .doc .nota-assin{font-size:12px;color:#666;text-align:center;margin-top:10px}
 #assinatura{width:100%;height:180px;border:1px dashed #9db8a4;border-radius:10px;background:#fff;touch-action:none;display:block}
-#foto-preview{max-width:100%;max-height:220px;border-radius:10px;margin-top:10px;display:none}
+.fotos-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.fotos-grade figure{margin:0}
+.fotos-grade img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#10281a;border-radius:10px;display:block;border:1px solid var(--borda)}
+.fotos-grade button{width:100%;margin-top:6px;border:1px solid #d8a7a7;color:#9c2b2b;background:#fff;border-radius:8px;padding:7px 8px;font-weight:700;font-size:12px;cursor:pointer}
+.doc .fotos-servico{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.doc .fotos-servico .foto-servico{margin:0;width:100%;height:auto;max-height:none}
+@media(max-width:560px){.doc .fotos-servico{grid-template-columns:1fr}}
 .nota-rascunho{background:#fdf6e0;border:1px solid #ecd9a0;color:#6b5510;border-radius:10px;padding:10px 13px;font-size:13px;margin-top:8px}
 .doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:30px;padding-top:12px}
 @media print{body *{visibility:hidden!important}#area-doc,#area-doc *{visibility:visible!important}#area-doc{position:absolute;left:0;top:0;width:100%}.doc{border:0;margin:0;max-width:none}}
@@ -300,10 +306,10 @@ dialog h3{color:var(--verde);font-size:18px}
           <div><label>Responsável técnico</label><input id="doc-resp" placeholder="Nome do responsável técnico"></div>
           <div><label>Registro do responsável</label><input id="doc-registro-resp" placeholder="Conselho e número do registro"></div>
         </div></details>
-        <label>Foto do serviço</label>
-        <input id="doc-foto" type="file" accept="image/*" capture="environment">
-        <img id="foto-preview" alt="Foto do serviço adicionada">
-        <div class="acoes" id="foto-acoes" style="display:none"><button class="btn sec peq" id="foto-remover" type="button">Remover foto</button></div>
+        <label for="doc-foto">Fotos do serviço</label>
+        <input id="doc-foto" type="file" accept="image/*" multiple>
+        <p class="meta" style="margin-top:6px">Adicione várias fotos pela câmera ou pela galeria. Para colocar mais, toque de novo no campo acima. Todas entram no documento gerado, cada uma com carimbo escrito na foto: dia, horário e localização de onde foi tirada.</p>
+        <div id="foto-preview"></div>
         <label>Nome do aplicador</label>
         <input id="doc-aplicador" placeholder="Nome de quem realizou o serviço">
         <label>Assinatura do aplicador</label>
@@ -1027,7 +1033,8 @@ function htmlDocumento(d){
  </table></div>`;
  const blocoDescricao=d.descricao?`<h3>Descrição do Serviço</h3><p>${esc(d.descricao)}</p>`:"";
  const blocoObs=d.obs?`<h3>Descrição do Serviço e observações de ida</h3><p>${esc(d.obs)}</p>`:"";
- const blocoFoto=d.foto?`<h3>Foto do serviço</h3><img class="foto-servico" src="${d.foto}" alt="Foto do serviço">`:"";
+ const fotosDoc=Array.isArray(d.fotos)&&d.fotos.length?d.fotos:(d.foto?[d.foto]:[]);
+ const blocoFoto=fotosDoc.length?`<h3>${fotosDoc.length>1?"Fotos do serviço":"Foto do serviço"}</h3><div class="fotos-servico">${fotosDoc.map((f,i)=>`<img class="foto-servico" src="${f}" alt="Foto ${i+1} do serviço">`).join("")}</div>`:"";
  const blocoAssin=`<div class="assin"><div>${d.assinaturaAplicador?`<img src="${d.assinaturaAplicador}" alt="Assinatura do aplicador">`:""}Assinatura do Aplicador${d.aplicador?": "+esc(d.aplicador):""}</div>
  <div>${d.assinaturaCliente?`<img src="${d.assinaturaCliente}" alt="Assinatura do cliente">`:""}Assinatura do Cliente</div></div>
  <p class="nota-assin">Assinatura de rascunho, desenhada na tela, sem valor fiscal. Serve apenas para comprovar que o serviço foi feito.</p>`;
@@ -1139,14 +1146,14 @@ function gerarDoc(){
   resp:$("#doc-resp").value,
   registroResp:$("#doc-registro-resp").value,
   produtos:produtosDoc,
-  foto:fotoServico,
+  fotos:fotosServico,
   assinaturaAplicador:assinaturaImg
  });
  return true;
 }
 let ordemAberta=null, documentoOrdemAtual="comprovante";
 function dadosDocumentoOrdem(o,tipo){
- return{tipo,cliente:clientePorNome(o.cliente),numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[]};
+ return{tipo,cliente:clientePorNome(o.cliente),numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[])};
 }
 function abrirOrdem(indice){
  const o=(db.ordens||[])[indice];if(!o)return;
@@ -1218,14 +1225,87 @@ document.addEventListener("click",e=>{
  }
  if(e.target.id==="modal-or-email"&&ordemAberta!==null){enviarOrdemEmail(ordemAberta,documentoOrdemAtual);return}
 });
-let fotoServico="", assinaturaImg="";
-$("#doc-foto").addEventListener("change",e=>{
- const f=e.target.files[0]; if(!f)return;
- const r=new FileReader();
- r.onload=()=>{fotoServico=r.result;const img=$("#foto-preview");img.src=fotoServico;img.style.display="block";$("#foto-acoes").style.display="flex"};
- r.readAsDataURL(f);
+let fotosServico=[], assinaturaImg="";
+function textoDataHoraFoto(arquivo){
+ const d=arquivo&&arquivo.lastModified?new Date(arquivo.lastModified):new Date();
+ const p=n=>String(n).padStart(2,"0");
+ return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" às "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function obterLocalizacaoFoto(endereco){
+ return new Promise(resolve=>{
+  const reserva=endereco?"Local: "+endereco:"Localização não informada";
+  if(!navigator.geolocation){resolve(reserva);return}
+  navigator.geolocation.getCurrentPosition(
+   pos=>resolve("Localização: "+pos.coords.latitude.toFixed(5)+", "+pos.coords.longitude.toFixed(5)+(endereco?" · "+endereco:"")),
+   ()=>resolve(reserva),
+   {timeout:5000,maximumAge:60000}
+  );
+ });
+}
+function lerFotoComCarimbo(arquivo,localizacao){
+ return new Promise((resolve,reject)=>{
+  const r=new FileReader();
+  r.onerror=reject;
+  r.onload=()=>{
+   const img=new Image();
+   img.onerror=reject;
+   img.onload=()=>{
+    const larguraAlvo=Math.min(1280,Math.max(800,img.width));
+    const escala=Math.min(2.5,larguraAlvo/img.width);
+    const largura=Math.round(img.width*escala), alturaFoto=Math.round(img.height*escala);
+    const fonte=Math.max(26,Math.round(largura*0.03));
+    const margem=Math.round(fonte*0.7), alturaLinha=Math.round(fonte*1.35);
+    const medidor=document.createElement("canvas").getContext("2d");
+    medidor.font="700 "+fonte+"px Arial, sans-serif";
+    const quebrar=texto=>{
+     const linhas=[];let atual="";
+     for(const palavra of String(texto).split(" ")){
+      const tentativa=atual?atual+" "+palavra:palavra;
+      if(medidor.measureText(tentativa).width>largura-margem*2&&atual){linhas.push(atual);atual=palavra}
+      else atual=tentativa;
+     }
+     if(atual)linhas.push(atual);
+     return linhas;
+    };
+    const linhas=[textoDataHoraFoto(arquivo),...quebrar(localizacao||"Localização não informada")];
+    const alturaCarimbo=margem*2+alturaLinha*linhas.length;
+    const cv=document.createElement("canvas");
+    cv.width=largura;cv.height=alturaFoto+alturaCarimbo;
+    const ctx=cv.getContext("2d");
+    ctx.drawImage(img,0,0,largura,alturaFoto);
+    ctx.fillStyle="#10281a";ctx.fillRect(0,alturaFoto,largura,alturaCarimbo);
+    ctx.fillStyle="#ffffff";ctx.font="700 "+fonte+"px Arial, sans-serif";ctx.textBaseline="top";
+    linhas.forEach((linha,i)=>ctx.fillText(linha,margem,alturaFoto+margem+i*alturaLinha));
+    resolve(cv.toDataURL("image/jpeg",0.85));
+   };
+   img.src=r.result;
+  };
+  r.readAsDataURL(arquivo);
+ });
+}
+function renderFotosDoc(){
+ const caixa=$("#foto-preview");
+ caixa.innerHTML=fotosServico.length?`<p class="meta" style="margin-top:10px">${fotosServico.length} foto(s) adicionada(s). Todas entram no documento.</p><div class="fotos-grade">${fotosServico.map((f,i)=>`<figure><img src="${f}" alt="Foto ${i+1} do serviço"><button type="button" data-remover-foto="${i}">Remover foto ${i+1}</button></figure>`).join("")}</div>`:"";
+}
+$("#doc-foto").addEventListener("change",async e=>{
+ const arquivos=[...e.target.files].filter(f=>f.type.startsWith("image/"));
+ e.target.value="";
+ if(!arquivos.length)return;
+ const registroFoto=registroVinculadoDoc();
+ const clienteFoto=registroFoto?clientePorNome(registroFoto.cliente):(db.clientes[+$("#doc-cliente").value]||{});
+ const localizacao=await obterLocalizacaoFoto(clienteFoto.endereco||"");
+ for(const arquivo of arquivos){
+  try{fotosServico.push(await lerFotoComCarimbo(arquivo,localizacao))}catch(err){alert("Não consegui ler uma das fotos. Tente de novo.")}
+ }
+ renderFotosDoc();
+ if($("#area-doc").innerHTML)gerarDoc();
 });
-$("#foto-remover").addEventListener("click",()=>{fotoServico="";$("#doc-foto").value="";$("#foto-preview").style.display="none";$("#foto-acoes").style.display="none"});
+$("#foto-preview").addEventListener("click",e=>{
+ const b=e.target.closest("[data-remover-foto]");if(!b)return;
+ fotosServico.splice(+b.dataset.removerFoto,1);
+ renderFotosDoc();
+ if($("#area-doc").innerHTML)gerarDoc();
+});
 (function(){
  const cv=$("#assinatura"),ctx=cv.getContext("2d");let desenhando=false,ultimo=null;
  ctx.lineWidth=2.4;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#1c2b1f";
