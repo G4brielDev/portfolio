@@ -249,8 +249,21 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
  main{max-width:1180px}
 }
 @media(max-width:899px){
- nav#menu{overflow-x:auto}
- nav#menu button{flex:none}
+ #app{padding-top:64px}
+ #app header{position:fixed;left:0;right:0;top:0;height:64px;padding:10px 12px;gap:10px;z-index:40}
+ #app header img{display:none}
+ #app header .tit{font-size:15px;flex:1;min-width:0}
+ #app header .tit small{display:none}
+ #menu-toggle{display:inline-flex;order:-1;width:44px;height:44px;padding:0;justify-content:center;flex:none}
+ #menu-toggle-rotulo{display:none}
+ #app header .sair{margin-left:0;padding:8px 12px;flex:none}
+ nav#menu{position:fixed;left:0;top:64px;bottom:0;width:min(280px,86vw);z-index:39;
+  flex-direction:column;align-items:stretch;overflow-y:auto;overflow-x:hidden;
+  border-right:1px solid var(--borda);border-bottom:0;padding:12px 10px;gap:4px;
+  box-shadow:12px 0 28px rgba(10,30,16,.18);transform:translateX(-105%);
+  visibility:hidden;transition:transform .2s ease,visibility 0s linear .2s}
+ #app.menu-mobile-aberto nav#menu{transform:translateX(0);visibility:visible;transition:transform .2s ease}
+ nav#menu button{flex:none;justify-content:flex-start;width:100%;min-height:46px;padding:11px 12px;text-align:left}
 }
 
 /* Experiencia: caminho, busca global, toast, esqueleto, status e mobile. */
@@ -814,15 +827,40 @@ const abas=[
  ["whatsapp","WhatsApp","M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"]
 ];
 $("#menu").innerHTML=abas.map(([id,nome,p])=>`<button type="button" data-aba="${id}" title="${nome}">${icone(p)}<span>${nome}</span></button>`).join("");
+const menuMobile=window.matchMedia("(max-width:899px)");
 function aplicarEstadoMenu(){
+ const app=$("#app"),btn=$("#menu-toggle"),menu=$("#menu");
+ if(menuMobile.matches){
+  const aberto=app.classList.contains("menu-mobile-aberto");
+  app.classList.remove("menu-recolhido");
+  if(btn){btn.setAttribute("aria-expanded",String(aberto));btn.setAttribute("aria-label",aberto?"Fechar menu":"Abrir menu");$("#menu-toggle-rotulo").textContent=aberto?"Fechar menu":"Abrir menu"}
+  if(menu){menu.setAttribute("aria-hidden",String(!aberto));menu.inert=!aberto}
+  return;
+ }
+ app.classList.remove("menu-mobile-aberto");
  const recolhido=localStorage.getItem("inovar-crm-menu")==="recolhido";
- $("#app").classList.toggle("menu-recolhido",recolhido);
- const btn=$("#menu-toggle");
- if(btn){btn.setAttribute("aria-expanded",String(!recolhido));$("#menu-toggle-rotulo").textContent=recolhido?"Abrir menu":"Recolher menu"}
+ app.classList.toggle("menu-recolhido",recolhido);
+ if(btn){btn.setAttribute("aria-expanded",String(!recolhido));btn.setAttribute("aria-label",recolhido?"Abrir menu":"Recolher menu");$("#menu-toggle-rotulo").textContent=recolhido?"Abrir menu":"Recolher menu"}
+ if(menu){menu.removeAttribute("aria-hidden");menu.inert=false}
+}
+function fecharMenuMobile(){
+ if(!menuMobile.matches)return;
+ $("#app").classList.remove("menu-mobile-aberto");
+ aplicarEstadoMenu();
 }
 aplicarEstadoMenu();
+menuMobile.addEventListener("change",()=>{
+ $("#app").classList.remove("menu-mobile-aberto");
+ aplicarEstadoMenu();
+});
 document.addEventListener("click",e=>{
  if(e.target.closest("#menu-toggle")){
+  if(menuMobile.matches){
+   const aberto=$("#app").classList.toggle("menu-mobile-aberto");
+   aplicarEstadoMenu();
+   window.inovarLog&&inovarLog("menu celular: "+(aberto?"aberto":"fechado"));
+   return;
+  }
   const recolhido=$("#app").classList.contains("menu-recolhido");
   localStorage.setItem("inovar-crm-menu",recolhido?"aberto":"recolhido");
   aplicarEstadoMenu();
@@ -846,7 +884,7 @@ function abrirAba(id){window.inovarLog&&inovarLog("aba: "+id);abaAtiva=id;
  if(id==="auditoria"&&typeof carregarAuditoria==="function")carregarAuditoria();
  if(typeof garantirListaDaAba==="function")garantirListaDaAba(id);
 }
-$("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");if(b)abrirAba(b.dataset.aba)});
+$("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");if(b){abrirAba(b.dataset.aba);fecharMenuMobile();window.inovarLog&&inovarLog("menu celular: fechado ao trocar de aba")}});
 
 
 /* ===== Versao final: Supabase Auth por perfil =====
