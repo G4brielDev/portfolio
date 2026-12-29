@@ -342,9 +342,10 @@ async function supabaseRest(caminho,opcoes={}){
  if(!resposta.ok)throw new Error("Supabase respondeu "+resposta.status);
  return resposta.status===204?null:resposta.json();
 }
+const COLS_OR_APP_CEDO="id,id_ipragas,cliente_nome,data,hora,status,equipe,tipo_servico";
 async function buscarOrsDoProfissional(profissionalId,data){
  // Com o Supabase ativo: ordens_servico do profissional na data, com cliente e produtos.
- return supabaseRest("ordens_servico?select=*,clientes(*),os_produtos(quantidade,produtos(*))&profissional_id=eq."+encodeURIComponent(profissionalId)+"&data=eq."+encodeURIComponent(data)+"&order=hora.asc");
+ return supabaseRest("ordens_servico?select="+COLS_OR_APP_CEDO+"&profissional_id=eq."+encodeURIComponent(profissionalId)+"&data=eq."+encodeURIComponent(data)+"&order=hora.asc");
 }
 async function atualizarOrdemNoSupabase(ordemId,campos,tabela){
  return supabaseRest((tabela||"ordens_servico")+"?id=eq."+encodeURIComponent(ordemId),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(campos)});
@@ -464,11 +465,42 @@ function atualizarBotoesDocumentoApp(){$$("#or-docs [data-doc]").forEach(b=>{con
 try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONFIG.anonKey=k;SUPABASE_CONFIG.ativado=true}}catch(e){}
 let sessaoSupabase=null,perfilSupabase=null;
 
+/* ===== Leitura otimizada: retentativa curta so em leitura (GET/HEAD)
+   com erro temporario (rede, 429, 5xx), tempo e tamanho no log.
+   Escrita nunca repete sozinha, para nao duplicar registro. ===== */
+const __esperaLeitura=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchLeitura(url,opcoes,rotulo){
+ const metodo=((opcoes&&opcoes.method)||"GET").toUpperCase();
+ const podeRepetir=metodo==="GET"||metodo==="HEAD";
+ let ultimoErro=null;
+ for(let tentativa=0;tentativa<3;tentativa++){
+  const t0=performance.now();
+  try{
+   const r=await fetch(url,opcoes);
+   const ms=Math.round(performance.now()-t0);
+   const kb=r.headers.get("content-length")?Math.round(+r.headers.get("content-length")/102.4)/10:null;
+   if(podeRepetir&&(r.status===429||r.status>=500)&&tentativa<2){
+    window.inovarLog&&inovarLog("leitura "+rotulo+": servidor "+r.status+" em "+ms+"ms, tentando de novo");
+    await __esperaLeitura(tentativa===0?400:1200);continue;
+   }
+   window.inovarLog&&inovarLog("leitura "+rotulo+": "+r.status+" em "+ms+"ms"+(kb!=null?", "+kb+" KB":"")+(tentativa?", tentativa "+(tentativa+1):""));
+   return r;
+  }catch(e){
+   ultimoErro=e;
+   if(!podeRepetir||tentativa===2)throw e;
+   window.inovarLog&&inovarLog("leitura "+rotulo+": falha de rede, tentando de novo");
+   await __esperaLeitura(tentativa===0?400:1200);
+  }
+ }
+ throw ultimoErro||new Error("leitura falhou");
+}
+const rotuloLeitura=c=>String(c||"").split("?")[0];
+
 async function sbRestDetalheApp(caminho,opcoes,jaRenovou){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
+ const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
   headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
-   "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}});
+   "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}},rotuloLeitura(caminho));
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
   if(await renovarSessaoSupabase())return sbRestDetalheApp(caminho,opcoes,true);
  }
@@ -481,6 +513,8 @@ function ehColunaAusenteApp(resp,coluna){
  const t=(resp.texto||"").toLowerCase();
  return t.includes(String(coluna).toLowerCase())||t.includes("pgrst204")||t.includes("42703")||t.includes("could not find");
 }
+const COLS_OR_APP="id,id_ipragas,cliente_nome,cliente_telefone,endereco,tipo_servico,reservatorio,valor,data,hora,hora_fim,equipe,status,origem,profissional_id,descricao,obs,observacao,garantia,infestacao,area,localizacao,ocorrencia,higiene,nao_conformidades,medidas_corretivas,riscos,aplicador,responsavel_tecnico,registro_responsavel,ferramentas,pragas_detalhe";
+const COLS_CONTRATO_APP="id,id_ipragas,cliente_nome,tipo_servico,reservatorio,data,hora,hora_fim,data_emissao,equipe,status,origem,profissional_id,descricao,obs,garantia,infestacao,area,localizacao,ocorrencia,higiene,nao_conformidades,medidas_corretivas,riscos,aplicador,responsavel_tecnico,registro_responsavel,ferramentas,pragas_detalhe";
 window.__vinculoEstado="";
 async function carregarDadosSupabase(){
  const uid=sessaoSupabase&&sessaoSupabase.user&&sessaoSupabase.user.id;
@@ -488,7 +522,8 @@ async function carregarDadosSupabase(){
  window.__inovarProfissionalId=uid;
  const tabelas=["ordens_servico","contratos_os"];
  const resultados=await Promise.all(tabelas.map(async tabela=>{
-  const resp=await sbRestDetalheApp(tabela+"?select=*&profissional_id=eq."+encodeURIComponent(uid)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
+  const cols=tabela==="contratos_os"?COLS_CONTRATO_APP:COLS_OR_APP;
+  const resp=await sbRestDetalheApp(tabela+"?select="+cols+"&profissional_id=eq."+encodeURIComponent(uid)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
   return {tabela,resp};
  }));
  let colunaAusente=0,erros=0;const todas=[];
@@ -547,7 +582,7 @@ async function lerPerfilSupabase(user,email){
  const em=((user&&user.email)||email||"").toLowerCase();
  if(em)filtros.push("email=eq."+encodeURIComponent(em));
  for(const filtro of filtros){
-  try{const perfis=await supabaseRestAuth("profiles?select=*&"+filtro);
+  try{const perfis=await supabaseRestAuth("profiles?select=id,user_id,nome,email,papel,perfil,profissional,ativo&"+filtro);
    if(Array.isArray(perfis)&&perfis[0])return perfis[0];
    erroPerfil=null;
   }catch(e){erroPerfil=e}
@@ -579,8 +614,8 @@ async function renovarSessaoSupabase(){
 }
 async function supabaseRestAuth(caminho,opcoes={},jaRenovou=false){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
-  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}});
+ const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
+  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}},rotuloLeitura(caminho));
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
   if(await renovarSessaoSupabase())return supabaseRestAuth(caminho,opcoes,true);
  }
@@ -771,8 +806,21 @@ async function mudarStatus(indice,status){
  if(ordemAtual===indice)abrirOrdem(indice);
  try{await sincronizarOrdemCompleta(o)}catch(err){console.warn(err)}
 }
+async function carregarDetalheOrdemApp(o){
+ if(!o||o.__detalheCarregado||!o.idServidor||o.tabelaServidor!=="ordens_servico"){if(o)o.__detalheCarregado=true;return o}
+ const resp=await sbRestDetalheApp("ordens_servico?select=fotos,produtos&id=eq."+encodeURIComponent(o.idServidor)).catch(()=>null);
+ if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados[0]){
+  if(Array.isArray(resp.dados[0].fotos))o.fotos=resp.dados[0].fotos;
+  if(Array.isArray(resp.dados[0].produtos))o.produtos=resp.dados[0].produtos;
+  window.inovarLog&&inovarLog("detalhe da OR "+o.numero+" sob demanda: "+((o.fotos||[]).length)+" foto(s), "+((o.produtos||[]).length)+" produto(s)");
+ }
+ o.__detalheCarregado=true;return o;
+}
 function abrirOrdem(indice){
  const o=db.ordens[indice];if(!o)return;
+ if(!o.__detalheCarregado&&o.idServidor&&o.tabelaServidor==="ordens_servico"&&typeof sbRestDetalheApp==="function"){
+  carregarDetalheOrdemApp(o).then(()=>abrirOrdem(indice)).catch(()=>{o.__detalheCarregado=true;abrirOrdem(indice)});return;
+ }
  ordemAtual=indice;
  atualizarCaminho(["Início","Minhas ORs","OR Nº "+o.numero]);
  $("#tela-lista").style.display="none";$("#tela-or").style.display="block";window.scrollTo({top:0});

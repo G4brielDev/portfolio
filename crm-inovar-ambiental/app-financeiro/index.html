@@ -335,6 +335,7 @@ async function supabaseRest(caminho,opcoes={}){
  return resposta.status===204?null:resposta.json();
 }
 async function sincronizarContaSupabase(conta){
+ __cacheContas.clear();
  if(!SUPABASE_CONFIG.ativado)return null;
  return supabaseRest("contas_receber?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
   id:conta.id,cliente_nome:conta.cliente,tipo:conta.tipo,descricao:conta.descricao,valor:conta.valor,
@@ -469,11 +470,42 @@ function supabaseAtivo(){return !!(SUPABASE_CONFIG.ativado&&SUPABASE_CONFIG.url&
 /* Performance: resumo leve em cache para KPIs e graficos; lista de contas
    paginada no servidor, 200 por pagina, busca e filtros no servidor. */
 const TAM_PAGINA=200;const __cacheContas=new Map();window.__totalContas=null;
-async function sbPagina(caminho,jaRenovou){
+/* ===== Leitura otimizada: retentativa curta so em leitura (GET/HEAD)
+   com erro temporario (rede, 429, 5xx), tempo e tamanho no log.
+   Escrita nunca repete sozinha, para nao duplicar registro. ===== */
+const __esperaLeitura=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchLeitura(url,opcoes,rotulo){
+ const metodo=((opcoes&&opcoes.method)||"GET").toUpperCase();
+ const podeRepetir=metodo==="GET"||metodo==="HEAD";
+ let ultimoErro=null;
+ for(let tentativa=0;tentativa<3;tentativa++){
+  const t0=performance.now();
+  try{
+   const r=await fetch(url,opcoes);
+   const ms=Math.round(performance.now()-t0);
+   const kb=r.headers.get("content-length")?Math.round(+r.headers.get("content-length")/102.4)/10:null;
+   if(podeRepetir&&(r.status===429||r.status>=500)&&tentativa<2){
+    window.inovarLog&&inovarLog("leitura "+rotulo+": servidor "+r.status+" em "+ms+"ms, tentando de novo");
+    await __esperaLeitura(tentativa===0?400:1200);continue;
+   }
+   window.inovarLog&&inovarLog("leitura "+rotulo+": "+r.status+" em "+ms+"ms"+(kb!=null?", "+kb+" KB":"")+(tentativa?", tentativa "+(tentativa+1):""));
+   return r;
+  }catch(e){
+   ultimoErro=e;
+   if(!podeRepetir||tentativa===2)throw e;
+   window.inovarLog&&inovarLog("leitura "+rotulo+": falha de rede, tentando de novo");
+   await __esperaLeitura(tentativa===0?400:1200);
+  }
+ }
+ throw ultimoErro||new Error("leitura falhou");
+}
+const rotuloLeitura=c=>String(c||"").split("?")[0];
+
+async function sbPagina(caminho,jaRenovou,semContagem){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),Prefer:"count=exact"}});
+ const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),...(semContagem?{}:{Prefer:"count=exact"})}},rotuloLeitura(caminho));
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
-  if(await renovarSessaoSupabase())return sbPagina(caminho,true);
+  if(await renovarSessaoSupabase())return sbPagina(caminho,true,semContagem);
  }
  if(!r.ok){const erro=new Error("Supabase respondeu "+r.status);erro.status=r.status;throw erro}
  const cr=r.headers.get("content-range")||"";const total=parseInt(cr.split("/")[1],10);
@@ -501,7 +533,7 @@ function consultaContas(){
  if(status==="pendente")f.push("status=not.ilike.*pago*","vencimento=gte."+iso(hoje));
  if(status==="vencido")f.push("status=not.ilike.*pago*","vencimento=lt."+iso(hoje));
  if(tipo!=="todos")f.push("tipo=eq."+tipo);
- return "contas_receber?select=*&order=vencimento.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):"");
+ return "contas_receber?select=id,cliente,descricao,valor,vencimento,status,categoria,tipo,data_pagamento,forma_pagamento,obs&order=vencimento.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):"");
 }
 async function garantirPaginaContas(forcar){
  if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
@@ -531,7 +563,7 @@ async function carregarDadosSupabase(){
  try{
   const leves=[];let inicio=0;
   while(true){
-   const {rows}=await sbPagina("contas_receber?select=cliente,valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio);
+   const {rows}=await sbPagina("contas_receber?select=cliente,valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio,false,true);
    leves.push(...rows);if(rows.length<1000)break;inicio+=1000;
   }
   db.resumoContas=leves.map(mapConta);
@@ -563,7 +595,7 @@ async function lerPerfilSupabase(user,email){
  const em=((user&&user.email)||email||"").toLowerCase();
  if(em)filtros.push("email=eq."+encodeURIComponent(em));
  for(const filtro of filtros){
-  try{const perfis=await supabaseRestAuth("profiles?select=*&"+filtro);
+  try{const perfis=await supabaseRestAuth("profiles?select=id,user_id,nome,email,papel,perfil,profissional,ativo&"+filtro);
    if(Array.isArray(perfis)&&perfis[0])return perfis[0];
    erroPerfil=null;
   }catch(e){erroPerfil=e}
@@ -595,8 +627,8 @@ async function renovarSessaoSupabase(){
 }
 async function supabaseRestAuth(caminho,opcoes={},jaRenovou=false){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
-  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}});
+ const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
+  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}},rotuloLeitura(caminho));
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
   if(await renovarSessaoSupabase())return supabaseRestAuth(caminho,opcoes,true);
  }

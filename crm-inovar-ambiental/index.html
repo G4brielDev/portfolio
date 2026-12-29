@@ -902,11 +902,43 @@ let sessaoSupabase=null,perfilSupabase=null;
    renderizar dezenas de milhares de registros de uma vez. ===== */
 const TAM_PAGINA=200;
 window.__listas={};const __cacheListas=new Map();
-async function sbPagina(caminho,jaRenovou){
+function invalidarCacheListas(prefixo){[...__cacheListas.keys()].filter(k=>!prefixo||k.startsWith(prefixo)).forEach(k=>__cacheListas.delete(k))}
+/* ===== Leitura otimizada: retentativa curta so em leitura (GET/HEAD)
+   com erro temporario (rede, 429, 5xx), tempo e tamanho no log.
+   Escrita nunca repete sozinha, para nao duplicar registro. ===== */
+const __esperaLeitura=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchLeitura(url,opcoes,rotulo){
+ const metodo=((opcoes&&opcoes.method)||"GET").toUpperCase();
+ const podeRepetir=metodo==="GET"||metodo==="HEAD";
+ let ultimoErro=null;
+ for(let tentativa=0;tentativa<3;tentativa++){
+  const t0=performance.now();
+  try{
+   const r=await fetch(url,opcoes);
+   const ms=Math.round(performance.now()-t0);
+   const kb=r.headers.get("content-length")?Math.round(+r.headers.get("content-length")/102.4)/10:null;
+   if(podeRepetir&&(r.status===429||r.status>=500)&&tentativa<2){
+    window.inovarLog&&inovarLog("leitura "+rotulo+": servidor "+r.status+" em "+ms+"ms, tentando de novo");
+    await __esperaLeitura(tentativa===0?400:1200);continue;
+   }
+   window.inovarLog&&inovarLog("leitura "+rotulo+": "+r.status+" em "+ms+"ms"+(kb!=null?", "+kb+" KB":"")+(tentativa?", tentativa "+(tentativa+1):""));
+   return r;
+  }catch(e){
+   ultimoErro=e;
+   if(!podeRepetir||tentativa===2)throw e;
+   window.inovarLog&&inovarLog("leitura "+rotulo+": falha de rede, tentando de novo");
+   await __esperaLeitura(tentativa===0?400:1200);
+  }
+ }
+ throw ultimoErro||new Error("leitura falhou");
+}
+const rotuloLeitura=c=>String(c||"").split("?")[0];
+
+async function sbPagina(caminho,jaRenovou,semContagem){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),Prefer:"count=exact"}});
+ const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),...(semContagem?{}:{Prefer:"count=exact"})}},rotuloLeitura(caminho));
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
-  if(await renovarSessaoSupabase())return sbPagina(caminho,true);
+  if(await renovarSessaoSupabase())return sbPagina(caminho,true,semContagem);
  }
  if(!r.ok){const erro=new Error("Supabase respondeu "+r.status);erro.status=r.status;throw erro}
  const cr=r.headers.get("content-range")||"";const total=parseInt(cr.split("/")[1],10);
@@ -934,6 +966,13 @@ function filtroStatusServidor(){
  if(st==="pendente")return["status=not.ilike.*fechad*","status=not.ilike.*conclu*"];
  return[];
 }
+
+const COLS_CLIENTE="id,id_ipragas,nome,tipo,cpf_cnpj,telefone,email,endereco,logradouro,numero,complemento,bairro,cidade,uf,cep,observacoes,criado_em";
+const COLS_DOC_OR="garantia,infestacao,area,localizacao,ocorrencia,higiene,nao_conformidades,medidas_corretivas,riscos,aplicador,responsavel_tecnico,registro_responsavel,ferramentas,pragas_detalhe,descricao,obs,hora_fim";
+const COLS_CONTRATO="id,id_ipragas,contrato_codigo,cliente_nome,cliente_id,tipo_servico,reservatorio,data,hora,tipo,data_emissao,equipe,status,origem,profissional_id,"+COLS_DOC_OR;
+const COLS_ORDEM="id,id_ipragas,cliente_nome,cliente_id,cliente_telefone,endereco,tipo_servico,reservatorio,valor,data,hora,tipo,equipe,status,origem,profissional_id,observacao,"+COLS_DOC_OR;
+const COLS_VENCIDO="id,id_ipragas,cliente_nome,descricao,telefone,email,garantia_final,valor";
+const COLS_PRODUTO="id,nome,categoria,grupo_quimico,principio_ativo,modo_aplicacao,unidade,estoque,estoque_minimo,validade";
 const mapCliente=c=>({id:c.id,idIpragas:c.id_ipragas||"",nome:c.nome||c.cliente||"",tipo:c.tipo||"PJ",
  doc:c.cpf_cnpj||c.doc||c.documento||"",tel:c.tel||c.telefone||"",email:c.email||"",
  endereco:c.endereco||"",logradouro:c.logradouro||"",numero:c.numero||"",complemento:c.complemento||"",
@@ -966,21 +1005,21 @@ const LISTAS={
     const buscaDoc=digitos.length>=3&&window.__colunaDocClienteOk;
     const busca=buscaDoc?"or=(nome.imatch."+encodeURIComponent(regexBusca(termo))+",cpf_cnpj.ilike.*"+digitos+"*)":filtroBusca(["nome"],termo);
     const f=[busca,...filtroPeriodoServidor("criado_em")].filter(Boolean);
-   return [{tabela:"clientes",caminho:"clientes?select=*&order=nome.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapCliente}]}},
+   return [{tabela:"clientes",caminho:"clientes?select="+COLS_CLIENTE+"&order=nome.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapCliente}]}},
  contratos:{container:"#lista-contratos",rotulo:"contratos",aplicar:rows=>{db.contratos=rows},
   consulta:()=>{const f=[filtroBusca(["cliente_nome","tipo_servico"],$("#busca-contrato").value||""),...filtroPeriodoServidor("data")].filter(Boolean);
-   return [{tabela:"contratos_os",caminho:"contratos_os?select=*&order=data.desc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapContrato}]}},
+   return [{tabela:"contratos_os",caminho:"contratos_os?select="+COLS_CONTRATO+"&order=data.desc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapContrato}]}},
  ordens:{container:"#lista-ordens",rotulo:"ordens",aplicar:rows=>{db.ordens=rows},
   consulta:()=>{const termo=$("#busca-or").value||"";
    const f=[...filtroPeriodoServidor("data"),...filtroStatusServidor()];
    const busca=/^\d+$/.test(termo.trim())?"id_ipragas=eq."+termo.trim():filtroBusca(["cliente_nome","tipo_servico","equipe"],termo);
    if(busca)f.push(busca);
    const q=f.length?"&"+f.join("&"):"";
-   return [{tabela:"ordens_servico",caminho:"ordens_servico?select=*&order=data.desc&limit="+TAM_PAGINA+q,map:mapOrdemAvulsa},
-           {tabela:"contratos_os",caminho:"contratos_os?select=*&order=data.desc&limit="+TAM_PAGINA+q,map:mapOrdemContrato}]}},
+   return [{tabela:"ordens_servico",caminho:"ordens_servico?select="+COLS_ORDEM+"&order=data.desc&limit="+TAM_PAGINA+q,map:mapOrdemAvulsa},
+           {tabela:"contratos_os",caminho:"contratos_os?select="+COLS_CONTRATO+"&order=data.desc&limit="+TAM_PAGINA+q,map:mapOrdemContrato}]}},
  vencidos:{container:"#lista-vencidos",rotulo:"serviços vencidos",aplicar:rows=>{db.servicosVencidos=rows},
   consulta:()=>{const f=[filtroBusca(["cliente_nome","descricao"],$("#busca-vencido").value||""),...filtroPeriodoServidor("garantia_final")].filter(Boolean);
-   return [{tabela:"servicos_vencidos",caminho:"servicos_vencidos?select=*&order=garantia_final.desc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapVencido}]}}
+   return [{tabela:"servicos_vencidos",caminho:"servicos_vencidos?select="+COLS_VENCIDO+"&order=garantia_final.desc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapVencido}]}}
 };
 function chaveCacheLista(chave){
  const busca={clientes:"#busca-cliente",contratos:"#busca-contrato",ordens:"#busca-or",vencidos:"#busca-vencido"}[chave];
@@ -1017,6 +1056,21 @@ async function garantirLista(chave,forcar){
   if(caixa)caixa.innerHTML=`<div class="vazio">Não foi possível carregar ${cfg.rotulo} agora. Confira a conexão.<br><button type="button" data-tentar-lista="${chave}" style="margin-top:10px">Tentar de novo</button></div>`;
  }
 }
+
+/* Fotos e produtos da OR nao vem na lista de 200: busca so da OR aberta. */
+async function carregarDetalheOrdem(ordem){
+ if(!ordem||ordem.__detalheCarregado||!ordem.idServidor||!ordem.tabelaServidor)return ordem;
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase)){ordem.__detalheCarregado=true;return ordem}
+ const cols=ordem.tabelaServidor==="ordens_servico"?"fotos,produtos":"descricao,obs";
+ const resp=await sbRestDetalhe(ordem.tabelaServidor+"?select="+cols+"&id=eq."+encodeURIComponent(ordem.idServidor)).catch(()=>null);
+ if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados[0]){
+  const d=resp.dados[0];
+  if(Array.isArray(d.fotos))ordem.fotos=d.fotos;
+  if(Array.isArray(d.produtos))ordem.produtos=d.produtos;
+  window.inovarLog&&inovarLog("detalhe da OR "+ordem.numero+" carregado sob demanda: "+((ordem.fotos||[]).length)+" foto(s), "+((ordem.produtos||[]).length)+" produto(s)");
+ }
+ ordem.__detalheCarregado=true;return ordem;
+}
 function garantirListaDaAba(aba){
  const mapa={clientes:"clientes",contratos:"contratos",ordens:"ordens",servicos:"vencidos"};
  if(mapa[aba])garantirLista(mapa[aba]);
@@ -1030,8 +1084,8 @@ document.addEventListener("click",e=>{
 });
 async function contarReal(tabela,filtro){
  try{
-  const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+tabela+"?select=id"+(filtro?"&"+filtro:""),
-   {method:"HEAD",headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+sessaoSupabase.access_token,Prefer:"count=exact"}});
+  const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+tabela+"?select=id"+(filtro?"&"+filtro:""),
+   {method:"HEAD",headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+sessaoSupabase.access_token,Prefer:"count=exact"}},"contagem "+tabela);
   const cr=r.headers.get("content-range")||"";const total=parseInt(cr.split("/")[1],10);
   window.inovarLog&&inovarLog("contagem "+tabela+(filtro?" ("+filtro+")":"")+": "+(isNaN(total)?"sem total":total));
   return isNaN(total)?null:total;
@@ -1043,7 +1097,7 @@ async function carregarDadosSupabase(){
  const [nClientes,nProdutos,nContratos,nOrdens,nVencidos,nReceitas,nContas,produtos]=await Promise.all([
   contarReal("clientes"),contarReal("produtos"),contarReal("contratos_os"),contarReal("ordens_servico"),
   contarReal("servicos_vencidos"),contarReal("contas_receber","categoria=eq.Receita"),contarReal("contas_receber"),
-  sbPagina("produtos?select=*&order=nome.asc&limit=500").then(p=>p.rows).catch(()=>[])]);
+  sbPagina("produtos?select="+COLS_PRODUTO+"&order=nome.asc&limit=500",false,true).then(p=>p.rows).catch(()=>[])]);
  window.__contagensReais={clientes:nClientes,produtos:nProdutos,contratos:nContratos,ordens:nOrdens,servicosVencidos:nVencidos,receitas:nReceitas,contas:nContas};
  if(produtos.length){db.produtos=produtos.map(mapProduto);if(typeof __estoqueSincronizado!=="undefined")db.produtos.forEach(pr=>__estoqueSincronizado[pr.id]=pr.estoque)}
  window.inovarLog&&inovarLog("dashboard real: clientes="+nClientes+" produtos="+nProdutos+" contratos_os="+nContratos+" ordens="+nOrdens+" servicos_vencidos="+nVencidos+" receitas="+nReceitas+" (so contagens, sem baixar listas)");
@@ -1051,7 +1105,7 @@ async function carregarDadosSupabase(){
  try{
   const leves=[];let inicio=0;
   while(true){
-   const {rows}=await sbPagina("contas_receber?select=valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio);
+   const {rows}=await sbPagina("contas_receber?select=valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio,false,true);
    leves.push(...rows);if(rows.length<1000)break;inicio+=1000;
   }
   db.contasReais=leves.map(c=>({cliente:"",tipo:c.tipo||"avulso",categoria:c.categoria||"",descricao:"",
@@ -1084,7 +1138,7 @@ async function lerPerfilSupabase(user,email){
  const em=((user&&user.email)||email||"").toLowerCase();
  if(em)filtros.push("email=eq."+encodeURIComponent(em));
  for(const filtro of filtros){
-  try{const perfis=await supabaseRestAuth("profiles?select=*&"+filtro);
+  try{const perfis=await supabaseRestAuth("profiles?select=id,user_id,nome,email,papel,perfil,profissional,ativo&"+filtro);
    if(Array.isArray(perfis)&&perfis[0])return perfis[0];
    erroPerfil=null;
   }catch(e){erroPerfil=e}
@@ -1116,8 +1170,8 @@ async function renovarSessaoSupabase(){
 }
 async function supabaseRestAuth(caminho,opcoes={},jaRenovou=false){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
-  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}});
+ const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
+  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}},rotuloLeitura(caminho));
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
   if(await renovarSessaoSupabase())return supabaseRestAuth(caminho,opcoes,true);
  }
@@ -1260,7 +1314,7 @@ function cardOrdem(o,i){
    <div>Profissional vinculado<b>${esc(nomeProfissional(o.profissionalId)||o.profissionalNome||(o.profissionalId?"Vinculado, carregando nome":"Sem vínculo, o prestador não vê esta OR"))}</b></div>
   <div>E-mail do cliente<b>${esc(cli.email||"Sem e-mail cadastrado")}</b></div>
  </div>
- ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a esta OR.</p>`}
+ ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">${o.__detalheCarregado?"Nenhum produto do estoque vinculado a esta OR.":"Produtos e fotos carregam ao abrir a OR."}</p>`}
  <div class="acoes">
   <button type="button" data-or-ver="${i}">Visualizar OR</button>
   <button type="button" data-editar="ordem:${i}">Editar OR</button>
@@ -1525,9 +1579,9 @@ function htmlChamado(chamado){
    sem quebrar o resto. ===== */
 async function sbRestDetalhe(caminho,opcoes,jaRenovou){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
+ const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
   headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
-   "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}});
+   "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}},rotuloLeitura(caminho));
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
   if(await renovarSessaoSupabase())return sbRestDetalhe(caminho,opcoes,true);
  }
@@ -1590,8 +1644,8 @@ async function carregarProfissionais(forcar){
  __profissionaisPromessa=(async()=>{
   const porUid=new Map();let semLogin=0;
   const [perfis,funcs]=await Promise.all([
-   sbRestDetalhe("profiles?select=*&limit=500").catch(()=>null),
-   sbRestDetalhe("funcionarios?select=*&limit=500").catch(()=>null)]);
+   sbRestDetalhe("profiles?select=id,user_id,nome,email,papel,perfil,ativo&limit=500").catch(()=>null),
+   sbRestDetalhe("funcionarios?select=id,user_id,nome,email&limit=500").catch(()=>null)]);
   if(perfis&&perfis.ok&&Array.isArray(perfis.dados)){
    perfis.dados.forEach(pr=>{
     if(normalizarPapel(pr.papel||pr.perfil||pr.tipo||pr.role)!=="profissional")return;
@@ -1802,7 +1856,7 @@ async function carregarAuditoria(pagina){
  if(__auditoria.tabela)f.push("tabela=eq."+encodeURIComponent(__auditoria.tabela));
  if(__auditoria.de)f.push("criado_em=gte."+__auditoria.de+"T00:00:00");
  if(__auditoria.ate)f.push("criado_em=lte."+__auditoria.ate+"T23:59:59");
- const caminho="audit_log?select=criado_em,usuario_email,papel,tabela,registro_id,acao,antes,depois&order=criado_em.desc&limit="+TAM_PAGINA+"&offset="+(__auditoria.pagina*TAM_PAGINA)+(f.length?"&"+f.join("&"):"");
+ const caminho="audit_log?select=criado_em,usuario_email,papel,tabela,registro_id,acao,antes,depois&order=criado_em.desc&limit=50&offset="+(__auditoria.pagina*50)+(f.length?"&"+f.join("&"):"");
  const resp=await sbRestDetalhe(caminho,{method:"GET",headers:{Prefer:"count=exact"}}).catch(()=>null);
  if(resp&&ehErroTabelaAusente(resp,"audit_log")){
   caixa.innerHTML=`<div class="vazio">A tabela de auditoria ainda não existe no banco. Rode o SQL de auditoria no Supabase e volte nesta aba. Nada foi inventado aqui.</div>`;
@@ -1826,7 +1880,7 @@ async function carregarAuditoria(pagina){
   </div>`).join("")
   :`<div class="vazio">Nenhum registro de auditoria neste filtro.</div>`;
  const temAnterior=__auditoria.pagina>0;
- const temProxima=resp.total!=null?(__auditoria.pagina+1)*TAM_PAGINA<resp.total:rows.length===TAM_PAGINA;
+ const temProxima=resp.total!=null?(__auditoria.pagina+1)*50<resp.total:rows.length===50;
  if(pag)pag.innerHTML=(temAnterior?`<button type="button" data-aud-pagina="${__auditoria.pagina-1}">Página anterior</button>`:"")+
   `<button type="button" class="sel" aria-current="page" disabled>Página ${__auditoria.pagina+1}</button>`+
   (temProxima?`<button type="button" data-aud-pagina="${__auditoria.pagina+1}">Próxima página</button>`:"");
@@ -2294,6 +2348,13 @@ function abrirModalOrdem(indice,contratoIndice){contratoPreselecionado=contratoI
 const registrosPorTipo={cliente:()=>db.clientes,chamado:()=>db.chamados,produto:()=>db.produtos,entrada:()=>db.entradas||[],fornecedor:()=>db.fornecedores,contrato:()=>db.contratos,ordem:()=>db.ordens||[],controle:()=>db.controles||[],whatsapp:()=>db.whatsapps||[]};
 const titulosEdicao={cliente:"Editar cliente",chamado:"Editar chamado",produto:"Editar produto",entrada:"Editar entrada do estoque",fornecedor:"Editar fornecedor",contrato:"Editar contrato ou serviço avulso",ordem:"Editar Ordem de Repasse",controle:"Editar controle de serviço",whatsapp:"Editar número de WhatsApp"};
 function abrirModal(tipo,indice){
+ if(tipo==="ordem"&&indice!==undefined&&indice!==null){
+  const ordem=(db.ordens||[])[indice];
+  if(ordem&&!ordem.__detalheCarregado&&ordem.idServidor){
+   carregarDetalheOrdem(ordem).then(()=>abrirModal(tipo,indice)).catch(()=>{ordem.__detalheCarregado=true;abrirModal(tipo,indice)});
+   return;
+  }
+ }
  formAtual=formularios[tipo];indiceEdicao=indice===undefined?null:indice;
  const editando=indiceEdicao!==null;
  $("#modal-titulo").textContent=editando?(titulosEdicao[tipo]||"Editar"):formAtual.titulo;
@@ -2329,7 +2390,7 @@ function abrirModal(tipo,indice){
  if(typeof restaurarRascunhoModal==="function")restaurarRascunhoModal(tipo,indiceEdicao);
  $("#modal").showModal();
 }
-$("#modal-form").addEventListener("submit",e=>{
+$("#modal-form").addEventListener("submit",e=>{if(typeof invalidarCacheListas==="function")invalidarCacheListas();
  e.preventDefault();
  const dados=Object.fromEntries(new FormData(e.target).entries());
  const ok=formAtual.salvar(dados,e.target,indiceEdicao);
@@ -2742,6 +2803,7 @@ function aplicarChamadoNoDoc(){
 function aplicarOrdemNoDoc(){
  if($("#doc-or").value===""){definirProdutosDoc([]);return}
  const ordem=(db.ordens||[])[+$("#doc-or").value];if(!ordem)return;
+ if(!ordem.__detalheCarregado&&ordem.idServidor){carregarDetalheOrdem(ordem).then(()=>aplicarOrdemNoDoc()).catch(()=>aplicarOrdemNoDoc());return}
  $("#doc-chamado").value="";
  const i=db.clientes.findIndex(c=>c.nome===ordem.cliente);if(i>=0)$("#doc-cliente").value=String(i);
  $("#doc-servico").value=ordem.contratoRotulo||ordem.pragas||$("#doc-servico").value;
@@ -3206,7 +3268,7 @@ async function sincronizarComSupabase(){
  const sujas=(db.ordens||[]).filter(o=>o.__suja);
  const produtosMudados=(db.produtos||[]).filter(pr=>pr.id&&__estoqueSincronizado[pr.id]!==undefined&&__estoqueSincronizado[pr.id]!==pr.estoque);
  if(!sujas.length&&!produtosMudados.length)return true;
- window.inovarLog&&inovarLog("sync: enviando so o que mudou, "+sujas.length+" OR(s) e "+produtosMudados.length+" produto(s)");
+ if(typeof invalidarCacheListas==="function")invalidarCacheListas("ordens|");window.inovarLog&&inovarLog("sync: enviando so o que mudou, "+sujas.length+" OR(s) e "+produtosMudados.length+" produto(s)");
  for(const ordem of sujas){
   const camposDoc={garantia:ordem.garantia||null,infestacao:ordem.infestacao||"",area:ordem.area||"",localizacao:ordem.localizacao||"",
    ocorrencia:ordem.ocorrencia||"",higiene:ordem.higiene||"",nao_conformidades:ordem.naoconf||"",medidas_corretivas:ordem.medidas||"",
