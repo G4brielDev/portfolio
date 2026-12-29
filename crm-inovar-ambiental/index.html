@@ -416,7 +416,7 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
 
     <section id="sec-chamados">
       <div class="topo"><h2>Chamados</h2><input class="busca" id="busca-chamado" placeholder="Buscar chamado"><button class="btn peq" data-novo="chamado">Novo chamado</button></div>
-      <p class="desc">Todos numa tela só. Um clique muda o status, sem trocar de tela.</p>
+      <p class="desc">Todos numa tela só. Um clique muda o status, sem trocar de tela. Nenhum chamado veio na migração do sistema antigo: o trabalho migrado está em Ordens de Repasse, Contratos e Controle de serviços. Aqui só entram chamados cadastrados neste sistema.</p>
       <div class="topo" id="filtro-chamados"></div>
       <div id="lista-chamados"></div>
     </section>
@@ -764,8 +764,46 @@ function graficoBarras(titulo,descricao,itens,formatar){
  }).join("")}</div>`;
 }
 function contasDashboard(){
- const contas=(db.contasReais||[]).map(c=>({...c,valor:+c.valor||0,statusReal:c.status==="pago"?"pago":(c.vencimento&&c.vencimento<iso(hoje)?"vencido":"pendente")}));
- return {fonte:contas.length?"Contas reais migradas do sistema antigo e cadastradas no financeiro.":"Nenhuma conta real carregada ainda.",contas};
+ /* Migracao real: categoria Receita/Despesa, tipo Contrato/Ordem de
+    servico, status Atrasada, sem data de pagamento. Dashboard financeiro
+    e de receitas: despesa nao entra como recebido/pendente/vencido. */
+ const todas=(db.contasReais||[]).map(c=>({...c,valor:+c.valor||0,
+  statusReal:/pago|recebid|quitad/i.test(c.status||"")?"pago":(/atrasad|vencid/i.test(c.status||"")||(c.vencimento&&c.vencimento<iso(hoje))?"vencido":"pendente"),
+  origemReal:/contrato/i.test(c.tipo||"")?"contrato":(/ordem|avulso|servi/i.test(c.tipo||"")?"avulso":"sem-origem")}));
+ const contas=todas.filter(c=>/receita/i.test(c.categoria||"")||!(c.categoria||"").trim());
+ const despesas=todas.filter(c=>/despesa/i.test(c.categoria||""));
+ const fragmentadas=todas.length-contas.length-despesas.length;
+ return {fonte:contas.length?"Contas reais migradas do sistema antigo e cadastradas no financeiro. A migracao trouxe so contas atrasadas, sem pagamento registrado: recebido zerado e falta de dado migrado, nao erro de leitura."+(despesas.length?" Despesas migradas ("+despesas.length+") ficam fora deste quadro de receitas.":"")+(fragmentadas?" "+fragmentadas+" registro(s) fragmentado(s) da migracao, sem categoria legivel, tambem ficam fora.":""):"Nenhuma conta real carregada ainda.",contas,despesas};
+}
+/* Contagens de OR do dashboard direto no banco (HEAD count=exact nas duas
+   tabelas), nunca da pagina de 200 carregada na lista. Recalcula quando o
+   filtro de data muda; status e aplicado na exibicao. */
+window.__dashOrdens=null;let __dashOrdensChave="",__dashOrdensBuscando=false;
+async function atualizarContagensDashboard(){
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase&&typeof contarReal==="function"))return;
+ const chave=(periodo.de||"")+"|"+(periodo.ate||"");
+ if(chave===__dashOrdensChave||__dashOrdensBuscando)return;
+ __dashOrdensBuscando=true;
+ const mesAtual=iso(hoje).slice(0,7);
+ const filtroData=[periodo.de?"data=gte."+periodo.de:"",periodo.ate?"data=lte."+periodo.ate:""].filter(Boolean);
+ const cats={
+  abertas:["or=(status.is.null,and(status.not.ilike.*fechad*,status.not.ilike.*confirm*,status.not.ilike.*conclu*))"],
+  confirmadas:["status=ilike.*confirm*"],
+  fechadas:["or=(status.ilike.*fechad*,status.ilike.*conclu*)"],
+  mesPendentes:["data=gte."+mesAtual+"-01","data=lte."+mesAtual+"-31","or=(status.is.null,and(status.not.ilike.*fechad*,status.not.ilike.*conclu*))"],
+  mesFechadas:["data=gte."+mesAtual+"-01","data=lte."+mesAtual+"-31","or=(status.ilike.*fechad*,status.ilike.*conclu*)"]};
+ try{
+  const resultado={};
+  await Promise.all(Object.entries(cats).map(async([nome,f])=>{
+   const filtro=(nome.startsWith("mes")?f:[...filtroData,...f]).join("&");
+   const [a,b]=await Promise.all([contarReal("ordens_servico",filtro),contarReal("contratos_os",filtro)]);
+   resultado[nome]=(a||0)+(b||0);
+  }));
+  window.__dashOrdens=resultado;__dashOrdensChave=chave;
+  window.inovarLog&&inovarLog("dashboard ORs no banco: abertas="+resultado.abertas+" confirmadas="+resultado.confirmadas+" fechadas="+resultado.fechadas+" mesPendentes="+resultado.mesPendentes+" mesFechadas="+resultado.mesFechadas);
+  if(abaAtiva==="inicio")renderDashboard();
+ }catch(e){window.inovarLog&&inovarLog("ERRO contagens dashboard: "+e.message)}
+ __dashOrdensBuscando=false;
 }
 function renderDashboard(){
  renderPeriodo();
@@ -793,12 +831,18 @@ function renderDashboard(){
   const meses=mesesDoControle(c);
   return meses.some(m=>m.chave===mesAtual&&!m.feito);
  }).length;
+ atualizarContagensDashboard();
+ const dashOrd=window.__dashOrdens;
  const ordens=db.ordens||[];
- const feitosMes=(dentroStatus("fechada")?ordens.filter(o=>o.status==="fechada"&&String(o.data||"").startsWith(mesAtual)&&dentroPeriodo(o.data)).length+feitosControleMes:0);
- const pendentesMes=(dentroStatus("pendente")?ordens.filter(o=>o.status!=="fechada"&&String(o.data||"").startsWith(mesAtual)&&dentroPeriodo(o.data)).length+pendentesControleMes:0);
+ const feitosMes=(dentroStatus("fechada")&&mesDentroPeriodo(mesAtual)?(dashOrd?dashOrd.mesFechadas:ordens.filter(o=>o.status==="fechada"&&String(o.data||"").startsWith(mesAtual)).length)+feitosControleMes:0);
+ const pendentesMes=(dentroStatus("pendente")&&mesDentroPeriodo(mesAtual)?(dashOrd?dashOrd.mesPendentes:ordens.filter(o=>o.status!=="fechada"&&String(o.data||"").startsWith(mesAtual)).length)+pendentesControleMes:0);
  const chamadosFiltrados=db.chamados.filter(c=>dentroPeriodo(c.data)&&dentroStatus(c.status));
- const ordensFiltradas=ordens.filter(o=>dentroPeriodo(o.data)&&dentroStatus(o.status));
- const produtosFiltrados=db.produtos.filter(p=>dentroPeriodo(p.validade)&&dentroStatus(statusProduto(p)));
+ const ordensAbertas=dashOrd?(dentroStatus("aberta")?dashOrd.abertas:0):ordens.filter(o=>o.status==="aberta"&&dentroPeriodo(o.data)).length;
+ const ordensConfirmadas=dashOrd?(dentroStatus("confirmada")?dashOrd.confirmadas:0):ordens.filter(o=>o.status==="confirmada"&&dentroPeriodo(o.data)).length;
+ const ordensFechadas=dashOrd?(dentroStatus("fechada")?dashOrd.fechadas:0):ordens.filter(o=>o.status==="fechada"&&dentroPeriodo(o.data)).length;
+ const produtosFiltrados=db.produtos.filter(p=>dentroStatus(statusProduto(p)));
+ const produtosSemValidade=db.produtos.filter(p=>!p.validade).length;
+ const produtosSemEstoque=db.produtos.filter(p=>p.estoqueMigrado===false).length;
  const fmtDinheiro=v=>fmtValor(v)||"R$ 0,00";
  caixa.innerHTML=
   graficoBarras("Financeiro","Recebido, pendente e vencido no filtro de data e status. "+fonte,[
@@ -807,24 +851,26 @@ function renderDashboard(){
    ["Vencido",somaContas(vencidasFin),"vermelho",vencidasFin.length+" conta(s)"],
    ["Recebido neste mês",somaContas(recebidoMes),"azul",recebidoMes.length+" conta(s)"]
   ],fmtDinheiro)+
-  graficoBarras("Receitas dos últimos 6 meses","Valores recebidos por mês de pagamento, respeitando os filtros.",mesesReceita,fmtDinheiro)+
+  graficoBarras("Receitas dos últimos 6 meses","Valores recebidos por mês de pagamento, respeitando os filtros. Sem pagamento migrado do sistema antigo, estes meses ficam zerados até o financeiro registrar recebimentos.",mesesReceita,fmtDinheiro)+
   graficoBarras("Serviços do mês","Feitos: ORs fechadas e controles marcados como feitos neste mês. Pendentes: ORs abertas ou confirmadas e controles do mês ainda não feitos.",[
    ["Feitos neste mês",feitosMes,"",""],
    ["Pendentes neste mês",pendentesMes,"ambar",""],
-   ["ORs abertas",ordensFiltradas.filter(o=>o.status==="aberta").length,"azul","no filtro"],
-   ["ORs confirmadas",ordensFiltradas.filter(o=>o.status==="confirmada").length,"ambar","no filtro"],
-   ["ORs fechadas",ordensFiltradas.filter(o=>o.status==="fechada").length,"","no filtro"]
+   ["ORs abertas",ordensAbertas,"azul","no filtro, contadas no banco"],
+   ["ORs confirmadas",ordensConfirmadas,"ambar","no filtro, contadas no banco"],
+   ["ORs fechadas",ordensFechadas,"","no filtro, contadas no banco"]
   ],v=>String(v))+
-  graficoBarras("Chamados por status","Chamados no filtro de data e status.",Object.keys(statusNome).map(st=>[statusNome[st],chamadosFiltrados.filter(c=>c.status===st).length,st==="ocorrencia"?"vermelho":st==="pendente"?"ambar":st==="encerrado"?"cinza":"",""]),v=>String(v))+
-  graficoBarras("Produtos e estoque","Validade e nível de estoque no filtro.",[
-   ["Vencidos",produtosFiltrados.filter(p=>diasAte(p.validade)<0).length,"vermelho",""],
-   ["Vencendo em até 45 dias",produtosFiltrados.filter(p=>diasAte(p.validade)>=0&&diasAte(p.validade)<=45).length,"ambar",""],
-   ["Acabando no estoque",produtosFiltrados.filter(p=>p.estoque<=p.minimo).length,"ambar","estoque no mínimo ou abaixo"],
-   ["Em dia",produtosFiltrados.filter(p=>diasAte(p.validade)>45&&p.estoque>p.minimo).length,"",""]
+  graficoBarras("Chamados por status","Chamados no filtro de data e status. Nenhum chamado veio na migração do sistema antigo: aqui só entram os cadastrados neste sistema.",Object.keys(statusNome).map(st=>[statusNome[st],chamadosFiltrados.filter(c=>c.status===st).length,st==="ocorrencia"?"vermelho":st==="pendente"?"ambar":st==="encerrado"?"cinza":"",""]),v=>String(v))+
+  graficoBarras("Produtos e estoque","Validade e nível de estoque. Produto sem validade ou estoque migrado não entra como vencido, acabando ou em dia: aparece na linha de dado não migrado.",[
+   ["Vencidos",produtosFiltrados.filter(p=>p.validade&&diasAte(p.validade)<0).length,"vermelho","só com validade cadastrada"],
+   ["Vencendo em até 45 dias",produtosFiltrados.filter(p=>p.validade&&diasAte(p.validade)>=0&&diasAte(p.validade)<=45).length,"ambar","só com validade cadastrada"],
+   ["Acabando no estoque",produtosFiltrados.filter(p=>p.estoqueMigrado!==false&&p.minimo>0&&p.estoque<=p.minimo).length,"ambar","estoque no mínimo ou abaixo"],
+   ["Em dia",produtosFiltrados.filter(p=>p.validade&&diasAte(p.validade)>45&&p.estoqueMigrado!==false&&p.estoque>p.minimo).length,"","validade e estoque cadastrados"],
+   ["Sem validade ou estoque migrado",Math.max(produtosSemValidade,produtosSemEstoque),"cinza",produtosSemValidade+" sem validade, "+produtosSemEstoque+" sem estoque na migração"]
   ],v=>String(v))+
   graficoBarras("Financeiro por origem","Contas a receber de contratos e serviços avulsos no filtro.",[
-   ["Contratos",somaContas(contasFiltradas.filter(c=>c.tipo!=="avulso")),"",contasFiltradas.filter(c=>c.tipo!=="avulso").length+" conta(s)"],
-   ["Serviços avulsos",somaContas(contasFiltradas.filter(c=>c.tipo==="avulso")),"azul",contasFiltradas.filter(c=>c.tipo==="avulso").length+" conta(s)"]
+   ["Contratos",somaContas(contasFiltradas.filter(c=>c.origemReal==="contrato")),"",contasFiltradas.filter(c=>c.origemReal==="contrato").length+" conta(s)"],
+   ["Serviços avulsos",somaContas(contasFiltradas.filter(c=>c.origemReal==="avulso")),"azul",contasFiltradas.filter(c=>c.origemReal==="avulso").length+" conta(s)"],
+   ...(contasFiltradas.some(c=>c.origemReal==="sem-origem")?[["Sem origem na migração",somaContas(contasFiltradas.filter(c=>c.origemReal==="sem-origem")),"cinza",contasFiltradas.filter(c=>c.origemReal==="sem-origem").length+" conta(s)"]]:[])
   ],fmtDinheiro);
 }
 
@@ -1010,7 +1056,7 @@ function filtroStatusServidor(){
  return[];
 }
 
-const COLS_CLIENTE="id,id_ipragas,nome,tipo,cpf_cnpj,telefone,email,endereco,logradouro,numero,complemento,bairro,cidade,uf,cep,observacoes,criado_em";
+const COLS_CLIENTE="id,id_ipragas,nome,tipo,cpf_cnpj,telefone,email,endereco,logradouro,numero,complemento,bairro,cidade,uf,cep,observacoes";
 const COLS_DOC_OR="garantia,infestacao,area,localizacao,ocorrencia,higiene,nao_conformidades,medidas_corretivas,riscos,aplicador,responsavel_tecnico,registro_responsavel,ferramentas,pragas_detalhe,descricao,obs,hora_fim";
 const COLS_CONTRATO="id,id_ipragas,contrato_codigo,cliente_nome,cliente_id,tipo_servico,reservatorio,data,hora,tipo,data_emissao,equipe,status,origem,profissional_id,"+COLS_DOC_OR;
 const COLS_ORDEM="id,id_ipragas,cliente_nome,cliente_id,cliente_telefone,endereco,tipo_servico,reservatorio,valor,data,hora,tipo,equipe,status,origem,profissional_id,observacao,"+COLS_DOC_OR;
@@ -1023,7 +1069,7 @@ const mapCliente=c=>({id:c.id,idIpragas:c.id_ipragas||"",nome:c.nome||c.cliente|
  ocorrencia:c.ocorrencia||c.observacoes||"",criadoEm:(c.criado_em||"").slice(0,10)});
 const mapProduto=p=>({id:p.id,nome:p.nome||"",tipo:p.tipo||p.categoria||p.grupo_quimico||"",
  aplicacao:p.aplicacao||p.modo_aplicacao||"",validade:(p.validade||"").slice(0,10),
- estoque:Number(p.estoque||0),minimo:Number(p.minimo||p.estoque_minimo||0),unidade:p.unidade||"un",
+ estoque:Number(p.estoque||0),estoqueMigrado:p.estoque!=null,minimo:Number(p.minimo||p.estoque_minimo||0),unidade:p.unidade||"un",
  principioAtivo:p.principio_ativo||"",grupoQuimico:p.grupo_quimico||"",concentracao:p.ativo||p.concentracao||""});
 const mapContrato=c=>({id:c.id,numero:c.id_ipragas,contratoCodigo:c.contrato_codigo||"",
  cliente:c.cliente_nome||"",tipo:"contrato",servico:c.tipo_servico||c.reservatorio||"",inicio:(c.data||"").slice(0,10),
@@ -1047,8 +1093,9 @@ const LISTAS={
   consulta:()=>{const termo=$("#busca-cliente").value||"";const digitos=termo.replace(/\D/g,"");
     const buscaDoc=digitos.length>=3&&window.__colunaDocClienteOk;
     const busca=buscaDoc?"or=(nome.imatch."+encodeURIComponent(regexBusca(termo))+",cpf_cnpj.ilike.*"+digitos+"*)":filtroBusca(["nome"],termo);
-    const f=[busca,...filtroPeriodoServidor("criado_em")].filter(Boolean);
-   return [{tabela:"clientes",caminho:"clientes?select="+COLS_CLIENTE+"&order=nome.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapCliente}]}},
+    const temCriado=window.__colunaCriadoClienteOk;
+    const f=[busca,...(temCriado?filtroPeriodoServidor("criado_em"):[])].filter(Boolean);
+   return [{tabela:"clientes",caminho:"clientes?select="+COLS_CLIENTE+(temCriado?",criado_em":"")+"&order=nome.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapCliente}]}},
  contratos:{container:"#lista-contratos",rotulo:"contratos",aplicar:rows=>{db.contratos=rows},
   consulta:()=>{const f=[filtroBusca(["cliente_nome","tipo_servico"],$("#busca-contrato").value||""),...filtroPeriodoServidor("data"),...filtroStatusServidor()].filter(Boolean);
    return [{tabela:"contratos_os",caminho:"contratos_os?select="+COLS_CONTRATO+"&order=data.desc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapContrato}]}},
@@ -1072,7 +1119,7 @@ async function garantirLista(chave,forcar){
  const cfg=LISTAS[chave];if(!cfg)return;
  const seq=(__seqListas[chave]=(__seqListas[chave]||0)+1);
  if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
- if(chave==="clientes"&&typeof sondarColunaDocCliente==="function")window.__colunaDocClienteOk=await sondarColunaDocCliente();
+ if(chave==="clientes"&&typeof sondarColunaDocCliente==="function"){window.__colunaDocClienteOk=await sondarColunaDocCliente();window.__colunaCriadoClienteOk=await sondarColunaCriadoCliente()}
  const ck=chaveCacheLista(chave);
  if(!forcar&&__cacheListas.has(ck)){
   if(seq!==__seqListas[chave])return;
@@ -1157,7 +1204,7 @@ async function carregarDadosSupabase(){
   }
   db.contasReais=leves.map(c=>({cliente:"",tipo:c.tipo||"avulso",categoria:c.categoria||"",descricao:"",
    valor:Number(c.valor||0),vencimento:(c.vencimento||"").slice(0,10),
-   status:/pago/i.test(c.status||"")?"pago":"pendente",dataPagamento:(c.data_pagamento||"").slice(0,10)}));
+   status:c.status||"",dataPagamento:(c.data_pagamento||"").slice(0,10)}));
   window.inovarLog&&inovarLog("resumo financeiro leve: "+leves.length+" conta(s), so colunas dos graficos");
  }catch(e){window.inovarLog&&inovarLog("ERRO resumo financeiro: "+e.message)}
  window.inovarLog&&inovarLog("dashboard pronto em "+Math.round(performance.now()-t0)+"ms");
@@ -1423,8 +1470,8 @@ function render(){
  const aba=abaAtiva;
  const pend=db.chamados.filter(c=>c.status==="pendente"&&dentroPeriodo(c.data)).length;
  const ocorr=db.chamados.filter(c=>c.status==="ocorrencia"&&dentroPeriodo(c.data)).length;
- const venc=db.produtos.filter(p=>diasAte(p.validade)<=45&&dentroPeriodo(p.validade)).length;
- const baixo=db.produtos.filter(p=>p.estoque<=p.minimo&&dentroPeriodo(p.validade)).length;
+ const venc=db.produtos.filter(p=>p.validade&&diasAte(p.validade)<=45&&dentroPeriodo(p.validade)).length;
+ const baixo=db.produtos.filter(p=>p.estoqueMigrado!==false&&p.minimo>0&&p.estoque<=p.minimo).length;
  $("#kpis").innerHTML=`
   <div class="kpi" data-kpi-acao="clientes" role="button" tabindex="0" title="Abrir a lista"><b>${(window.__contagensReais&&window.__contagensReais.clientes)!=null?window.__contagensReais.clientes:db.clientes.length}</b><span>Clientes cadastrados</span></div>
   <div class="kpi" data-kpi-acao="chamados-pendentes" role="button" tabindex="0" title="Abrir a lista"><b>${pend}</b><span>Chamados pendentes</span></div>
@@ -1436,8 +1483,8 @@ function render(){
   <div class="kpi ${venc?"alerta":""}" data-kpi-acao="produtos-vencendo" role="button" tabindex="0" title="Abrir a lista"><b>${venc}</b><span>Produtos vencidos ou perto</span></div>
   <div class="kpi ${baixo?"alerta":""}" data-kpi-acao="estoque" role="button" tabindex="0" title="Abrir a lista"><b>${baixo}</b><span>Itens acabando no estoque</span></div>`;
  const alertas=[];
- db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{const v=validadeInfo(p);if(v.classe!=="ok")alertas.push(`<b>${esc(p.nome)}:</b> <span class="validade ${v.classe}">${v.texto}</span>`)});
- db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{if(p.estoque<=p.minimo)alertas.push(`<b>${esc(p.nome)}:</b> estoque em ${fmtQtd(p.estoque,p.unidade)}, mínimo de ${fmtQtd(p.minimo,p.unidade)}.`)});
+ db.produtos.filter(p=>p.validade&&dentroPeriodo(p.validade)).forEach(p=>{const v=validadeInfo(p);if(v.classe!=="ok")alertas.push(`<b>${esc(p.nome)}:</b> <span class="validade ${v.classe}">${v.texto}</span>`)});
+ db.produtos.forEach(p=>{if(p.estoqueMigrado!==false&&p.minimo>0&&p.estoque<=p.minimo)alertas.push(`<b>${esc(p.nome)}:</b> estoque em ${fmtQtd(p.estoque,p.unidade)}, mínimo de ${fmtQtd(p.minimo,p.unidade)}.`)});
  $("#alertas").innerHTML=alertas.length?`<div class="aviso"><b>Atenção:</b><br>${alertas.join("<br>")}</div>`:"";
  if(aba==="inicio")renderDashboard();
  const pendentes=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(c.status==="pendente"||c.status==="ocorrencia")&&dentroPeriodo(c.data)&&dentroStatus(c.status));
@@ -1445,7 +1492,7 @@ function render(){
 
  const bc=semAcento($("#busca-cliente").value||"");
  const bcDigitos=bc.replace(/\D/g,"");
- const clientes=db.clientes.map((c,i)=>[c,i]).filter(([c])=>(semAcento(c.nome).includes(bc)||(bcDigitos.length>=3&&String(c.doc||"").replace(/\D/g,"").includes(bcDigitos)))&&dentroPeriodo(c.criadoEm));
+ const clientes=db.clientes.map((c,i)=>[c,i]).filter(([c])=>(semAcento(c.nome).includes(bc)||(bcDigitos.length>=3&&String(c.doc||"").replace(/\D/g,"").includes(bcDigitos)))&&(window.__colunaCriadoClienteOk===false||dentroPeriodo(c.criadoEm)));
  if(aba==="clientes")$("#lista-clientes").innerHTML=clientes.length?`<p class="total-lista">Mostrando ${Math.min(clientes.length,200)} de ${(window.__listas.clientes&&window.__listas.clientes.total!=null)?window.__listas.clientes.total:clientes.length} clientes.</p>`+ordenarLista("clientes",clientes).slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
   <p class="meta">${c.doc?esc(mascaraDocumento(c.doc))+" · ":"sem CPF ou CNPJ cadastrado · "}${esc(c.tel)}${c.email?" · "+esc(c.email):" · sem e-mail cadastrado"}<br>${esc(enderecoCompletoCliente(c)||"sem endereço cadastrado")}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p>
   <div class="acoes">${botoesContatoCliente(c.tel,true)}<button type="button" data-editar-cliente="${i}">Editar</button><button type="button" class="perigo" data-excluir-cliente="${i}">Excluir</button></div></div>`).join("")
@@ -1454,7 +1501,7 @@ function render(){
  $("#filtro-chamados").innerHTML=["todos",...Object.keys(statusNome)].map(s=>`<button class="btn sec peq ${filtroChamado===s?"sel":""}" data-filtro-chamado="${s}" aria-pressed="${filtroChamado===s}">${s==="todos"?"Todos":statusNome[s]}</button>`).join("");
  const bch=($("#busca-chamado").value||"").toLowerCase();
  const chamados=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(filtroChamado==="todos"||c.status===filtroChamado)&&(c.titulo+" "+c.cliente).toLowerCase().includes(bch)&&dentroPeriodo(c.data)&&dentroStatus(c.status));
- if(aba==="chamados")$("#lista-chamados").innerHTML=chamados.length?chamados.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado neste filtro.</div>`;
+ if(aba==="chamados")$("#lista-chamados").innerHTML=chamados.length?chamados.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">${db.chamados.length?"Nenhum chamado neste filtro. Limpe a busca ou volte o período para Tudo para ver os "+db.chamados.length+" chamado(s) cadastrado(s).":"Nenhum chamado cadastrado neste sistema ainda. Isso não é erro de filtro: nenhum chamado veio na migração do sistema antigo. O serviço migrado está em Ordens de Repasse, Contratos e Controle de serviços. Para abrir um chamado novo, use o botão Novo chamado."}</div>`;
 
  const bp=semAcento($("#busca-produto").value||"");
  const produtos=db.produtos.map((p,i)=>[p,i]).sort((a,b)=>diasAte(a[0].validade)-diasAte(b[0].validade)).filter(([p])=>semAcento(p.nome).includes(bp)&&dentroPeriodo(p.validade)&&dentroStatus(statusProduto(p)));
@@ -1853,6 +1900,15 @@ async function persistirClienteServidor(cliente){
  }
  if(resp&&resp.ok)window.inovarLog&&inovarLog("cliente salvo no servidor: "+cliente.nome+(cliente.doc?", documento preenchido":", sem documento")+(cliente.endereco?", endereco preenchido":", sem endereco"));
  else window.inovarLog&&inovarLog("ERRO salvar cliente "+cliente.nome+" no servidor: "+((resp&&resp.status)||"sem resposta")+". O cadastro ficou nesta tela, tente salvar de novo.");
+}
+let __colunaCriadoCliente=null;
+async function sondarColunaCriadoCliente(){
+ if(__colunaCriadoCliente!==null)return __colunaCriadoCliente;
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return false;
+ const resp=await sbRestDetalhe("clientes?select=criado_em&limit=1").catch(()=>null);
+ __colunaCriadoCliente=!!(resp&&resp.ok);
+ if(!__colunaCriadoCliente)window.inovarLog&&inovarLog("clientes: coluna criado_em ainda nao existe. Rode supabase-clientes-criado-em.sql. Lista carrega sem filtro de data de cadastro.");
+ return __colunaCriadoCliente;
 }
 let __colunaDocCliente=null;
 async function sondarColunaDocCliente(){
