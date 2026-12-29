@@ -52,6 +52,13 @@ img,svg,input,select,button{max-width:100%}
 textarea{width:100%;max-width:100%;padding:14px;border-radius:12px;border:1px solid #35506e;background:#03142e;color:#fff;font:inherit;resize:vertical}
 .mini{padding:9px 12px;font-size:.85rem}.danger{border-color:#ff7b7b;color:#ffb3b3}
 .status-ok{color:#c6e600;font-weight:800}.status-block{color:#ff9b9b;font-weight:800}.status-exp{color:#ffd166;font-weight:800}
+
+.contagem{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 35%,#0b2c5c 0,#03142e 62%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;overflow:hidden}
+.contagem .marca{font-weight:900;font-size:1.15rem}.contagem .marca b{color:#c6e600}
+.contagem .numero{font-size:clamp(7rem,38vw,13rem);line-height:1;font-weight:900;color:#c6e600;text-shadow:0 0 42px rgba(198,230,0,.45);animation:contagem-pop .9s ease both}
+.contagem .numero.final{font-size:clamp(2.2rem,10vw,4rem);color:#fff}
+@keyframes contagem-pop{0%{transform:scale(1.45);opacity:0}25%{transform:scale(1);opacity:1}80%{transform:scale(.96);opacity:1}100%{transform:scale(.9);opacity:.55}}
+@media (prefers-reduced-motion:reduce){.contagem .numero{animation:none}}
 </style></head><body><div class="wrap">
 <header><div class="logo">Física com <b>Zanatty</b></div><span class="badge">Modelo inicial de demonstração</span><button class="btn2 mini" onclick="show('prof-login')">Área do professor</button></header>
 
@@ -182,6 +189,7 @@ textarea{width:100%;max-width:100%;padding:14px;border-radius:12px;border:1px so
 
 <footer>Física com Zanatty. Descomplicando a Física. Tempos: SSA1 e SSA2, 4h por dia; SSA3, 4h30 por dia; ENEM, 5h no dia de Ciências da Natureza e Matemática.</footer>
 </div>
+<div id="contagem" class="contagem hidden" role="alert" aria-live="assertive"><div class="marca">Física com <b>Zanatty</b></div><p class="muted" id="contagem-prova">Prepare-se</p><div class="numero" id="contagem-numero">5</div><p class="muted">Não saia desta tela. Sair encerra a prova, sem retomar.</p></div>
 <nav class="bottom-nav" aria-label="Navegação do aluno"><button type="button" data-nav="inicio" onclick="goNav('inicio')" aria-label="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>Início</span></button><button type="button" data-nav="treino" onclick="goNav('treino')" aria-label="Treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 16 2 2 4-4"/></svg><span>Treino</span></button><button type="button" data-nav="prova" onclick="goNav('prova')" aria-label="Prova"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M9 9h6M9 13h6M9 17h4"/></svg><span>Prova</span></button><button type="button" data-nav="erros" onclick="goNav('erros')" aria-label="Erros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg><span>Erros</span></button><button type="button" data-nav="perfil" onclick="goNav('perfil')" aria-label="Perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Perfil</span></button></nav>
 <script>
 /* PRODUÇÃO SUPABASE: preencher URL e anon key do projeto do Zanatty.
@@ -215,7 +223,7 @@ let Q=[
  {id:"ex11",ano:2025,provas:["SSA3","ENEM"],assunto:"Magnetismo",dif:"Média",t:"EXEMPLO. Uma carga em movimento sofre força magnética máxima quando sua velocidade é:",a:["Paralela ao campo","Perpendicular ao campo","Nula","Contrária ao campo","Circular"],c:1,com:"A força magnética é máxima com velocidade perpendicular ao campo."},
  {id:"ex12",ano:2026,provas:["SSA1","SSA3","ENEM"],assunto:"Ondas",dif:"Média",t:"EXEMPLO. O período de uma onda de frequência 4 Hz é:",a:["4 s","2 s","1 s","0,5 s","0,25 s"],c:4,com:"T = 1/f = 1/4 = 0,25 s."}];
 try{Q=Q.concat(JSON.parse(localStorage.getItem("zanatty_questoes_extra")||"[]"))}catch(e){}
-let user=null,exam=null,idx=0,answers=[],endAt=0,tick=null,currentQ=[],mode="prova",startedAt=0,lastAttempt=null,provaAtiva=false,professor=false;
+let user=null,exam=null,idx=0,answers=[],endAt=0,tick=null,currentQ=[],mode="prova",startedAt=0,lastAttempt=null,provaAtiva=false,professor=false,contagemTimer=null,audioCtx=null;
 const $=id=>document.getElementById(id);
 let currentView="home";
 function setNav(k){document.querySelectorAll("[data-nav]").forEach(b=>{const on=b.dataset.nav===k;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
@@ -282,7 +290,7 @@ function startExam(k){if(!user){show("cadastro");$("cad-msg").textContent="Crie 
  const faltam=EXAMS[k].qtd-currentQ.length;
  $("prova-titulo").textContent="Prova "+EXAMS[k].nome;
  $("prova-info").textContent=EXAMS[k].desc+" Quantidade real de Física: "+EXAMS[k].qtd+" questões do banco dos últimos 3 anos (2024, 2025 e 2026), mistura equilibrada entre os anos, sorteadas sem repetição e registradas como vistas para você."+(faltam>0?" Nesta demonstração só há "+currentQ.length+" inédita(s), faltam cadastrar "+faltam+" para fechar a quantidade real sem repetir.":"")+" Você pode pular questões, mas só conclui respondendo todas.";
- clearInterval(tick);tick=setInterval(timer,500);timer();provaAtiva=true;renderQ();show("prova")}
+ provaAtiva=true;renderQ();show("prova");iniciarContagem(k)}
 function timer(){if(mode==="treino"){$("timer").textContent="Treino livre";return}let s=Math.max(0,Math.floor((endAt-Date.now())/1000));
  $("timer").textContent=String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s%3600/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
  if(s===0){clearInterval(tick);$("prova-msg").textContent="Tempo encerrado. Responda as questões restantes para concluir nesta demonstração."}}
@@ -293,7 +301,7 @@ function renderQ(){const q=currentQ[idx];$("q-tag").textContent="Questão "+(idx
  const faltam=answers.filter(a=>a===null).length;
  $("btn-concluir").disabled=faltam>0;$("btn-concluir").textContent=mode==="treino"?"Concluir treino":"Concluir prova";
  $("prova-msg").textContent=faltam?("Faltam "+faltam+" questão(ões). Você pode pular e voltar, mas não conclui sem responder todas."):"Todas respondidas. Pode concluir."}
-function answer(i){answers[idx]=i;renderQ()}
+function answer(i){somClique();answers[idx]=i;renderQ()}
 function move(d){idx=Math.min(currentQ.length-1,Math.max(0,idx+d));renderQ()}
 function concluir(){if(answers.some(a=>a===null))return;provaAtiva=false;clearInterval(tick);
  const acertos=answers.filter((a,i)=>a===currentQ[i].c).length;
@@ -376,7 +384,7 @@ setInterval(()=>{if(!user||professor)return;const salvo=users().find(x=>x.email=
    pela sessão e pelo heartbeat. */
 function encerrarProvaPorSaida(motivo,mostrar=true){
  if(mode!=="prova"||!provaAtiva||!user)return;
- provaAtiva=false;clearInterval(tick);
+ provaAtiva=false;clearInterval(tick);clearInterval(contagemTimer);contagemTimer=null;$("contagem").classList.add("hidden");
  const acertos=answers.filter((a,i)=>a!==null&&a===currentQ[i].c).length;
  lastAttempt={id:Date.now(),data:new Date().toISOString(),prova:exam||"Prova",modo:"prova",total:currentQ.length,acertos,tempoSeg:Math.round((Date.now()-startedAt)/1000),encerradaPorSaida:true,motivoEncerramento:motivo,respostas:currentQ.map((q,i)=>({qid:q.id,resp:answers[i],correta:answers[i]===q.c}))};
  user.tentativas=[...(user.tentativas||[]),lastAttempt];saveUser();renderDashboard();refreshCards();
@@ -455,5 +463,57 @@ $("form-venda").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),e
  renderProfessor();refreshCards()};
 /* Questões de exemplo desativadas pelo professor continuam desativadas. */
 try{const off=new Set(JSON.parse(localStorage.getItem("zanatty_questoes_desativadas")||"[]"));Q.forEach(q=>{if(off.has(q.id))q.ativa=false});refreshCards()}catch(e){}
+
+
+/* ===== Contagem regressiva e sons gerados no navegador =====
+   Sem arquivo de áudio: beeps por WebAudio e narração pela voz do
+   aparelho. O áudio é liberado no toque de começar a prova. */
+function liberarAudio(){try{
+  if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+ }catch(e){}}
+function beep(freq,duracao=0.14,volume=0.16,tipo="sine"){try{
+  liberarAudio();if(!audioCtx)return;
+  const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),t=audioCtx.currentTime;
+  osc.type=tipo;osc.frequency.setValueAtTime(freq,t);
+  gain.gain.setValueAtTime(0.0001,t);
+  gain.gain.exponentialRampToValueAtTime(volume,t+0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001,t+duracao);
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  osc.start(t);osc.stop(t+duracao+0.03);
+ }catch(e){}}
+function somClique(){beep(1250,0.055,0.07,"triangle")}
+function narrarComece(){try{
+  if(!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  const fala=new SpeechSynthesisUtterance("Comece a prova");
+  fala.lang="pt-BR";fala.rate=1;fala.pitch=1;
+  const voz=speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
+  if(voz)fala.voice=voz;
+  speechSynthesis.speak(fala);
+ }catch(e){}}
+function iniciarContagem(k){
+ liberarAudio();
+ const tela=$("contagem"),numero=$("contagem-numero");
+ $("contagem-prova").textContent="Prova "+EXAMS[k].nome+" começa em";
+ tela.classList.remove("hidden");
+ let n=5;
+ const mostrar=()=>{numero.textContent=n;numero.classList.remove("final");
+   numero.style.animation="none";void numero.offsetWidth;numero.style.animation="";
+   beep(n===1?880:660,0.16,0.18)};
+ mostrar();
+ clearInterval(contagemTimer);
+ contagemTimer=setInterval(()=>{
+   n--;
+   if(n>=1){mostrar();return}
+   clearInterval(contagemTimer);contagemTimer=null;
+   numero.textContent="Comece a prova";numero.classList.add("final");
+   beep(1180,0.32,0.2);narrarComece();
+   setTimeout(()=>{tela.classList.add("hidden");
+     if(!provaAtiva)return;
+     startedAt=Date.now();endAt=Date.now()+EXAMS[k].tempoMin*60000;
+     clearInterval(tick);tick=setInterval(timer,500);timer();renderQ()},750);
+ },1000);
+}
 
 </script></body></html>
