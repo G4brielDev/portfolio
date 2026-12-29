@@ -622,6 +622,16 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
       </div>
     </section>
 
+    <section id="sec-financeiro">
+      <div class="topo"><h2>Financeiro</h2><input class="busca" id="busca-conta" placeholder="Buscar cliente ou descrição"><button class="btn peq" type="button" id="conta-nova">Nova conta</button></div>
+      <p class="desc">Contas a receber reais migradas do sistema antigo e cadastradas aqui ou no app financeiro. O período no topo filtra pelo vencimento. Auditoria é outra aba, esta é a do dinheiro.</p>
+      <div class="kpis" id="fin-resumo"></div>
+      <div class="topo" id="filtro-conta-status"></div>
+      <div class="topo" id="filtro-conta-origem"></div>
+      <div id="lista-contas"></div>
+      <div class="acoes" id="fin-paginacao"></div>
+    </section>
+
     <section id="sec-acessos">
       <h2>Acessos aos aplicativos</h2>
       <p class="desc">Só o ADM cria e gerencia login. Financeiro entra só no app financeiro, prestador de serviço entra só no app da rua e vê só as ORs dele, ADM entra no CRM. A senha é definida na criação e nunca aparece de novo em tela.</p>
@@ -684,6 +694,14 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
  <p class="alerta-exclusao">Esta exclusão não tem volta. Confira o nome antes de confirmar.</p>
  <button class="btn perigo" type="button" id="confirmacao-excluir">Sim, excluir cliente</button>
  <button class="btn sec" type="button" id="confirmacao-cancelar" style="width:100%;margin-top:10px">Cancelar, não excluir</button>
+</dialog>
+<dialog id="modal-conta" aria-labelledby="modal-conta-titulo"><h3 id="modal-conta-titulo">Conta</h3><form id="modal-conta-form"></form></dialog>
+<dialog id="modal-conta-excluir" aria-labelledby="conta-excluir-titulo">
+ <h3 id="conta-excluir-titulo">Excluir conta?</h3>
+ <p id="conta-excluir-texto"></p>
+ <p class="alerta-exclusao">Esta exclusão não tem volta. Confira o cliente e o valor antes de confirmar.</p>
+ <button class="btn perigo" type="button" id="conta-excluir-sim">Sim, excluir conta</button>
+ <button class="btn sec" type="button" id="conta-excluir-nao" style="width:100%;margin-top:10px">Cancelar, não excluir</button>
 </dialog>
 
 <script>
@@ -884,6 +902,7 @@ const abas=[
  ["documentos","Documentos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"],
  ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"],
  ["ordens","Ordens de Repasse","M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"],
+ ["financeiro","Financeiro","M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"],
  ["acessos","Acessos","M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"],
   ["auditoria","Auditoria","M12 8v4l3 3M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z"],
  ["whatsapp","WhatsApp","M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"]
@@ -956,7 +975,7 @@ document.addEventListener("click",e=>{
  }
 });
 function ehAdmAtual(){return window.__inovarPapel==="admin"||window.__inovarPapel==="admin-demo"}
-function atualizarMenuAuditoria(){const b=document.querySelector('#menu [data-aba="auditoria"]');if(b)b.style.display=ehAdmAtual()?"flex":"none"}
+function atualizarMenuAuditoria(){["auditoria","financeiro"].forEach(id=>{const b=document.querySelector('#menu [data-aba="'+id+'"]');if(b)b.style.display=ehAdmAtual()?"flex":"none"})}
 atualizarMenuAuditoria();
 let abaAtiva="inicio";
 function abrirAba(id){window.inovarLog&&inovarLog("aba: "+id);abaAtiva=id;
@@ -970,6 +989,7 @@ function abrirAba(id){window.inovarLog&&inovarLog("aba: "+id);abaAtiva=id;
  atualizarMenuAuditoria();
  if(id==="ordens"&&typeof carregarProfissionais==="function")carregarProfissionais().then(()=>{if(typeof preencherSelectsProfissionais==="function")preencherSelectsProfissionais();if(abaAtiva==="ordens")render()}).catch(()=>{});
  if(id==="auditoria"&&typeof carregarAuditoria==="function")carregarAuditoria();
+ if(id==="financeiro"&&typeof carregarFinanceiro==="function")carregarFinanceiro();
  if(typeof garantirListaDaAba==="function")garantirListaDaAba(id);
 }
 $("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");if(b){abrirAba(b.dataset.aba);fecharMenuMobile();window.inovarLog&&inovarLog("menu celular: fechado ao trocar de aba")}});
@@ -1169,6 +1189,7 @@ function garantirListaDaAba(aba){
  if(mapa[aba])garantirLista(mapa[aba]);
  else if(aba==="documentos"){garantirLista("ordens");garantirLista("clientes")}
  else if(aba==="whatsapp")garantirLista("clientes");
+ else if(aba==="financeiro"&&typeof carregarFinanceiro==="function")carregarFinanceiro(true);
 }
 function recarregarAbaAtual(){render();garantirListaDaAba(abaAtiva)}
 document.addEventListener("click",e=>{
@@ -1529,6 +1550,7 @@ function render(){
  $("#filtro-ordens").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button class="btn sec peq ${filtroOrdem===v?"sel":""}" data-filtro-or="${v}" aria-pressed="${filtroOrdem===v}">${n}</button>`).join("");
  const bor=semAcento($("#busca-or").value||"");
  const ordens=(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>(filtroOrdem==="todos"||o.status===filtroOrdem)&&dentroStatus(o.status)&&semAcento(String(o.numero)+" "+o.cliente+" "+(o.contratoRotulo||"")+" "+(o.pragas||"")+" "+(o.equipe||"")).includes(bor)&&dentroPeriodo(o.data));
+ if(aba==="financeiro"&&typeof renderFinanceiro==="function")renderFinanceiro();
  if(aba==="ordens")$("#lista-ordens").innerHTML=ordens.length?`<p class="total-lista">Mostrando ${Math.min(ordens.length,200)} de ${(window.__listas.ordens&&window.__listas.ordens.total!=null)?window.__listas.ordens.total:ordens.length} ordens.</p>`+ordenarLista("ordens",ordens).slice(0,200).map(([o,i])=>cardOrdem(o,i)).join(""):`<div class="vazio">Nenhuma Ordem de Repasse neste filtro.<br>Confira o período e o status no topo, ou limpe a busca para ver as ORs mais recentes.<div class="acoes" style="justify-content:center;margin-top:12px"><button type="button" data-acao-vazio="limpar-or">Limpar busca e status</button></div></div>`;
 }
 document.addEventListener("click",e=>{
@@ -1918,6 +1940,191 @@ async function sondarColunaDocCliente(){
  if(!__colunaDocCliente)window.inovarLog&&inovarLog("busca por documento: coluna cpf_cnpj ainda nao existe em clientes. Rode supabase-clientes-endereco-documento.sql. Busca segue so por nome.");
  return __colunaDocCliente;
 }
+
+/* ===== Financeiro dentro do CRM (so ADM) =====
+   Mesmas contas do app financeiro separado, tabela contas_receber.
+   Lista paginada no servidor, 200 por pagina, colunas nomeadas, busca e
+   filtros no servidor. Resumo usa o resumo leve ja carregado para o
+   dashboard, sem baixar a tabela de novo. O login do financeiro nao
+   entra no CRM e continua no app dele; permissao do banco nao muda. */
+const __fin={pagina:0,total:null,rows:[],status:"todos",origem:"todos",busca:"",chave:"",carregando:false,erro:false,seq:0};
+const COLS_CONTA="id,id_ipragas,cliente,descricao,valor,vencimento,status,categoria,tipo,data_pagamento,forma_pagamento,obs,parcela_atual,total_parcelas";
+function statusRealConta(c){return /pago|recebid|quitad/i.test(c.status||"")?"pago":(/atrasad|vencid/i.test(c.status||"")||(c.vencimento&&String(c.vencimento).slice(0,10)<iso(hoje))?"vencido":"pendente")}
+function origemRealConta(c){return /despesa/i.test(c.categoria||"")?"despesa":/contrato/i.test(c.tipo||"")?"contrato":(/ordem|avulso|servi/i.test(c.tipo||"")?"avulso":"sem-origem")}
+const rotuloStatusConta={pago:"Recebido",pendente:"Pendente",vencido:"Vencido"};
+const rotuloOrigemConta={contrato:"Contrato",avulso:"Serviço avulso",despesa:"Despesa","sem-origem":"Sem origem na migração"};
+function chaveFinanceiro(){return [periodo.de,periodo.ate,__fin.status,__fin.origem,__fin.busca].join("|")}
+function filtrosContaServidor(){
+ const f=[...filtroPeriodoServidor("vencimento")];
+ const busca=filtroBusca(["cliente","descricao"],__fin.busca);if(busca)f.push(busca);
+ const naoPago=["status=not.ilike.*pago*","status=not.ilike.*recebid*","status=not.ilike.*quitad*"];
+ if(__fin.status==="pago")f.push("or=(status.ilike.*pago*,status.ilike.*recebid*,status.ilike.*quitad*)");
+ else if(__fin.status==="pendente")f.push(...naoPago,"status=not.ilike.*atrasad*","status=not.ilike.*vencid*","or=(vencimento.is.null,vencimento.gte."+iso(hoje)+")");
+ else if(__fin.status==="vencido")f.push(...naoPago,"or=(status.ilike.*atrasad*,status.ilike.*vencid*,vencimento.lt."+iso(hoje)+")");
+ if(__fin.origem==="contrato")f.push("tipo=ilike.*contrato*","categoria=not.ilike.*despesa*");
+ else if(__fin.origem==="avulso")f.push("or=(tipo.ilike.*ordem*,tipo.ilike.*avulso*,tipo.ilike.*servi*)","categoria=not.ilike.*despesa*");
+ else if(__fin.origem==="despesa")f.push("categoria=ilike.*despesa*");
+ return f;
+}
+function resumoFinanceiro(){
+ const caixa=$("#fin-resumo");if(!caixa)return;
+ const leves=(db.contasReais||[]).filter(c=>!/despesa/i.test(c.categoria||""));
+ const noFiltro=leves.filter(c=>{
+  const st=statusRealConta(c),og=origemRealConta(c);
+  return dentroPeriodo(c.vencimento)&&(__fin.status==="todos"||st===__fin.status)&&(__fin.origem==="todos"||og===__fin.origem);
+ });
+ const soma=lista=>lista.reduce((t,c)=>t+(+c.valor||0),0);
+ const grupos=["pago","pendente","vencido"].map(st=>{const l=noFiltro.filter(c=>statusRealConta(c)===st);return{st,n:l.length,v:soma(l)}});
+ caixa.innerHTML=grupos.map(g=>`<div class="kpi ${g.st==="vencido"?"alerta":""}"><b>${fmtValor(g.v)||"R$ 0,00"}</b><span>${rotuloStatusConta[g.st]} no filtro, ${g.n} conta(s)</span></div>`).join("")+
+  `<div class="kpi"><b>${noFiltro.length}</b><span>Contas de receita no filtro${leves.length?"":" (resumo ainda carregando)"}</span></div>`;
+}
+function renderFinanceiro(){
+ const fs=$("#filtro-conta-status"),fo=$("#filtro-conta-origem"),lista=$("#lista-contas"),pag=$("#fin-paginacao");
+ if(!fs||!lista)return;
+ fs.innerHTML=[["todos","Todos"],["pago","Recebido"],["pendente","Pendente"],["vencido","Vencido"]].map(([v,n])=>`<button class="btn sec peq ${__fin.status===v?"sel":""}" type="button" data-fin-status="${v}" aria-pressed="${__fin.status===v}">${n}</button>`).join("");
+ fo.innerHTML=[["todos","Todas as origens"],["contrato","Contratos"],["avulso","Serviços avulsos"],["despesa","Despesas"]].map(([v,n])=>`<button class="btn sec peq ${__fin.origem===v?"sel":""}" type="button" data-fin-origem="${v}" aria-pressed="${__fin.origem===v}">${n}</button>`).join("");
+ resumoFinanceiro();
+ if(__fin.carregando){lista.innerHTML=`<div class="esqueleto" aria-label="Carregando contas"></div><div class="esqueleto"></div><div class="esqueleto"></div>`;if(pag)pag.innerHTML="";return}
+ if(__fin.erro){lista.innerHTML=`<div class="vazio">Não foi possível carregar as contas agora. Confira a conexão.<br><button type="button" id="fin-tentar" style="margin-top:10px">Tentar de novo</button></div>`;if(pag)pag.innerHTML="";return}
+ if(!ehAdmAtual()){lista.innerHTML=`<div class="vazio">O financeiro do CRM é visível só para o ADM. O login do financeiro usa o app financeiro separado.</div>`;if(pag)pag.innerHTML="";return}
+ const total=__fin.total==null?__fin.rows.length:__fin.total;
+ lista.innerHTML=__fin.rows.length?`<p class="total-lista">Mostrando ${__fin.rows.length} de ${total} conta(s), página ${__fin.pagina+1}.</p>`+__fin.rows.map((c,i)=>{
+  const st=statusRealConta(c),og=origemRealConta(c);
+  const parcela=c.parcela_atual||c.total_parcelas?` · Parcela ${c.parcela_atual||1}${c.total_parcelas?"/"+c.total_parcelas:""}`:"";
+  return `<div class="card"><h3>${esc(c.cliente||"Sem cliente")} <span class="tag ${st}">${rotuloStatusConta[st]}</span> <span class="tag ${og==="contrato"?"contrato":"avulso"}">${rotuloOrigemConta[og]}</span></h3>
+  <p class="meta">${esc(c.descricao||"Sem descrição")}<br><b>${fmtValor(c.valor)||"R$ 0,00"}</b> · Vencimento: ${c.vencimento?fmtData(String(c.vencimento).slice(0,10)):"sem data"}${parcela}${c.categoria?" · "+esc(c.categoria):""}${st==="pago"&&c.data_pagamento?"<br>Recebido em "+fmtData(String(c.data_pagamento).slice(0,10))+(c.forma_pagamento?" · "+esc(c.forma_pagamento):""):""}${c.obs?"<br>"+esc(c.obs):""}</p>
+  <div class="acoes">${st!=="pago"?`<button type="button" class="sel" data-conta-pagar="${i}">Marcar como recebido</button>`:`<button type="button" data-conta-reabrir="${i}">Voltar para pendente</button>`}<button type="button" data-conta-editar="${i}">Editar</button><button type="button" class="perigo" data-conta-excluir="${i}">Excluir</button></div></div>`;
+ }).join(""):`<div class="vazio">Nenhuma conta neste filtro. Confira o período no topo, o status e a origem, ou cadastre uma conta nova.<div class="acoes" style="justify-content:center;margin-top:12px"><button type="button" id="conta-nova-vazio">Nova conta</button></div></div>`;
+ const temAnterior=__fin.pagina>0;
+ const temProxima=__fin.total!=null?(__fin.pagina+1)*TAM_PAGINA<__fin.total:__fin.rows.length===TAM_PAGINA;
+ if(pag)pag.innerHTML=(temAnterior?`<button type="button" data-fin-pagina="${__fin.pagina-1}">Página anterior</button>`:"")+
+  `<button type="button" class="sel" aria-current="page" disabled>Página ${__fin.pagina+1}</button>`+
+  (temProxima?`<button type="button" data-fin-pagina="${__fin.pagina+1}">Próxima página</button>`:"");
+}
+async function carregarFinanceiro(forcar){
+ if(abaAtiva!=="financeiro")return;
+ const chave=chaveFinanceiro();
+ if(chave!==__fin.chave){__fin.chave=chave;__fin.pagina=0}
+ if(!ehAdmAtual()){renderFinanceiro();return}
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase)){__fin.rows=[];__fin.total=0;renderFinanceiro();return}
+ const seq=++__fin.seq;__fin.carregando=true;__fin.erro=false;renderFinanceiro();
+ const f=filtrosContaServidor();
+ const caminho="contas_receber?select="+COLS_CONTA+"&order=vencimento.asc&limit="+TAM_PAGINA+"&offset="+(__fin.pagina*TAM_PAGINA)+(f.length?"&"+f.join("&"):"");
+ try{
+  const {rows,total}=await sbPagina(caminho);
+  if(seq!==__fin.seq)return;
+  __fin.rows=rows;__fin.total=total==null?rows.length:total;__fin.carregando=false;
+  window.inovarLog&&inovarLog("financeiro pagina "+(__fin.pagina+1)+": "+rows.length+" de "+__fin.total+" conta(s)");
+  renderFinanceiro();
+ }catch(e){
+  if(seq!==__fin.seq)return;
+  __fin.carregando=false;__fin.erro=true;
+  window.inovarLog&&inovarLog("ERRO financeiro: "+e.message);
+  renderFinanceiro();
+ }
+}
+function sincronizarContaLeve(c){
+ if(!Array.isArray(db.contasReais))db.contasReais=[];
+ const leve={cliente:c.cliente||"",tipo:c.tipo||"avulso",categoria:c.categoria||"",descricao:c.descricao||"",valor:+c.valor||0,vencimento:(c.vencimento||"").slice(0,10),status:c.status||"",dataPagamento:(c.data_pagamento||"").slice(0,10)};
+ const i=db.contasReais.findIndex(x=>x.__id===c.id);
+ if(i>=0)db.contasReais[i]={...leve,__id:c.id};else db.contasReais.push({...leve,__id:c.id});
+}
+async function gravarContaServidor(conta,metodo){
+ const caminho=metodo==="POST"?"contas_receber":"contas_receber?id=eq."+encodeURIComponent(conta.id);
+ const corpo={cliente:conta.cliente,descricao:conta.descricao,valor:conta.valor,vencimento:conta.vencimento||null,status:conta.status,categoria:conta.categoria,tipo:conta.tipo,data_pagamento:conta.data_pagamento||null,forma_pagamento:conta.forma_pagamento||null,obs:conta.obs||null};
+ const resp=await sbRestDetalhe(caminho,{method:metodo,headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)}).catch(()=>null);
+ return resp;
+}
+async function alternarPagamentoConta(indice,pagar){
+ const c=__fin.rows[indice];if(!c)return;
+ const antes={status:c.status,data_pagamento:c.data_pagamento};
+ const novo={...c,status:pagar?"pago":"pendente",data_pagamento:pagar?iso(hoje):null};
+ const resp=await gravarContaServidor(novo,"PATCH");
+ if(!resp||!resp.ok){alert("Não foi possível salvar no servidor agora. Confira a conexão e tente de novo.");return}
+ __fin.rows[indice]={...c,...novo};sincronizarContaLeve(__fin.rows[indice]);renderFinanceiro();
+ if(typeof mostrarToast==="function")mostrarToast("Conta de "+(c.cliente||"cliente")+(pagar?" marcada como recebida.":" voltou para pendente."),async()=>{
+  const volta={...__fin.rows[indice],...antes};
+  const r2=await gravarContaServidor(volta,"PATCH");
+  if(r2&&r2.ok){__fin.rows[indice]=volta;sincronizarContaLeve(volta);renderFinanceiro()}
+ });
+ carregarFinanceiro(true);
+}
+let __contaEdicao=null,__contaExcluir=null;
+function abrirContaFinanceiro(indice){
+ __contaEdicao=indice===undefined||indice===null?null:indice;
+ const c=__contaEdicao!==null?__fin.rows[__contaEdicao]:null;
+ $("#modal-conta-titulo").textContent=c?"Editar conta":"Nova conta";
+ const sel=(nome,opcoes,atual)=>`<select name="${nome}">`+opcoes.map(([v,n])=>`<option value="${esc(v)}" ${v===atual?"selected":""}>${esc(n)}</option>`).join("")+"</select>";
+ $("#modal-conta-form").innerHTML=`
+  <label>Cliente</label><input name="cliente" required value="${esc(c?c.cliente||"":"")}" placeholder="Nome do cliente">
+  <label>Descrição</label><input name="descricao" value="${esc(c?c.descricao||"":"")}" placeholder="Ex.: Contrato mensal de dedetização">
+  <div class="grade">
+   <div><label>Valor</label><input name="valor" required inputmode="decimal" value="${c?fmtValor(c.valor):""}" placeholder="Ex.: R$ 350,00"></div>
+   <div><label>Vencimento</label><input name="vencimento" type="date" value="${c?String(c.vencimento||"").slice(0,10):iso(hoje)}"></div>
+  </div>
+  <div class="grade">
+   <div><label>Status</label>${sel("status",[["pendente","Pendente"],["pago","Recebido"],["atrasada","Atrasada"]],c?(/pago|recebid|quitad/i.test(c.status||"")?"pago":/atrasad|vencid/i.test(c.status||"")?"atrasada":"pendente"):"pendente")}</div>
+   <div><label>Categoria</label>${sel("categoria",[["Receita","Receita"],["Despesa","Despesa"]],c&&/despesa/i.test(c.categoria||"")?"Despesa":"Receita")}</div>
+  </div>
+  <div class="grade">
+   <div><label>Origem</label>${sel("tipo",[["Contrato","Contrato"],["Ordem de serviço","Serviço avulso"]],c&&/contrato/i.test(c.tipo||"")?"Contrato":"Ordem de serviço")}</div>
+   <div><label>Data do recebimento</label><input name="data_pagamento" type="date" value="${c?String(c.data_pagamento||"").slice(0,10):""}"></div>
+  </div>
+  <label>Forma de pagamento</label><input name="forma_pagamento" value="${esc(c?c.forma_pagamento||"":"")}" placeholder="Ex.: Pix, boleto, cartão">
+  <label>Observação</label><textarea name="obs" rows="2">${esc(c?c.obs||"":"")}</textarea>
+  <button class="btn" type="submit">Salvar conta</button>
+  <button class="btn sec" type="button" id="modal-conta-cancelar" style="width:100%;margin-top:10px">Cancelar</button>`;
+ $("#modal-conta-cancelar").onclick=()=>$("#modal-conta").close();
+ $("#modal-conta").showModal();
+}
+document.addEventListener("click",e=>{
+ if(e.target.id==="conta-nova"||e.target.id==="conta-nova-vazio"){abrirContaFinanceiro();return}
+ if(e.target.id==="fin-tentar"){carregarFinanceiro(true);return}
+ const st=e.target.closest("[data-fin-status]");if(st){__fin.status=st.dataset.finStatus;__fin.pagina=0;renderFinanceiro();carregarFinanceiro(true);return}
+ const og=e.target.closest("[data-fin-origem]");if(og){__fin.origem=og.dataset.finOrigem;__fin.pagina=0;renderFinanceiro();carregarFinanceiro(true);return}
+ const pg=e.target.closest("[data-fin-pagina]");if(pg){__fin.pagina=+pg.dataset.finPagina;carregarFinanceiro(true);return}
+ const pg2=e.target.closest("[data-conta-pagar]");if(pg2){alternarPagamentoConta(+pg2.dataset.contaPagar,true);return}
+ const rb=e.target.closest("[data-conta-reabrir]");if(rb){alternarPagamentoConta(+rb.dataset.contaReabrir,false);return}
+ const ed=e.target.closest("[data-conta-editar]");if(ed){abrirContaFinanceiro(+ed.dataset.contaEditar);return}
+ const ex=e.target.closest("[data-conta-excluir]");if(ex){
+  __contaExcluir=__fin.rows[+ex.dataset.contaExcluir];if(!__contaExcluir)return;
+  $("#conta-excluir-texto").innerHTML=`Você está prestes a excluir a conta de <b>${esc(__contaExcluir.cliente||"cliente")}</b>, ${fmtValor(__contaExcluir.valor)||"R$ 0,00"}, vencimento ${__contaExcluir.vencimento?fmtData(String(__contaExcluir.vencimento).slice(0,10)):"sem data"}.`;
+  $("#modal-conta-excluir").showModal();return;
+ }
+});
+let __timerBuscaConta=null;
+document.addEventListener("input",e=>{
+ if(e.target.id!=="busca-conta")return;
+ clearTimeout(__timerBuscaConta);
+ __timerBuscaConta=setTimeout(()=>{__fin.busca=e.target.value||"";__fin.pagina=0;carregarFinanceiro(true)},350);
+});
+$("#modal-conta-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const d=Object.fromEntries(new FormData(e.target).entries());
+ const valor=parseValor(d.valor);
+ if(isNaN(valor)){alert("Informe o valor da conta. Exemplo: R$ 350,00.");return}
+ const anterior=__contaEdicao!==null?__fin.rows[__contaEdicao]:null;
+ const conta={...(anterior||{}),cliente:String(d.cliente||"").trim(),descricao:String(d.descricao||"").trim(),
+  valor,vencimento:d.vencimento||"",status:d.status,categoria:d.categoria,tipo:d.tipo,
+  data_pagamento:d.status==="pago"?(d.data_pagamento||iso(hoje)):"",forma_pagamento:String(d.forma_pagamento||"").trim(),obs:String(d.obs||"").trim()};
+ const resp=await gravarContaServidor(conta,anterior?"PATCH":"POST");
+ if(!resp||!resp.ok){alert("Não foi possível salvar a conta no servidor agora. Confira a conexão e tente de novo.");return}
+ const salva=Array.isArray(resp.dados)&&resp.dados[0]?{...conta,...resp.dados[0]}:conta;
+ sincronizarContaLeve(salva);
+ $("#modal-conta").close();
+ if(typeof mostrarToast==="function")mostrarToast("Conta salva com sucesso.");
+ carregarFinanceiro(true);
+});
+$("#conta-excluir-nao").addEventListener("click",()=>{__contaExcluir=null;$("#modal-conta-excluir").close()});
+$("#conta-excluir-sim").addEventListener("click",async()=>{
+ const c=__contaExcluir;__contaExcluir=null;$("#modal-conta-excluir").close();if(!c)return;
+ const resp=await sbRestDetalhe("contas_receber?id=eq."+encodeURIComponent(c.id),{method:"DELETE",headers:{Prefer:"return=minimal"}}).catch(()=>null);
+ if(!resp||!resp.ok){alert("Não foi possível excluir a conta no servidor agora. Confira a conexão e tente de novo.");return}
+ db.contasReais=(db.contasReais||[]).filter(x=>x.__id!==c.id);
+ if(typeof mostrarToast==="function")mostrarToast("Conta excluída.");
+ carregarFinanceiro(true);
+});
+
 const __auditoria={pagina:0,total:null,tabela:"",de:"",ate:""};
 function resumoValorAuditoria(v){
  if(v===null||v===undefined||v==="")return "vazio";
@@ -2024,7 +2231,7 @@ document.addEventListener("click",e=>{
 
 /* ===== Experiencia: caminho da tela, busca global, atalhos, toast com
    desfazer, rascunho de formulario, ordenacao e contato em um toque. ===== */
-const NOMES_ABAS={inicio:"Início",clientes:"Clientes",chamados:"Chamados",produtos:"Produtos",estoque:"Estoque",servicos:"Controle de serviços",documentos:"Documentos",contratos:"Contratos",ordens:"Ordens de Repasse",acessos:"Acessos",auditoria:"Auditoria",whatsapp:"WhatsApp"};
+const NOMES_ABAS={inicio:"Início",clientes:"Clientes",chamados:"Chamados",produtos:"Produtos",estoque:"Estoque",servicos:"Controle de serviços",documentos:"Documentos",contratos:"Contratos",ordens:"Ordens de Repasse",financeiro:"Financeiro",acessos:"Acessos",auditoria:"Auditoria",whatsapp:"WhatsApp"};
 function atualizarCaminho(partes){
  const el=$("#caminho-tela");if(!el)return;
  const lista=(partes&&partes.length?partes:[NOMES_ABAS[abaAtiva]||"Início"]).filter(Boolean);
