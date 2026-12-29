@@ -235,7 +235,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
           <button type="button" data-periodo-app="tudo">Tudo</button>
           <button type="button" data-periodo-app="hoje">Hoje</button>
           <button type="button" data-periodo-app="7">Últimos 7 dias</button>
-          <button type="button" data-periodo-app="30">Últimos 30 dias</button>
           <button type="button" data-periodo-app="mes">Este mês</button>
         </div>
         <div class="presets" id="filtro-status"></div>
@@ -749,7 +748,7 @@ function graficoBarras(titulo,descricao,itens){
 function render(){
  $("#filtro-status").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button type="button" data-filtro="${v}" class="${filtroStatus===v?"sel":""}" aria-pressed="${filtroStatus===v}">${n}</button>`).join("");
  const deAtual=$("#filtro-data").value||"",ateAtual=$("#filtro-data-ate").value||"";
- const presetAtivoApp=!deAtual&&!ateAtual?"tudo":deAtual===iso(hoje)&&ateAtual===iso(hoje)?"hoje":deAtual===emDias(-6)&&ateAtual===iso(hoje)?"7":deAtual===emDias(-29)&&ateAtual===iso(hoje)?"30":deAtual===iso(hoje).slice(0,8)+"01"&&ateAtual===iso(hoje)?"mes":"";
+ const presetAtivoApp=!deAtual&&!ateAtual?"tudo":deAtual===iso(hoje)&&ateAtual===iso(hoje)?"hoje":deAtual===emDias(-6)&&ateAtual===iso(hoje)?"7":deAtual===iso(hoje).slice(0,8)+"01"&&ateAtual===iso(hoje)?"mes":"";
  $$("#filtro-periodo-app button").forEach(b=>{const ativo=b.dataset.periodoApp===presetAtivoApp;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo)});
  const de=$("#filtro-data").value||"", ate=$("#filtro-data-ate").value||"";
  const dentroData=o=>(!de||o.data>=de)&&(!ate||o.data<=ate);
@@ -784,7 +783,6 @@ function render(){
 $("#filtro-periodo-app").addEventListener("click",e=>{const b=e.target.closest("[data-periodo-app]");if(!b)return;const tipo=b.dataset.periodoApp;
  if(tipo==="hoje"){$("#filtro-data").value=iso(hoje);$("#filtro-data-ate").value=iso(hoje)}
  else if(tipo==="7"){$("#filtro-data").value=emDias(-6);$("#filtro-data-ate").value=iso(hoje)}
- else if(tipo==="30"){$("#filtro-data").value=emDias(-29);$("#filtro-data-ate").value=iso(hoje)}
  else if(tipo==="mes"){$("#filtro-data").value=iso(hoje).slice(0,8)+"01";$("#filtro-data-ate").value=iso(hoje)}
  else{$("#filtro-data").value="";$("#filtro-data-ate").value=""}
  window.inovarLog&&inovarLog("filtro de periodo: "+b.textContent.trim());

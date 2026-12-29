@@ -391,7 +391,6 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
         <button type="button" data-periodo-preset="tudo">Tudo</button>
         <button type="button" data-periodo-preset="hoje">Hoje</button>
         <button type="button" data-periodo-preset="7">Últimos 7 dias</button>
-        <button type="button" data-periodo-preset="30">Últimos 30 dias</button>
         <button type="button" data-periodo-preset="mes">Este mês</button>
         <button type="button" id="periodo-limpar">Limpar filtro</button>
       </div>
@@ -737,7 +736,7 @@ function renderPeriodo(){
  if(document.activeElement!==$("#periodo-de"))$("#periodo-de").value=periodo.de||"";
  if(document.activeElement!==$("#periodo-ate"))$("#periodo-ate").value=periodo.ate||"";
  if(document.activeElement!==$("#periodo-status"))$("#periodo-status").value=periodo.status||"todos";
- const presetAtivo=!periodo.de&&!periodo.ate?"tudo":periodo.de===iso(hoje)&&periodo.ate===iso(hoje)?"hoje":periodo.de===emDias(-6)&&periodo.ate===iso(hoje)?"7":periodo.de===emDias(-29)&&periodo.ate===iso(hoje)?"30":periodo.de===iso(hoje).slice(0,8)+"01"&&periodo.ate===iso(hoje)?"mes":"";
+ const presetAtivo=!periodo.de&&!periodo.ate?"tudo":periodo.de===iso(hoje)&&periodo.ate===iso(hoje)?"hoje":periodo.de===emDias(-6)&&periodo.ate===iso(hoje)?"7":periodo.de===iso(hoje).slice(0,8)+"01"&&periodo.ate===iso(hoje)?"mes":"";
  $$("[data-periodo-preset]").forEach(b=>{const ativo=b.dataset.periodoPreset===presetAtivo;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo)});
  $("#periodo-rotulo").textContent=(periodoAtivo()||(periodo.status&&periodo.status!=="todos"))
   ?`Filtro ativo: ${periodo.de||periodo.ate?("de "+(periodo.de?fmtData(periodo.de):"início")+" até "+(periodo.ate?fmtData(periodo.ate):"hoje")):"todas as datas"}, status ${periodo.status==="todos"?"todos":periodo.status}. Vale para o dashboard, as listas com status e o controle de serviços. Registro sem data fica fora quando há filtro de data.`
@@ -3251,7 +3250,6 @@ document.addEventListener("click",e=>{
   if(tipo==="tudo")periodo={de:"",ate:"",status:periodo.status||"todos"};
   else if(tipo==="hoje")periodo={de:iso(hoje),ate:iso(hoje),status:periodo.status||"todos"};
   else if(tipo==="7")periodo={de:emDias(-6),ate:iso(hoje),status:periodo.status||"todos"};
-  else if(tipo==="30")periodo={de:emDias(-29),ate:iso(hoje),status:periodo.status||"todos"};
   else if(tipo==="mes")periodo={de:iso(hoje).slice(0,8)+"01",ate:iso(hoje),status:periodo.status||"todos"};
   salvarPeriodo();renderPeriodo();recarregarAbaAtual();return;
  }

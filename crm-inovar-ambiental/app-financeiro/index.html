@@ -225,7 +225,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
       <button type="button" data-preset="tudo" class="sel" aria-pressed="true">Tudo</button>
       <button type="button" data-preset="hoje" aria-pressed="false">Hoje</button>
       <button type="button" data-preset="7" aria-pressed="false">Últimos 7 dias</button>
-      <button type="button" data-preset="30passados" aria-pressed="false">Últimos 30 dias</button>
       <button type="button" data-preset="mes" aria-pressed="false">Este mês</button>
       <button type="button" data-preset="30" aria-pressed="false">Próximos 30 dias</button>
       <button type="button" data-preset="vencidos" aria-pressed="false">Vencidos</button>
@@ -429,7 +428,6 @@ function atualizarPresetsFinanceiro(){
  const ativo=!de&&!ate&&st==="todos"?"tudo"
   :de===iso(hoje)&&ate===iso(hoje)?"hoje"
   :de===emDias(-6)&&ate===iso(hoje)?"7"
-  :de===emDias(-29)&&ate===iso(hoje)?"30passados"
   :de===iso(hoje).slice(0,8)+"01"&&ate===fimMes?"mes"
   :de===iso(hoje)&&ate===emDias(30)?"30"
   :!de&&ate===emDias(-1)&&st==="vencido"?"vencidos":"";
@@ -871,7 +869,6 @@ $("#presets").addEventListener("click",e=>{
  if(presetAtual==="tudo"){$("#filtro-de").value="";$("#filtro-ate").value="";$("#filtro-status").value="todos"}
  if(presetAtual==="hoje"){$("#filtro-de").value=iso(hoje);$("#filtro-ate").value=iso(hoje);$("#filtro-status").value="todos"}
  if(presetAtual==="7"){$("#filtro-de").value=emDias(-6);$("#filtro-ate").value=iso(hoje);$("#filtro-status").value="todos"}
- if(presetAtual==="30passados"){$("#filtro-de").value=emDias(-29);$("#filtro-ate").value=iso(hoje);$("#filtro-status").value="todos"}
  if(presetAtual==="mes"){$("#filtro-de").value=iso(hoje).slice(0,8)+"01";const fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);$("#filtro-ate").value=iso(fim);$("#filtro-status").value="todos"}
  if(presetAtual==="30"){$("#filtro-de").value=iso(hoje);$("#filtro-ate").value=emDias(30);$("#filtro-status").value="todos"}
  if(presetAtual==="vencidos"){$("#filtro-de").value="";$("#filtro-ate").value=emDias(-1);$("#filtro-status").value="vencido"}
