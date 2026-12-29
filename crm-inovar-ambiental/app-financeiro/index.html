@@ -1121,25 +1121,12 @@ window.addEventListener("storage",e=>{
   }
 })();
 
-/* Caixa de log de diagnostico em tempo real. Sem senha, token ou chave. */
-window.__inovarLogLinhas=[];
+/* Registro interno de erro no console. Nada aparece na tela. */
 window.inovarLog=function(msg){
  const linha=new Date().toLocaleTimeString("pt-BR")+" "+String(msg).replace(/sb_publishable_[A-Za-z0-9_-]+/g,"[chave]").replace(/eyJ[A-Za-z0-9_.-]+/g,"[token]");
- window.__inovarLogLinhas.push(linha); if(window.__inovarLogLinhas.length>400)window.__inovarLogLinhas.shift();
- const pre=document.getElementById("inovar-log-texto"); if(pre){pre.textContent=window.__inovarLogLinhas.join("\n");pre.scrollTop=pre.scrollHeight}
+ console.debug("[Inovar]",linha);
 };
 (function(){
- const montar=()=>{
-  if(document.getElementById("inovar-log"))return;
-  const d=document.createElement("details");d.id="inovar-log";
-  d.style.cssText="position:fixed;right:10px;bottom:10px;z-index:9999;width:min(430px,92vw);background:#0b2e1a;color:#d9f2e2;border-radius:10px;padding:8px 10px;font:12px/1.45 monospace;box-shadow:0 6px 24px rgba(0,0,0,.35)";
-  d.innerHTML='<summary style="cursor:pointer;font-weight:bold">Log de diagnostico</summary><div style="display:flex;gap:6px;margin:6px 0"><button type="button" id="inovar-log-limpar">Limpar</button><button type="button" id="inovar-log-copiar">Copiar log</button></div><pre id="inovar-log-texto" style="white-space:pre-wrap;word-break:break-word;max-height:42vh;overflow:auto;margin:0"></pre>';
-  document.body.appendChild(d);
-  document.getElementById("inovar-log-limpar").onclick=()=>{window.__inovarLogLinhas=[];document.getElementById("inovar-log-texto").textContent=""};
-  document.getElementById("inovar-log-copiar").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(window.__inovarLogLinhas.join("\n"))};
-  window.inovarLog("log iniciado em "+location.pathname);
- };
- if(document.body)montar();else document.addEventListener("DOMContentLoaded",montar);
  window.addEventListener("error",e=>window.inovarLog("ERRO JS: "+(e.message||"desconhecido")));
  window.addEventListener("unhandledrejection",e=>window.inovarLog("ERRO promessa: "+((e.reason&&e.reason.message)||e.reason||"desconhecido")));
  const fetchOriginal=window.fetch.bind(window);
