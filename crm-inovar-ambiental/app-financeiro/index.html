@@ -196,7 +196,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
   <main>
     <p id="caminho-tela" aria-label="Onde você está"></p>
     <h2>Financeiro dos clientes</h2>
-    <p class="desc">Somente assuntos e dados financeiros dos clientes: contas a receber de contratos e serviços avulsos, vencimento, valor, pago e pendente.</p>
+    <p class="desc">Somente assuntos e dados financeiros dos clientes: contas a receber de contratos e serviços avulsos, vencimento, valor, pago e pendente. Conta não é excluída neste aplicativo: exclusão somente pelo ADM no CRM.</p>
     <div class="acoes" style="margin:0 0 14px">
       <a href="../">Voltar ao CRM</a>
       <a href="../app-profissional/">App do profissional de campo</a>
@@ -302,14 +302,6 @@ button:disabled{opacity:.55;cursor:not-allowed}
   </form>
 </dialog>
 
-<dialog id="modal-excluir">
-  <div class="modal-corpo">
-    <h3>Excluir conta a receber?</h3>
-    <p class="meta" id="excluir-texto" style="margin-top:8px"></p>
-    <button class="btn perigo" type="button" id="excluir-confirmar" style="width:100%">Sim, excluir conta</button>
-    <button class="btn sec" type="button" id="excluir-cancelar" style="width:100%;margin-top:10px">Cancelar, não excluir</button>
-  </div>
-</dialog>
 
 <script>
 /*
@@ -324,24 +316,107 @@ button:disabled{opacity:.55;cursor:not-allowed}
   receber para conferencia.
 */
 const SUPABASE_CONFIG={projeto:"crm-inovar-ambiental",url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"sb_publishable_Bpm43uTRqiUsS5oZIj5iXA_CgEI6zBp",ativado:true};
-async function supabaseRest(caminho,opcoes={}){
- if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
- const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{
-  ...opcoes,
-  headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json",...(opcoes.headers||{})}
- });
- if(!resposta.ok)throw new Error("Supabase respondeu "+resposta.status);
- return resposta.status===204?null:resposta.json();
+/* Escrita honesta: toda chamada leva o token da sessao do login (nunca so a
+   chave publica), erro do servidor vira erro de verdade e sucesso so existe
+   depois da confirmacao do banco (confirmarEscritaBanco). */
+async function supabaseRest(caminho,opcoes={},jaRenovou=false){
+ const metodo=String(opcoes.method||"GET").toUpperCase();
+ if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)
+  throw new Error("O servidor não está configurado neste aplicativo. Nada foi salvo. Avise o ADM.");
+ let token="";try{token=(sessaoSupabase&&sessaoSupabase.access_token)||""}catch(e){}
+ if(metodo!=="GET"&&metodo!=="HEAD"&&!token)
+  throw new Error("Sua sessão expirou ou você não está conectado. Nada foi salvo. Entre de novo e tente outra vez.");
+ let resposta;
+ try{
+  resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{
+   ...opcoes,
+   headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
+    "Content-Type":"application/json",...(opcoes.headers||{})}
+  });
+ }catch(e){throw new Error("Sem conexão com o servidor. Nada foi salvo. Confira a internet e tente de novo.")}
+ if(resposta.status===401&&!jaRenovou){
+  let renovou=false;try{renovou=await renovarSessaoSupabase()}catch(e){}
+  if(renovou)return supabaseRest(caminho,opcoes,true);
+ }
+ const texto=await resposta.text().catch(()=>"");
+ let dados=null;try{dados=texto?JSON.parse(texto):null}catch(e){}
+ if(!resposta.ok){
+  const detalhe=(dados&&(dados.message||dados.msg||dados.details||dados.hint))||"";
+  const erro=new Error(((resposta.status===401||resposta.status===403)
+   ?"O servidor não permitiu esta alteração com o seu login. Nada foi salvo."
+   :"O servidor recusou a alteração ("+resposta.status+"). Nada foi salvo.")
+   +(detalhe?" Detalhe do servidor: "+detalhe:""));
+  erro.status=resposta.status;throw erro;
+ }
+ return dados;
 }
+function confirmarEscritaBanco(resultado,contexto){
+ if(!Array.isArray(resultado)||!resultado.length)
+  throw new Error("O servidor não confirmou "+(contexto||"a alteração")+". Nada foi salvo. Confira se o registro ainda existe e se o seu login tem permissão para alterá-lo.");
+ return resultado[0];
+}
+function mostrarErroNaTela(mensagem){
+ window.inovarLog&&inovarLog("ERRO visivel na tela: "+mensagem);
+ const dialogo=document.querySelector("dialog[open]");
+ let caixa=document.getElementById("erro-escrita");
+ if(!caixa){caixa=document.createElement("div");caixa.id="erro-escrita";caixa.setAttribute("role","alert");}
+ caixa.textContent=mensagem;
+ caixa.style.cssText="background:#fdecea;color:#8f1d14;border:1px solid #f3b8b1;border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.5;margin:12px 0;font-weight:600";
+ if(dialogo){
+  const corpo=dialogo.querySelector(".modal-corpo")||dialogo;
+  if(caixa.parentNode!==corpo)corpo.prepend(caixa);
+ }else{
+  caixa.style.cssText+=";position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:90;width:min(94vw,560px);box-shadow:0 12px 32px rgba(0,0,0,.25)";
+  if(caixa.parentNode!==document.body)document.body.appendChild(caixa);
+ }
+ try{caixa.scrollIntoView({block:"nearest"})}catch(e){}
+}
+function limparErroNaTela(){const c=document.getElementById("erro-escrita");if(c)c.remove()}
 async function sincronizarContaSupabase(conta){
+ /* Grava com o token da sessao, le o registro atual, envia so o que mudou
+    e so devolve sucesso depois que o banco confirma a linha gravada. */
+ const candidato={
+  cliente:conta.cliente||"",descricao:conta.descricao||"",valor:Number(conta.valor||0),
+  vencimento:conta.vencimento||null,status:conta.status||"pendente",
+  data_pagamento:conta.dataPagamento||null,forma_pagamento:conta.formaPagamento||"",
+  obs:conta.obs||"",tipo:conta.tipo||"avulso",categoria:conta.categoria||""
+ };
+ let atual=null;
+ if(conta.id&&!/^fin-/.test(String(conta.id))){
+  const atuais=await supabaseRest("contas_receber?select=*&id=eq."+encodeURIComponent(conta.id));
+  if(Array.isArray(atuais)&&atuais[0])atual=atuais[0];
+ }
+ let gravada;
+ if(atual){
+  /* Respeita o nome real das colunas que o banco ja tem. */
+  if(!("cliente" in atual)&&("cliente_nome" in atual)){candidato.cliente_nome=candidato.cliente;delete candidato.cliente}
+  if(!("obs" in atual)&&("observacao" in atual)){candidato.observacao=candidato.obs;delete candidato.obs}
+  const vazio=v=>v===null||v===undefined||v==="";
+  const diff={};
+  Object.entries(candidato).forEach(([campo,valor])=>{
+   if(!(campo in atual))return;
+   const antes=atual[campo];
+   const igual=String(valor??"")===String(antes??"")||(vazio(valor)&&vazio(antes))
+    ||(campo==="valor"&&Number(valor)===Number(antes));
+   if(!igual)diff[campo]=valor;
+  });
+  if(!Object.keys(diff).length){gravada=atual}
+  else{
+   if("atualizado_em" in atual)diff.atualizado_em=new Date().toISOString();
+   const resultado=await supabaseRest("contas_receber?id=eq."+encodeURIComponent(conta.id),
+    {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(diff)});
+   gravada=confirmarEscritaBanco(resultado,"a gravação da conta de "+(conta.cliente||"cliente"));
+  }
+ }else{
+  /* Conta nova: o banco gera o id. Id local "fin-..." nunca vai para o banco. */
+  const resultado=await supabaseRest("contas_receber",
+   {method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(candidato)});
+  gravada=confirmarEscritaBanco(resultado,"a criação da conta de "+(conta.cliente||"cliente"));
+  if(gravada.id)conta.id=gravada.id;
+ }
  __cacheContas.clear();
- if(!SUPABASE_CONFIG.ativado)return null;
- return supabaseRest("contas_receber?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
-  id:conta.id,cliente_nome:conta.cliente,tipo:conta.tipo,descricao:conta.descricao,valor:conta.valor,
-  vencimento:conta.vencimento,status:conta.status,data_pagamento:conta.dataPagamento||null,
-  forma_pagamento:conta.formaPagamento||"",obs:conta.obs||"",contrato_id:conta.contratoId||null,
-  atualizado_em:new Date().toISOString()
- })});
+ window.inovarLog&&inovarLog("conta de "+(conta.cliente||"")+" gravada e confirmada no servidor");
+ return gravada;
 }
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -369,6 +444,9 @@ db.contas=db.contas.filter(c=>!/\(exemplo\)|fict/i.test(JSON.stringify(c)));
 if(!db.usuario)db.usuario={nome:"",email:""};
 
 function importarContratosDoCrm(){
+ /* Com servidor ativo, conta vem do banco. Importar do espelho local criava
+    conta duplicada e ressuscitava conta que o ADM ja tinha excluido. */
+ if(SUPABASE_CONFIG.ativado&&SUPABASE_CONFIG.url)return;
  let crm=null, espelho=null;
  try{crm=JSON.parse(localStorage.getItem("inovar-crm")||"null")}catch(e){}
  try{espelho=JSON.parse(localStorage.getItem("inovar-sync-espelho")||"null")}catch(e){}
@@ -390,13 +468,13 @@ function importarContratosDoCrm(){
 }
 importarContratosDoCrm();
 
-const salvar=(contaAlterada)=>{
+/* salvar() guarda so o estado local. Gravar no banco e sempre explicito,
+   com await de sincronizarContaSupabase e erro visivel se o banco recusar. */
+const salvar=()=>{
  try{localStorage.setItem("inovar-financeiro",JSON.stringify({...db,contas:[],resumoContas:[]}))}catch(e){}
- if(contaAlterada&&typeof __cacheContas!=="undefined")__cacheContas.clear();
- if(contaAlterada)sincronizarContaSupabase(contaAlterada).catch(err=>console.warn(err));
 };
 
-let presetAtual="tudo", indiceEdicao=null, indiceExclusao=null;
+let presetAtual="tudo", indiceEdicao=null;
 window.__ordenacaoFin={campo:"vencimento",dir:1};
 
 let __toastTimer=null;
@@ -409,7 +487,7 @@ function mostrarToast(mensagem,desfazer){
  clearTimeout(__toastTimer);
  __toastTimer=setTimeout(()=>caixa.classList.remove("visivel"),desfazer?9000:4500);
  const btnD=$("#toast-desfazer");
- if(btnD)btnD.onclick=()=>{caixa.classList.remove("visivel");desfazer();window.inovarLog&&inovarLog("desfeito pelo usuario: "+mensagem)};
+ if(btnD)btnD.onclick=async()=>{caixa.classList.remove("visivel");try{await desfazer()}catch(err){mostrarErroNaTela(err.message||"Não foi possível desfazer.")}window.inovarLog&&inovarLog("desfazer pedido pelo usuario: "+mensagem)};
  const btnF=$("#toast-fechar");if(btnF)btnF.onclick=()=>caixa.classList.remove("visivel");
 }
 function atualizarCaminho(partes){
@@ -565,7 +643,7 @@ async function carregarDadosSupabase(){
  try{
   const leves=[];let inicio=0;
   while(true){
-   const {rows}=await sbPagina("contas_receber?select=cliente,valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio,false,true);
+   const {rows}=await sbPagina("contas_receber?select=id,cliente,valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio,false,true);
    leves.push(...rows);if(rows.length<1000)break;inicio+=1000;
   }
   db.resumoContas=leves.map(mapConta);
@@ -849,7 +927,6 @@ function render(){
    <div class="acoes">
     ${st!=="pago"?`<button type="button" class="sel" data-pagar="${i}">Marcar como pago</button>`:`<button type="button" data-reabrir="${i}">Voltar para pendente</button>`}
     <button type="button" data-editar="${i}">Editar</button>
-    <button type="button" class="perigo" data-excluir="${i}">Excluir</button>
    </div>
   </article>`;
  }).join(""):`<div class="vazio">Nenhuma conta a receber neste filtro.<br>Confira o período e o status, limpe os filtros para ver todas ou cadastre uma nova conta.<div class="acoes" style="justify-content:center;margin-top:12px"><button type="button" id="vazio-limpar-fin">Limpar filtros</button><button type="button" id="vazio-nova-fin">Nova conta</button></div></div>`;
@@ -907,7 +984,7 @@ function abrirConta(indice){
 }
 $("#nova-conta").addEventListener("click",()=>abrirConta());
 $("#modal-cancelar").addEventListener("click",()=>$("#modal-conta").close());
-$("#form-conta").addEventListener("submit",e=>{
+$("#form-conta").addEventListener("submit",async e=>{
  e.preventDefault();
  const form=e.target;
  const valor=parseValor(form.valor.value);
@@ -926,36 +1003,76 @@ $("#form-conta").addEventListener("submit",e=>{
   formaPagamento:form.formaPagamento.value,
   obs:form.obs.value.trim()
  };
+ const btnSalvar=form.querySelector('button[type="submit"]');
+ if(btnSalvar){btnSalvar.disabled=true;btnSalvar.textContent="Salvando no servidor..."}
+ try{
+  await sincronizarContaSupabase(conta);
+ }catch(err){
+  if(btnSalvar){btnSalvar.disabled=false;btnSalvar.textContent="Salvar conta"}
+  mostrarErroNaTela("A conta de "+conta.cliente+" NÃO foi salva no servidor. Confira os dados e tente de novo. "+(err.message||""));
+  return;
+ }
+ if(btnSalvar){btnSalvar.disabled=false;btnSalvar.textContent="Salvar conta"}
+ limparErroNaTela();
  if(indiceEdicao===null)db.contas.unshift(conta);
  else db.contas[indiceEdicao]=conta;
+ atualizarResumoConta(conta);
  try{localStorage.removeItem("inovar-rascunho-conta")}catch(e){}
- salvar(conta);render();$("#modal-conta").close();
- mostrarToast("Conta salva com sucesso.");
+ salvar();render();$("#modal-conta").close();
+ mostrarToast("Conta de "+conta.cliente+" salva e confirmada no servidor.",
+  anterior?async()=>{
+   const volta={...anterior};
+   await sincronizarContaSupabase(volta);
+   const i=db.contas.findIndex(c=>String(c.id)===String(volta.id));
+   if(i>=0)db.contas[i]=volta;
+   atualizarResumoConta(volta);salvar();render();
+   mostrarToast("Desfeito: conta de "+volta.cliente+" voltou ao que era, confirmado no servidor.");
+  }:null);
 });
 
+function atualizarResumoConta(conta){
+ if(!Array.isArray(db.resumoContas))return;
+ const r=db.resumoContas.find(c=>String(c.id)===String(conta.id));
+ if(r){r.status=conta.status;r.dataPagamento=conta.dataPagamento;r.valor=conta.valor;
+  r.cliente=conta.cliente;r.vencimento=conta.vencimento;r.tipo=conta.tipo}
+ else db.resumoContas.push({...conta});
+}
+/* Marcar pago/pendente: sucesso so depois da confirmacao do banco;
+   se o banco recusar, volta ao estado anterior e o erro aparece na tela. */
+async function alterarStatusConta(conta,novoStatus,novaData,btn){
+ if(!conta||conta.__salvando)return false;
+ const antes={status:conta.status,dataPagamento:conta.dataPagamento};
+ conta.__salvando=true;
+ if(btn){btn.disabled=true;btn.textContent="Salvando no servidor..."}
+ conta.status=novoStatus;conta.dataPagamento=novaData;
+ try{
+  await sincronizarContaSupabase(conta);
+ }catch(err){
+  conta.status=antes.status;conta.dataPagamento=antes.dataPagamento;conta.__salvando=false;
+  salvar();render();
+  mostrarErroNaTela("Não foi possível alterar a conta de "+conta.cliente+". Ela continua "+
+   (antes.status==="pago"?"paga":"pendente")+". "+(err.message||"Tente de novo."));
+  return false;
+ }
+ conta.__salvando=false;limparErroNaTela();
+ atualizarResumoConta(conta);salvar();render();
+ mostrarToast(novoStatus==="pago"
+  ?"Conta de "+conta.cliente+" marcada como paga, confirmado no servidor."
+  :"Conta de "+conta.cliente+" voltou para pendente, confirmado no servidor.",
+  async()=>{await alterarStatusConta(conta,antes.status,antes.dataPagamento,null)});
+ return true;
+}
 document.addEventListener("click",e=>{
  const pagar=e.target.closest("[data-pagar]");
- if(pagar){const c=db.contas[+pagar.dataset.pagar];const antes={status:c.status,dataPagamento:c.dataPagamento};c.status="pago";c.dataPagamento=iso(hoje);salvar(c);render();mostrarToast("Conta de "+c.cliente+" marcada como paga.",()=>{c.status=antes.status;c.dataPagamento=antes.dataPagamento;salvar(c);render()});return}
+ if(pagar){alterarStatusConta(db.contas[+pagar.dataset.pagar],"pago",iso(hoje),pagar);return}
  const reabrir=e.target.closest("[data-reabrir]");
- if(reabrir){const c=db.contas[+reabrir.dataset.reabrir];const antes={status:c.status,dataPagamento:c.dataPagamento};c.status="pendente";c.dataPagamento="";salvar(c);render();mostrarToast("Conta de "+c.cliente+" voltou para pendente.",()=>{c.status=antes.status;c.dataPagamento=antes.dataPagamento;salvar(c);render()});return}
+ if(reabrir){alterarStatusConta(db.contas[+reabrir.dataset.reabrir],"pendente","",reabrir);return}
  if(e.target.id==="vazio-limpar-fin"){$("#busca").value="";$("#filtro-de").value="";$("#filtro-ate").value="";$("#filtro-status").value="todos";$("#filtro-tipo").value="todos";atualizarPresetsFinanceiro();garantirPaginaContas(true);return}
  if(e.target.id==="vazio-nova-fin"){abrirConta();return}
  const editar=e.target.closest("[data-editar]");
  if(editar){abrirConta(+editar.dataset.editar);return}
- const excluir=e.target.closest("[data-excluir]");
- if(excluir){
-  indiceExclusao=+excluir.dataset.excluir;
-  const c=db.contas[indiceExclusao];
-  $("#excluir-texto").innerHTML=`Você está prestes a excluir a conta de <b>${esc(c.cliente)}</b>, ${esc(c.descricao)}, no valor de <b>${fmtValor(c.valor)}</b>, com vencimento em ${fmtData(c.vencimento)}. Essa exclusão não pode ser desfeita.`;
-  $("#modal-excluir").showModal();
- }
-});
-$("#excluir-cancelar").addEventListener("click",()=>{$("#modal-excluir").close();indiceExclusao=null});
-$("#excluir-confirmar").addEventListener("click",()=>{
- if(indiceExclusao===null)return;
- db.contas.splice(indiceExclusao,1);
- indiceExclusao=null;
- salvar();render();$("#modal-excluir").close();
+ /* Sem exclusao neste aplicativo, nem local: conta excluida aqui ressuscitava
+    na proxima leitura do banco. Exclusao somente pelo ADM no CRM. */
 });
 window.addEventListener("storage",e=>{
  if(e.key==="inovar-crm"||e.key==="inovar-sync-espelho"){importarContratosDoCrm();if($("#app").style.display==="block")render()}

@@ -378,6 +378,7 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
   </nav>
   <main>
     <p id="caminho-tela" aria-label="Onde você está"></p>
+    <div id="aviso-banco" role="alert" style="display:none"></div>
     <div id="busca-global-caixa">
       <input id="busca-global" type="search" autocomplete="off" placeholder="Buscar cliente, CPF ou CNPJ, número da OR ou produto" aria-label="Busca global">
       <p class="atalhos-dica">Atalhos: Ctrl+K ou barra focam a busca, setas navegam nos resultados, Enter abre, Esc fecha.</p>
@@ -520,7 +521,7 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
         <p class="meta" style="margin-top:10px">Para enviar o documento completo, imprima ou salve em PDF e anexe no e-mail ou no WhatsApp. Os botões acima já abrem a conversa com o resumo do serviço preenchido.</p>
       </div>
       <div id="area-doc"></div>
-      <h2 style="font-size:17px;margin:22px 0 10px">Relatórios enviados pelo WhatsApp</h2>
+      <h2 style="font-size:17px;margin:22px 0 10px">Conversas de relatório abertas pelo WhatsApp</h2>
       <div id="doc-historico"></div>
     </section>
 
@@ -557,7 +558,7 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
 
     <section id="sec-whatsapp">
       <div class="topo"><h2>WhatsApp</h2></div>
-      <p class="desc">Cadastre o número da empresa e conecte pelo QR code, como no WhatsApp Web.</p>
+      <p class="desc">Cadastre o número da empresa. Ainda não há conexão automática nem envio pelo servidor: os botões só abrem a conversa no WhatsApp deste aparelho, com a mensagem preenchida para você conferir e enviar.</p>
       <div class="whatsapp-grade">
         <div class="card">
           <h3>Número cadastrado</h3>
@@ -565,31 +566,31 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
           <input id="whatsapp-nome" placeholder="Ex.: WhatsApp da Inovar Ambiental">
           <label for="whatsapp-numero">Número de WhatsApp, com DDD</label>
           <input id="whatsapp-numero" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex.: (81) 90000-0000">
-          <p class="meta" style="margin-top:8px">Use o número que fica no celular da empresa. É esse aparelho que vai escanear o QR code.</p>
+          <p class="meta" style="margin-top:8px">Use o número que fica no celular da empresa. O cadastro fica salvo no banco, mas isso não conecta o WhatsApp.</p>
           <div class="acoes">
             <button class="btn peq" id="whatsapp-salvar" type="button">Salvar cadastro</button>
-            <button class="btn sec peq" id="whatsapp-conectar" type="button">Conectar pelo QR code</button>
+            <button class="btn sec peq" id="whatsapp-conectar" type="button">Ver QR demonstrativo</button>
           </div>
           <div class="whatsapp-status" id="whatsapp-status-box">
             <span class="ponto"></span>
-            <div><b id="whatsapp-status">Desconectado</b><p class="meta" id="whatsapp-detalhe">Nenhum número conectado.</p></div>
+            <div><b id="whatsapp-status">Sem conexão automática</b><p class="meta" id="whatsapp-detalhe">Nenhum número cadastrado.</p></div>
           </div>
           <div class="acoes" id="whatsapp-acoes"></div>
           <h3 style="margin-top:20px">Números cadastrados</h3>
-          <p class="meta">Cadastre quantos números precisar. O número marcado como em uso é o que aparece no QR code e no status acima.</p>
+          <p class="meta">Cadastre quantos números precisar. O número selecionado é só referência do cadastro; a conversa abre no WhatsApp deste aparelho.</p>
           <div id="whatsapp-lista"></div>
         </div>
         <div class="card qr-box">
-          <h3>QR code de conexão</h3>
-          <div class="qr-moldura" id="whatsapp-qr-moldura">O QR code aparece aqui ao clicar em Conectar pelo QR code.</div>
-          <p class="meta" id="whatsapp-qr-legenda">Depois de conectar, o status muda para conectado nesta tela.</p>
+          <h3>QR code demonstrativo, não conecta</h3>
+          <div class="qr-moldura" id="whatsapp-qr-moldura">QR demonstrativo: ele aparece aqui ao clicar em Ver QR demonstrativo e não conecta número nenhum.</div>
+          <p class="meta" id="whatsapp-qr-legenda">QR apenas demonstrativo. Não escaneie esperando conectar: a conexão real depende do servidor de WhatsApp, ainda não ativado.</p>
         </div>
       </div>
       <div class="card">
-        <h3>Enviar relatório pelo WhatsApp</h3>
-        <p class="desc" style="margin-bottom:4px">Escolha o número que envia, o documento e o cliente que recebe. Dá para mandar o documento de um cliente específico, com o chamado dele vinculado.</p>
+        <h3>Abrir conversa de relatório no WhatsApp</h3>
+        <p class="desc" style="margin-bottom:4px">Escolha o número cadastrado de referência, o documento e o cliente. O botão abre a conversa neste aparelho com o resumo preenchido; quem envia é você, tocando em enviar no WhatsApp.</p>
         <div class="grade">
-          <div><label for="rel-remetente">Enviar pelo WhatsApp</label><select id="rel-remetente"></select></div>
+          <div><label for="rel-remetente">Número cadastrado de referência</label><select id="rel-remetente"></select></div>
           <div><label for="rel-documento">Documento que quer mandar</label>
             <select id="rel-documento">
               <option value="aviso">Aviso de dedetização</option>
@@ -601,22 +602,20 @@ nav button.ativo:hover{background:var(--verde);color:#fff}
           <div><label for="rel-chamado">Chamado do cliente, se tiver</label><select id="rel-chamado"></select></div>
         </div>
         <div class="acoes">
-          <button class="btn peq" id="rel-enviar" type="button">Enviar relatório pelo WhatsApp</button>
+          <button class="btn peq" id="rel-enviar" type="button">Abrir conversa no WhatsApp</button>
           <button class="btn sec peq" id="rel-ver" type="button">Ver o documento antes</button>
         </div>
-        <div class="nota-rascunho">O botão abre a conversa com o cliente no WhatsApp deste aparelho, já com o relatório preenchido. Para a mensagem sair pelo número escolhido, esse número precisa estar conectado neste aparelho ou no servidor de WhatsApp, que ainda não está ativado. O documento completo vai em PDF anexo: gere em Documentos, imprima ou salve em PDF e anexe na conversa.</div>
-        <h3 style="margin-top:20px">Relatórios enviados</h3>
+        <div class="nota-rascunho">O botão abre a conversa com o cliente no WhatsApp deste aparelho, já com o relatório preenchido. Para a mensagem sair pelo número escolhido, esse número precisa estar conectado neste aparelho ou no servidor de WhatsApp, que ainda não está ativado. O documento completo NÃO vai anexo automaticamente: gere em Documentos, imprima ou salve em PDF e anexe o arquivo manualmente na conversa.</div>
+        <h3 style="margin-top:20px">Conversas de relatório abertas</h3>
         <div id="rel-historico"></div>
       </div>
       <div class="card">
-        <h3>Como conectar, passo a passo</h3>
+        <h3>Sobre a conexão, sem fingimento</h3>
         <ol class="passos">
-          <li>Abra o <b>WhatsApp no celular</b> do número cadastrado.</li>
-          <li>Toque nos <b>três pontos</b>, no Android, ou em <b>Configurações</b>, no iPhone.</li>
-          <li>Toque em <b>Aparelhos conectados</b>.</li>
-          <li>Toque em <b>Conectar um aparelho</b> e confirme com a digital ou senha do celular, se ele pedir.</li>
-          <li>Aponte a câmera do celular para o <b>QR code desta tela</b> e aguarde a confirmação.</li>
-          <li>Volte aqui e toque em <b>Já escaneei, confirmar conexão</b>.</li>
+          <li>Cadastre o número da empresa nesta tela. O cadastro salva no banco.</li>
+          <li>Use os botões de documento ou relatório para abrir a conversa no WhatsApp deste aparelho.</li>
+          <li>Confira a mensagem preenchida e toque em enviar no próprio WhatsApp.</li>
+          <li>O QR desta tela é só demonstrativo e não conecta aparelho nenhum.</li>
         </ol>
         <div class="nota-rascunho">O QR code desta tela ainda não conecta o número de verdade. A conexão real e o envio automático dependem do servidor de WhatsApp, que ainda não está ativado. Por enquanto, os botões de documento abrem a conversa com o resumo preenchido, sem envio automático.</div>
       </div>
@@ -1090,20 +1089,20 @@ const mapProduto=p=>({id:p.id,nome:p.nome||"",tipo:p.tipo||p.categoria||p.grupo_
  aplicacao:p.aplicacao||p.modo_aplicacao||"",validade:(p.validade||"").slice(0,10),
  estoque:Number(p.estoque||0),estoqueMigrado:p.estoque!=null,minimo:Number(p.minimo||p.estoque_minimo||0),unidade:p.unidade||"un",
  principioAtivo:p.principio_ativo||"",grupoQuimico:p.grupo_quimico||"",concentracao:p.ativo||p.concentracao||""});
-const mapContrato=c=>({id:c.id,numero:c.id_ipragas,contratoCodigo:c.contrato_codigo||"",
- cliente:c.cliente_nome||"",tipo:"contrato",servico:c.tipo_servico||c.reservatorio||"",inicio:(c.data||"").slice(0,10),
- renovacao:"",valor:"",equipe:c.equipe||"",statusReal:c.status||"",origem:c.origem||""});
+const mapContrato=c=>({id:c.id,numero:c.id_ipragas||c.contrato_codigo||"",contratoCodigo:c.contrato_codigo||"",
+ cliente:c.cliente_nome||"",clienteId:c.cliente_id||"",tipo:"contrato",servico:c.tipo_servico||c.reservatorio||"",inicio:(c.data||"").slice(0,10),
+ renovacao:(c.dados_extra&&c.dados_extra.renovacao)||"",valor:c.valor==null?"":String(c.valor),equipe:c.equipe||"",profissionalId:c.profissional_id||"",statusReal:c.status||"",origem:c.origem||"",numeroBanco:c.numero||""});
 const camposDocOrdem=r=>({garantia:(r.garantia||"").slice(0,10),infestacao:r.infestacao||"",area:r.area||"",localizacao:r.localizacao||"",ocorrencia:r.ocorrencia||"",higiene:r.higiene||"",naoconf:r.nao_conformidades||"",medidas:r.medidas_corretivas||"",riscos:r.riscos||"",aplicador:r.aplicador||"",resp:r.responsavel_tecnico||"",registroResp:r.registro_responsavel||"",ferramentas:r.ferramentas||"",pragasDetalhe:Array.isArray(r.pragas_detalhe)?r.pragas_detalhe:[]});
-const mapOrdemContrato=c=>({id:"contrato-"+c.id,idServidor:c.id,tabelaServidor:"contratos_os",tipoCadastro:"contrato",numero:c.id_ipragas||"",contratoId:c.id,
- cliente:c.cliente_nome||"",contratoRotulo:"Contrato · "+(c.tipo_servico||c.reservatorio||"Pragas"),
+const mapOrdemContrato=c=>({id:"contrato-"+c.id,idServidor:c.id,tabelaServidor:"contratos_os",tipoCadastro:"contrato",numero:c.id_ipragas||c.contrato_codigo||"",contratoId:c.id,contratoCodigo:c.contrato_codigo||"",
+ cliente:c.cliente_nome||"",clienteId:c.cliente_id||"",contratoRotulo:"Contrato · "+(c.tipo_servico||c.reservatorio||"Pragas"),
  pragas:c.tipo_servico||c.reservatorio||"",data:(c.data||"").slice(0,10),hora:c.hora||"",horaFim:"",
- emissao:(c.data_emissao||"").slice(0,10),equipe:c.equipe||"",profissionalId:c.profissional_id||"",status:/fechad|conclu/i.test(c.status||"")?"fechada":/confirm/i.test(c.status||"")?"confirmada":"aberta",
- descricao:c.descricao||"",obs:c.obs||"",valor:"",produtos:[],fotos:[],...camposDocOrdem(c)});
-const mapOrdemAvulsa=o=>({id:o.id,idServidor:o.id,tabelaServidor:"ordens_servico",tipoCadastro:"avulso",numero:o.id_ipragas||o.numero||"",contratoId:"",
- cliente:o.cliente_nome||"",contratoRotulo:o.origem==="caixa-dagua"?"Serviço avulso · Caixa d'água":"Serviço avulso · Pragas",
+ emissao:(c.data_emissao||"").slice(0,10),equipe:c.equipe||"",profissionalId:c.profissional_id||"",origem:c.origem||"",status:/fechad|conclu/i.test(c.status||"")?"fechada":/confirm/i.test(c.status||"")?"confirmada":"aberta",
+ descricao:c.descricao||"",obs:c.obs||"",valor:c.valor==null?"":c.valor,valorServico:c.valor==null?"":String(c.valor),produtos:[],fotos:[],...camposDocOrdem(c)});
+const mapOrdemAvulsa=o=>({id:o.id,idServidor:o.id,tabelaServidor:"ordens_servico",tipoCadastro:"avulso",numero:o.id_ipragas||o.numero||"",contratoId:o.contrato_id||"",contratoCodigo:o.contrato_codigo||"",
+ cliente:o.cliente_nome||"",clienteId:o.cliente_id||"",clienteTelefone:o.cliente_telefone||"",endereco:o.endereco||"",contratoRotulo:o.origem==="caixa-dagua"?"Serviço avulso · Caixa d'água":"Serviço avulso · Pragas",
  pragas:o.tipo_servico||o.reservatorio||"",data:(o.data||"").slice(0,10),hora:o.hora||"",horaFim:"",
- emissao:"",equipe:o.equipe||"",profissionalId:o.profissional_id||"",status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
- descricao:o.descricao||"",obs:o.obs||o.observacao||"",valor:o.valor,produtos:o.produtos||[],fotos:o.fotos||[],...camposDocOrdem(o)});
+ emissao:"",equipe:o.equipe||"",profissionalId:o.profissional_id||"",origem:o.origem||"",status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
+ descricao:o.descricao||"",obs:o.obs||o.observacao||"",valor:o.valor,valorServico:o.valor==null?"":String(o.valor),produtos:o.produtos||[],fotos:o.fotos||[],...camposDocOrdem(o)});
 const mapVencido=v=>({id:v.id,numero:v.id_ipragas,cliente:v.cliente_nome||"",
  descricao:v.descricao||"",telefone:v.telefone||"",email:v.email||"",garantia:(v.garantia_final||"").slice(0,10),valor:v.valor});
 
@@ -1173,16 +1172,31 @@ async function garantirLista(chave,forcar){
 /* Fotos e produtos da OR nao vem na lista de 200: busca so da OR aberta. */
 async function carregarDetalheOrdem(ordem){
  if(!ordem||ordem.__detalheCarregado||!ordem.idServidor||!ordem.tabelaServidor)return ordem;
- if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase)){ordem.__detalheCarregado=true;return ordem}
- const cols=ordem.tabelaServidor==="ordens_servico"?"fotos,produtos":"descricao,obs";
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase)){ordem.__detalheErro=true;return ordem}
+ const cols="fotos,produtos,assinatura_aplicador,assinatura_cliente,dados_extra,valor,cliente_id,cliente_telefone,endereco,contrato_id,contrato_codigo,descricao,obs";
  const resp=await sbRestDetalhe(ordem.tabelaServidor+"?select="+cols+"&id=eq."+encodeURIComponent(ordem.idServidor)).catch(()=>null);
  if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados[0]){
   const d=resp.dados[0];
   if(Array.isArray(d.fotos))ordem.fotos=d.fotos;
   if(Array.isArray(d.produtos))ordem.produtos=d.produtos;
+  if(d.assinatura_aplicador)ordem.assinaturaAplicador=d.assinatura_aplicador;
+  if(d.assinatura_cliente)ordem.assinaturaCliente=d.assinatura_cliente;
+  if(d.cliente_id)ordem.clienteId=d.cliente_id;
+  if(d.cliente_telefone)ordem.clienteTelefone=d.cliente_telefone;
+  if(d.endereco)ordem.endereco=d.endereco;
+  if(d.contrato_id)ordem.contratoId=d.contrato_id;
+  if(d.contrato_codigo)ordem.contratoCodigo=d.contrato_codigo;
+  if(d.valor!=null){ordem.valor=d.valor;ordem.valorServico=String(d.valor)}
+  if(d.dados_extra&&typeof d.dados_extra==="object")Object.assign(ordem,d.dados_extra);
+  ordem.__detalheCarregado=true;delete ordem.__detalheErro;
   window.inovarLog&&inovarLog("detalhe da OR "+ordem.numero+" carregado sob demanda: "+((ordem.fotos||[]).length)+" foto(s), "+((ordem.produtos||[]).length)+" produto(s)");
+ }else{
+  /* Sem detalhe confirmado, salvar nao pode apagar foto nem assinatura:
+     o salvamento le o banco de novo e protege campo vazio. */
+  ordem.__detalheErro=true;
+  window.inovarLog&&inovarLog("ERRO detalhe da OR "+ordem.numero+": servidor respondeu "+((resp&&resp.status)||"sem resposta"));
  }
- ordem.__detalheCarregado=true;return ordem;
+ return ordem;
 }
 function garantirListaDaAba(aba){
  const mapa={clientes:"clientes",contratos:"contratos",ordens:"ordens",servicos:"vencidos"};
@@ -1190,6 +1204,7 @@ function garantirListaDaAba(aba){
  else if(aba==="documentos"){garantirLista("ordens");garantirLista("clientes")}
  else if(aba==="whatsapp")garantirLista("clientes");
  else if(aba==="financeiro"&&typeof carregarFinanceiro==="function")carregarFinanceiro(true);
+ if(["chamados","estoque","servicos","whatsapp","documentos"].includes(aba)&&typeof carregarModulosJsonb==="function")carregarModulosJsonb().catch(()=>{});
 }
 function recarregarAbaAtual(){render();garantirListaDaAba(abaAtiva)}
 document.addEventListener("click",e=>{
@@ -1310,6 +1325,7 @@ async function entrarNoApp(papel){
  window.__inovarPapel=papel;
  $("#login").style.display="none";$("#app").style.display="block";abrirAba("inicio");render();
  if(typeof carregarDadosSupabase==="function")carregarDadosSupabase().then(()=>render()).catch(()=>{});
+ if(typeof carregarModulosJsonb==="function")carregarModulosJsonb().catch(()=>{});
 }
 async function restaurarSessaoSupabase(){
  if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey))return false;
@@ -1391,8 +1407,9 @@ function clientePorNome(nome){
   cacheClientesPorNome=new Map();cacheClientesQtd=db.clientes.length;
   db.clientes.forEach(c=>{const k=chaveNomeCliente(c.nome);if(k&&!cacheClientesPorNome.has(k))cacheClientesPorNome.set(k,c)});
  }
- const exato=cacheClientesPorNome.get(alvo);
- if(exato)return exato;
+ const exatos=db.clientes.filter(c=>chaveNomeCliente(c.nome)===alvo);
+ if(exatos.length===1)return exatos[0];
+ if(exatos.length>1)return{nome:String(nome||""),__homonimo:true};
  /* nome da OR migrada pode vir com sufixo ou corte diferente do cadastro:
     aceita contencao so quando um unico cliente casa, nunca chuta entre varios */
  const candidatos=db.clientes.filter(c=>{const k=chaveNomeCliente(c.nome);return k&&(k.startsWith(alvo)||alvo.startsWith(k))});
@@ -1416,7 +1433,7 @@ window.addEventListener("beforeprint",()=>{
 window.addEventListener("afterprint",()=>{const area=$("#impressao-doc");if(area)area.innerHTML=""});
 const rotuloContrato=c=>c?((c.tipo==="contrato"?"Contrato":"Serviço avulso")+" · "+(c.servico||"")):"";
 function cardOrdem(o,i){
- const cli=clientePorNome(o.cliente);
+ const cli=clienteDaOrdem(o);
  return `<div class="card"><h3>OR Nº ${esc(o.numero)} <span class="tag ${o.status}">${statusOrdemNome[o.status]||esc(o.status)}</span></h3>
  <p class="meta"><b>${esc(o.cliente)}</b><br>${esc(o.contratoRotulo||"")}</p>
  <div class="or-grade">
@@ -1555,18 +1572,47 @@ function render(){
 }
 document.addEventListener("click",e=>{
  const st=e.target.closest("[data-status]");
- if(st){const[i,s]=st.dataset.status.split(":");db.chamados[+i].status=s;salvar();render();return}
+ if(st){const[i,s]=st.dataset.status.split(":");const chamado=db.chamados[+i];if(!chamado)return;
+  const anterior=chamado.status;chamado.status=s;render();
+  salvarModuloJsonb("chamado",chamado).then(()=>{salvar();render();
+   mostrarToast("Chamado agora está "+(statusNome[s]||s)+", confirmado no banco.",async()=>{
+    chamado.status=anterior;render();
+    try{await salvarModuloJsonb("chamado",chamado);salvar();render()}
+    catch(e){chamado.status=s;render();if(e.resp)mostrarErroBanco(e.contexto,e.resp)}
+   })})
+  .catch(e=>{chamado.status=anterior;render();if(e.resp)mostrarErroBanco(e.contexto||"mudar o status do chamado",e.resp);else alert(e.message)});
+  return}
  const fc=e.target.closest("[data-filtro-chamado]");if(fc){filtroChamado=fc.dataset.filtroChamado;render();return}
  const ft=e.target.closest("[data-filtro-contrato]");if(ft){filtroContrato=ft.dataset.filtroContrato;render();return}
  const fo=e.target.closest("[data-filtro-or]");if(fo){filtroOrdem=fo.dataset.filtroOr;garantirLista("ordens");return}
- const os=e.target.closest("[data-or-status]");if(os){const[i,st]=os.dataset.orStatus.split(":");const ordem=db.ordens[+i];if(ordem){const anterior=ordem.status;ordem.status=st;ordem.__suja=1;salvar();render();if($("#modal-or").open)abrirOrdem(+i);if(typeof mostrarToast==="function")mostrarToast("OR Nº "+ordem.numero+" agora está "+(statusOrdemNome[st]||st)+".",()=>{ordem.status=anterior;ordem.__suja=1;salvar();render()})}return}
+ const os=e.target.closest("[data-or-status]");
+ if(os){const[i,st]=os.dataset.orStatus.split(":");const ordem=db.ordens[+i];if(!ordem)return;
+  const anterior=ordem.status;ordem.status=st;render();
+  (async()=>{
+   try{
+    const contrato=(db.contratos||[]).find(c=>String(c.id)===String(ordem.contratoId))||
+     {id:ordem.contratoId,cliente:ordem.cliente,clienteId:ordem.clienteId,tipo:ordem.tipoCadastro,contratoCodigo:ordem.contratoCodigo};
+    const cliente=resolverClienteSelecionado(ordem.clienteId,ordem.cliente);
+    await salvarOrdemServidor(ordem,contrato,cliente);
+    salvar();render();if($("#modal-or").open)abrirOrdem(+i);
+    mostrarToast("OR Nº "+ordem.numero+" agora está "+(statusOrdemNome[st]||st)+", confirmado no banco.",async()=>{
+     ordem.status=anterior;render();
+     try{await salvarOrdemServidor(ordem,contrato,cliente);salvar();render()}
+     catch(e){ordem.status=st;render();if(e.resp)mostrarErroBanco(e.contexto,e.resp)}
+    });
+   }catch(e){
+    ordem.status=anterior;render();
+    if(e&&e.resp)mostrarErroBanco(e.contexto||"mudar o status da OR",e.resp);else alert("Não foi salvo: "+(e&&e.message||e));
+   }
+  })();
+  return}
  const ov=e.target.closest("[data-or-ver]");if(ov){abrirOrdem(+ov.dataset.orVer);return}
  const oe=e.target.closest("[data-or-email]");if(oe){enviarOrdemEmail(+oe.dataset.orEmail);return}
  const onc=e.target.closest("[data-or-nova-contrato]");if(onc){abrirModalOrdem(null,+onc.dataset.orNovaContrato);return}
  const ont=e.target.closest("[data-or-novo-tipo]");if(ont){tipoOrdemPreselecionado=ont.dataset.orNovoTipo;abrirModal("ordem");return}
  const ovc=e.target.closest("[data-or-ver-contrato]");if(ovc){const c=db.contratos[+ovc.dataset.orVerContrato];filtroOrdem="todos";periodo={de:"",ate:"",status:"todos"};salvarPeriodo();$("#busca-or").value=c?c.cliente:"";abrirAba("ordens");window.inovarLog&&inovarLog("busca ORs do cliente no servidor: "+(c?c.cliente:""));return}
  const ed=e.target.closest("[data-editar-chamado]");if(ed){abrirModal("chamado",+ed.dataset.editarChamado);return}
- const dc=e.target.closest("[data-doc-chamado]");if(dc){const i=+dc.dataset.docChamado;abrirAba("documentos");prepararDocs();$("#doc-chamado").value=String(i);aplicarChamadoNoDoc();gerarDoc();return}
+ const dc=e.target.closest("[data-doc-chamado]");if(dc){const chamado=db.chamados[+dc.dataset.docChamado];abrirAba("documentos");prepararDocs();if(chamado)$("#doc-chamado").value=String(chamado.id);aplicarChamadoNoDoc();gerarDoc();return}
  const ec=e.target.closest("[data-editar-cliente]");if(ec){abrirModal("cliente",+ec.dataset.editarCliente);return}
  const xc=e.target.closest("[data-excluir-cliente]");if(xc){pedirExclusaoCliente(+xc.dataset.excluirCliente);return}
  const edg=e.target.closest("[data-editar]");if(edg){const[t,i]=edg.dataset.editar.split(":");abrirModal(t,+i);return}
@@ -1579,8 +1625,8 @@ document.addEventListener("click",e=>{
 });
 
 let exclusaoPendente=null;
-function confirmarExclusao({titulo,texto,botao,acao}){
- exclusaoPendente=acao;
+function confirmarExclusao({titulo,texto,botao,acao,tipo,registro}){
+ exclusaoPendente={acao,tipo,registro:registro?structuredClone(registro):null};
  $("#confirmacao-titulo").textContent=titulo;
  $("#confirmacao-texto").innerHTML=texto;
  $("#confirmacao-excluir").textContent=botao;
@@ -1588,11 +1634,12 @@ function confirmarExclusao({titulo,texto,botao,acao}){
 }
 function pedirExclusaoCliente(indice){
  const cliente=db.clientes[indice];if(!cliente)return;
- const vinculados=(db.chamados||[]).filter(c=>c.cliente===cliente.nome).length+(db.contratos||[]).filter(c=>c.cliente===cliente.nome).length+(db.controles||[]).filter(c=>c.cliente===cliente.nome).length+(db.ordens||[]).filter(o=>o.cliente===cliente.nome).length;
+ const vinculado=c=>String(c.clienteId||"")===String(cliente.id)||(!c.clienteId&&c.cliente===cliente.nome);
+ const vinculados=(db.chamados||[]).filter(vinculado).length+(db.contratos||[]).filter(vinculado).length+(db.controles||[]).filter(vinculado).length+(db.ordens||[]).filter(vinculado).length;
  confirmarExclusao({
   titulo:"Excluir cliente?",
   texto:`Você está prestes a excluir o cadastro de <b>${esc(cliente.nome)}</b> (${cliente.tipo==="PF"?"pessoa física":"pessoa jurídica"}).`+(vinculados?`<br>Existem ${vinculados} registro(s) vinculado(s) a este nome em chamados, contratos, controle de serviços ou ordens de repasse. Esses registros não serão apagados, apenas o cadastro do cliente.`:""),
-  botao:"Sim, excluir cliente",
+  botao:"Sim, excluir cliente",tipo:"cliente",registro:cliente,
   acao:()=>{db.clientes.splice(indice,1)}
  });
 }
@@ -1619,31 +1666,84 @@ function pedirExclusao(tipo,indice){
    const feitos=Object.keys(c.feitos||{}).length;
    return{titulo:"Excluir controle de serviço?",nome:c.cliente,detalhe:`${esc(c.servico)}, todo dia ${String(c.dia).padStart(2,"0")} do mês, contrato de ${c.meses} meses com ${feitos} mês(es) já feito(s). O histórico de meses feitos deste controle também será apagado.`,botao:"Sim, excluir controle",acao:()=>db.controles.splice(indice,1)}},
   whatsapp:()=>{const w=(db.whatsapps||[])[indice];if(!w)return null;
-   return{titulo:"Excluir número de WhatsApp?",nome:(w.nome||"WhatsApp da empresa")+" · "+fmtTel(w.numero),detalhe:`Status atual: ${waRotuloStatus[w.status]||"Desconectado"}. Só o cadastro deste número no CRM será apagado.`,botao:"Sim, excluir número",acao:()=>{db.whatsapps.splice(indice,1);if(db.whatsappAtivoId===w.id)db.whatsappAtivoId=db.whatsapps.length?db.whatsapps[0].id:""}}}
+   return{titulo:"Excluir número de WhatsApp?",nome:(w.nome||"WhatsApp da empresa")+" · "+fmtTel(w.numero),detalhe:`Sem conexão automática com o WhatsApp. Só o cadastro deste número será apagado.`,botao:"Sim, excluir número",acao:()=>{db.whatsapps.splice(indice,1);if(db.whatsappAtivoId===w.id)db.whatsappAtivoId=db.whatsapps.length?db.whatsapps[0].id:""}}}
  };
  const item=cfg[tipo]&&cfg[tipo]();if(!item)return;
+ const listas={produto:db.produtos,entrada:db.entradas,fornecedor:db.fornecedores,chamado:db.chamados,
+  contrato:db.contratos,ordem:db.ordens,controle:db.controles,whatsapp:db.whatsapps};
  confirmarExclusao({
   titulo:item.titulo,
-  texto:`Você está prestes a excluir <b>${esc(item.nome)}</b>.`+(item.detalhe?`<br>${item.detalhe}`:""),
-  botao:item.botao,
+  texto:`Você está prestes a excluir <b>${esc(item.nome)}</b>.`+(item.detalhe?`<br>${item.detalhe}`:"")+
+   `<br>A exclusão só sai da tela depois que o banco confirmar.`,
+  botao:item.botao,tipo,registro:(listas[tipo]||[])[indice],
   acao:item.acao
  });
 }
 $("#confirmacao-cancelar").addEventListener("click",()=>{exclusaoPendente=null;$("#confirmacao-exclusao").close()});
 $("#confirmacao-exclusao").addEventListener("close",()=>{exclusaoPendente=null});
-$("#confirmacao-excluir").addEventListener("click",()=>{
- const acao=exclusaoPendente;exclusaoPendente=null;
- if(acao){
-  let copia=null;
-  try{copia=structuredClone({clientes:db.clientes,chamados:db.chamados,produtos:db.produtos,entradas:db.entradas,fornecedores:db.fornecedores,contratos:db.contratos,ordens:db.ordens,controles:db.controles,whatsapps:db.whatsapps})}catch(e){}
-  acao();salvar();render();
-  if(typeof mostrarToast==="function")mostrarToast("Registro excluído nesta tela.",copia?()=>{Object.assign(db,copia);salvar();render()}:null);
+async function excluirRegistroServidor(tipo,registro){
+ if(tipo==="cliente")return excluirServidor("clientes",registro.id,"excluir o cliente "+(registro.nome||"")+" da tabela clientes");
+ if(tipo==="produto")return excluirServidor("produtos",registro.id,"excluir o produto "+(registro.nome||"")+" da tabela produtos");
+ if(tipo==="contrato")return excluirServidor("contratos_os",registro.id,"excluir o contrato de "+(registro.cliente||"")+" da tabela contratos_os");
+ if(tipo==="ordem")return excluirServidor(registro.tabelaServidor||(registro.tipoCadastro==="contrato"?"contratos_os":"ordens_servico"),
+  registro.idServidor,"excluir a OR Nº "+registro.numero+" do banco");
+ return excluirModuloJsonb(tipo,registro);
+}
+async function recriarRegistroServidor(tipo,registro){
+ if(tipo==="cliente")return persistirClienteServidor(registro);
+ if(tipo==="produto")return salvarProdutoServidor(registro);
+ if(tipo==="contrato")return salvarContratoServidor(registro);
+ if(tipo==="ordem"){
+  const contrato=(db.contratos||[]).find(c=>String(c.id)===String(registro.contratoId))||
+   {id:registro.contratoId,cliente:registro.cliente,clienteId:registro.clienteId,tipo:registro.tipoCadastro,contratoCodigo:registro.contratoCodigo};
+  const cliente=resolverClienteSelecionado(registro.clienteId,registro.cliente);
+  return salvarOrdemServidor(registro,contrato,cliente,true);
  }
+ return salvarModuloJsonb(tipo,registro);
+}
+$("#confirmacao-excluir").addEventListener("click",async()=>{
+ const pendente=exclusaoPendente;exclusaoPendente=null;
  $("#confirmacao-exclusao").close();
+ if(!pendente)return;
+ const {acao,tipo,registro}=pendente;
+ let copia=null;
+ try{copia=structuredClone({clientes:db.clientes,chamados:db.chamados,produtos:db.produtos,entradas:db.entradas,fornecedores:db.fornecedores,contratos:db.contratos,ordens:db.ordens,controles:db.controles,whatsapps:db.whatsapps,whatsappAtivoId:db.whatsappAtivoId})}catch(e){}
+ try{
+  await excluirRegistroServidor(tipo,registro);
+ }catch(e){
+  render();
+  if(e&&e.resp)mostrarErroBanco(e.contexto||"excluir o registro",e.resp,"O registro continua na tela e no banco, nada foi excluído.");
+  else alert("Não foi excluído: "+(e&&e.message||e)+"\nO registro continua na tela.");
+  return;
+ }
+ acao();invalidarCacheListas();salvar();render();
+ const afetados=tipo==="entrada"&&registro.produtoId?[registro.produtoId]
+  :(tipo==="chamado"||tipo==="ordem")?idsProdutosAfetados(registro.produtos):[];
+ if(afetados.length){
+  try{await persistirEstoqueProdutos(afetados);salvar();render()}
+  catch(e){
+   if(e&&e.resp)mostrarErroBanco(e.contexto||"devolver o estoque",e.resp,"O registro já foi excluído do banco; só o ajuste de estoque não confirmou.");
+   else alert("Registro excluído, mas o estoque não confirmou: "+(e&&e.message||e));
+  }
+ }
+ if(typeof mostrarToast==="function")mostrarToast("Registro excluído e confirmado no banco.",copia?async()=>{
+  try{
+   await recriarRegistroServidor(tipo,structuredClone(registro));
+   Object.assign(db,copia);
+   await persistirEstoqueProdutos((copia.produtos||[]).map(p=>p.id));
+   invalidarCacheListas();salvar();render();limparErroBanco();
+   mostrarToast("Exclusão desfeita e confirmada no banco.");
+  }catch(e){
+   if(e&&e.resp)mostrarErroBanco(e.contexto||"desfazer a exclusão",e.resp,"O registro não voltou; confira antes de mexer de novo.");
+   else alert("Não foi possível desfazer a exclusão: "+(e&&e.message||e));
+   render();
+  }
+ }:null);
 });
 
 const campo=(nome,rotulo,tipo="text",extra="")=>`<label>${rotulo}</label><input name="${nome}" type="${tipo}" ${extra}>`;
-const opcoesClientes=sel=>db.clientes.map(c=>`<option ${c.nome===sel?"selected":""}>${esc(c.nome)}</option>`).join("");
+const rotuloClienteOpcao=c=>esc(c.nome)+(c.doc?" · "+esc(mascaraDocumento(c.doc)):c.tel?" · "+esc(c.tel):" · código "+esc(String(c.id||"").slice(0,8)));
+const opcoesClientes=(selId,selNome)=>`<option value="">Selecione o cliente</option>`+db.clientes.map(c=>`<option value="${esc(c.id)}" ${String(c.id)===String(selId||"")||(!selId&&selNome&&c.nome===selNome&&db.clientes.filter(x=>x.nome===selNome).length===1)?"selected":""}>${rotuloClienteOpcao(c)}</option>`).join("");
 function secaoProdutosChamado(chamado,rotulo="Produtos do estoque usados neste chamado"){
  const usados={};(chamado&&chamado.produtos||[]).forEach(pr=>usados[pr.produtoId]=pr);
  if(!db.produtos.length)return `<div class="secao-produtos"><label>${rotulo}</label><div class="vazio">Nenhum produto cadastrado no estoque. Cadastre em Produtos para poder adicionar aqui.</div></div>`;
@@ -1682,7 +1782,7 @@ function htmlChamado(chamado){
  chamado=chamado||{};
  return `
    <label>Título</label><input name="titulo" required placeholder="Ex.: Dedetização de baratas" value="${esc(chamado.titulo||"")}">
-   <label>Cliente</label><select name="cliente">${opcoesClientes(chamado.cliente)}</select>
+   <label>Cliente</label><select name="clienteId" required>${opcoesClientes(chamado.clienteId,chamado.cliente)}</select>
    <div class="grade"><div><label>Data</label><input name="data" type="date" value="${esc(chamado.data||iso(hoje))}"></div>
    <div><label>Status</label><select name="status">${Object.entries(statusNome).map(([v,n])=>`<option value="${v}" ${chamado.status===v?"selected":""}>${n}</option>`).join("")}</select></div></div>
    <label>Observação</label><textarea name="obs" rows="2">${esc(chamado.obs||"")}</textarea>
@@ -1694,12 +1794,24 @@ function htmlChamado(chamado){
    coluna ainda nao existir no banco, o sistema avisa no log e na tela,
    sem quebrar o resto. ===== */
 async function sbRestDetalhe(caminho,opcoes,jaRenovou){
+ const metodo=String((opcoes&&opcoes.method)||"GET").toUpperCase();
  const token=sessaoSupabase&&sessaoSupabase.access_token;
- const r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
-  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
-   "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}},rotuloLeitura(caminho));
+ /* Auditoria 2026-12-29: nenhuma escrita sai sem o token da sessao.
+    Sem sessao, nada e enviado e quem chamou mostra o erro na tela. */
+ if(!["GET","HEAD"].includes(metodo)&&!token){
+  return {ok:false,status:401,dados:{message:"Sessão expirada ou ausente. Entre de novo para salvar."},
+   texto:"sem-token-sessao",total:null,semSessao:true};
+ }
+ let r;
+ try{
+  r=await fetchLeitura(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
+   headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
+    "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}},rotuloLeitura(caminho));
+ }catch(e){
+  return {ok:false,status:0,dados:{message:"Falha de rede: "+(e&&e.message||e)},texto:String(e&&e.message||e),total:null};
+ }
  if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
-  if(await renovarSessaoSupabase())return sbRestDetalhe(caminho,opcoes,true);
+  try{if(await renovarSessaoSupabase())return sbRestDetalhe(caminho,opcoes,true)}catch(e){}
  }
  const texto=await r.text().catch(()=>"");
  let dados=null;try{dados=texto?JSON.parse(texto):null}catch(e){}
@@ -1718,6 +1830,155 @@ function ehErroTabelaAusente(resp,tabela){
  return resp.status===404||t.includes("pgrst205")||t.includes("42p01")||
   (t.includes(String(tabela||"").toLowerCase())&&(t.includes("does not exist")||t.includes("could not find")||t.includes("schema cache")));
 }
+
+/* ===== Auditoria 2026-12-29: escrita confirmada, modulos no banco =====
+   Regra unica: sucesso so depois que o banco confirma a linha
+   (Prefer: return=representation e pelo menos 1 linha de volta, ou
+   contagem exata conferida no lote). Erro aparece na tela, o dado
+   local fica preservado e nada finge que salvou.
+   Modulos antes so locais gravam em tabelas jsonb criadas pelo SQL
+   paralelo, exatamente: chamados, controles_servico, fornecedores,
+   estoque_movimentos, whatsapp_numeros, relatorios_whatsapp.
+   Colunas assumidas em cada uma: id uuid, dados jsonb,
+   criado_em timestamptz, atualizado_em timestamptz. */
+const ehUuidAuditoria=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||""));
+function novoUuidAuditoria(){
+ if(window.crypto&&crypto.randomUUID)return crypto.randomUUID();
+ const b=new Uint8Array(16);crypto.getRandomValues(b);
+ b[6]=(b[6]&0x0f)|0x40;b[8]=(b[8]&0x3f)|0x80;
+ const h=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+ return h.slice(0,8)+"-"+h.slice(8,12)+"-"+h.slice(12,16)+"-"+h.slice(16,20)+"-"+h.slice(20);
+}
+function mensagemErroBanco(resp){
+ const d=resp&&resp.dados;
+ const bruto=(d&&(d.message||d.msg||d.error_description||d.hint))||"";
+ return String(bruto).replace(/\s+/g," ").slice(0,220);
+}
+function mostrarErroBanco(contexto,resp,extra){
+ let motivo;
+ if(resp&&resp.semSessao)motivo="sua sessão expirou ou não foi encontrada. Entre de novo e tente salvar outra vez";
+ else if(resp&&ehErroTabelaAusente(resp,""))motivo="a tabela ainda não existe no banco (rode o SQL dos módulos) e o servidor respondeu "+resp.status;
+ else if(resp&&resp.status===0)motivo="falha de rede, o servidor não respondeu";
+ else if(resp&&(resp.status===401||resp.status===403))motivo="o banco recusou por permissão ou sessão (resposta "+resp.status+")";
+ else motivo="o servidor respondeu "+((resp&&resp.status)||"sem resposta");
+ const detalhe=mensagemErroBanco(resp);
+ const texto="Não foi salvo no banco: "+contexto+". Motivo: "+motivo+"."+
+  (detalhe?" Detalhe do servidor: "+detalhe+".":"")+
+  " O que você digitou continua nesta tela, nada foi dado como salvo."+(extra?" "+extra:"");
+ window.inovarLog&&inovarLog("ERRO escrita confirmada: "+contexto+" status="+((resp&&resp.status)||0));
+ const caixa=$("#aviso-banco");
+ if(caixa){caixa.className="aviso";caixa.style.display="block";caixa.textContent=texto}
+ alert(texto);
+ return texto;
+}
+function limparErroBanco(){const caixa=$("#aviso-banco");if(caixa){caixa.style.display="none";caixa.textContent=""}}
+function exigirConfirmacaoBanco(resp,contexto,minimo){
+ const min=minimo===undefined?1:minimo;
+ if(!resp||!resp.ok){const e=new Error(contexto);e.resp=resp;e.contexto=contexto;throw e}
+ if(Array.isArray(resp.dados)&&resp.dados.length<min){
+  const e=new Error(contexto);e.contexto=contexto;
+  e.resp={ok:false,status:resp.status,dados:{message:"o banco não devolveu a linha gravada (permissão ou registro não encontrado)"},texto:resp.texto||""};
+  throw e;
+ }
+ if(resp.dados===null||resp.dados===undefined){
+  const e=new Error(contexto);e.contexto=contexto;
+  e.resp={ok:false,status:resp.status,dados:{message:"o banco não confirmou a gravação"},texto:resp.texto||""};
+  throw e;
+ }
+ return resp;
+}
+async function escritaConfirmada(caminho,opcoes,contexto,minimo){
+ const op={...(opcoes||{}),headers:{Prefer:"return=representation",...((opcoes&&opcoes.headers)||{})}};
+ const resp=await sbRestDetalhe(caminho,op);
+ return exigirConfirmacaoBanco(resp,contexto,minimo);
+}
+async function excluirServidor(tabela,id,contexto){
+ if(!ehUuidAuditoria(id)){
+  const e=new Error(contexto);e.contexto=contexto;
+  e.resp={ok:false,status:0,dados:{message:"este registro não tem código do banco, então a exclusão não pôde ser confirmada"},texto:"sem-uuid"};
+  throw e;
+ }
+ return escritaConfirmada(tabela+"?id=eq."+encodeURIComponent(id),{method:"DELETE"},contexto,1);
+}
+const MODULOS_JSONB={
+ chamado:{tabela:"chamados",lista:()=>db.chamados,rotulo:"chamado"},
+ controle:{tabela:"controles_servico",lista:()=>db.controles,rotulo:"controle de serviço"},
+ fornecedor:{tabela:"fornecedores",lista:()=>db.fornecedores,rotulo:"fornecedor"},
+ entrada:{tabela:"estoque_movimentos",lista:()=>db.entradas,rotulo:"entrada de estoque"},
+ whatsapp:{tabela:"whatsapp_numeros",lista:()=>db.whatsapps,rotulo:"número de WhatsApp"},
+ relatorio:{tabela:"relatorios_whatsapp",lista:()=>db.relatoriosWhatsApp,rotulo:"histórico de relatório"}
+};
+function dadosLimposJsonb(registro){
+ const limpo={};
+ Object.keys(registro||{}).forEach(k=>{if(!k.startsWith("__"))limpo[k]=registro[k]});
+ return JSON.parse(JSON.stringify(limpo));
+}
+async function salvarModuloJsonb(tipo,registro){
+ const cfg=MODULOS_JSONB[tipo];if(!cfg)throw new Error("módulo desconhecido "+tipo);
+ if(!ehUuidAuditoria(registro.id))registro.id=novoUuidAuditoria();
+ const corpo={id:registro.id,dados:dadosLimposJsonb(registro),atualizado_em:new Date().toISOString()};
+ let resp=await sbRestDetalhe(cfg.tabela+"?id=eq."+encodeURIComponent(registro.id),
+  {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)});
+ if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados.length===0){
+  /* Registro local antigo, ainda fora do banco: entra agora, com
+     criado_em de hoje. Edicao nunca mexe no criado_em original. */
+  resp=await sbRestDetalhe(cfg.tabela,
+   {method:"POST",headers:{Prefer:"return=representation"},
+    body:JSON.stringify({...corpo,criado_em:registro.__criadoEm||new Date().toISOString()})});
+ }
+ exigirConfirmacaoBanco(resp,"salvar "+cfg.rotulo+" na tabela "+cfg.tabela,1);
+ registro.__noBanco=true;
+ return registro;
+}
+async function excluirModuloJsonb(tipo,registro){
+ const cfg=MODULOS_JSONB[tipo];if(!cfg)throw new Error("módulo desconhecido "+tipo);
+ if(ehUuidAuditoria(registro&&registro.id)){
+  await excluirServidor(cfg.tabela,registro.id,"excluir "+cfg.rotulo+" da tabela "+cfg.tabela);
+  return;
+ }
+ /* Sem uuid nunca esteve no banco. So apaga local se a tabela existe;
+    se ela nao existe, erro honesto e o dado local fica. */
+ const sonda=await sbRestDetalhe(cfg.tabela+"?select=id&limit=1");
+ if(!sonda||!sonda.ok){
+  const e=new Error("excluir "+cfg.rotulo);e.contexto="excluir "+cfg.rotulo+" da tabela "+cfg.tabela;e.resp=sonda;throw e;
+ }
+}
+let __modulosCarregando=null;
+async function carregarModulosJsonb(){
+ if(__modulosCarregando)return __modulosCarregando;
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
+ __modulosCarregando=(async()=>{
+  const ausentes=[];
+  for(const [tipo,cfg] of Object.entries(MODULOS_JSONB)){
+   const resp=await sbRestDetalhe(cfg.tabela+"?select=id,dados,criado_em,atualizado_em&order=atualizado_em.desc&limit=1000");
+   if(!resp||!resp.ok){ausentes.push(cfg.tabela+" ("+((resp&&resp.status)||"sem resposta")+")");continue}
+   const doBanco=(Array.isArray(resp.dados)?resp.dados:[]).map(r=>({...((r.dados&&typeof r.dados==="object")?r.dados:{}),id:r.id,__noBanco:true,__criadoEm:r.criado_em||""}));
+   const idsBanco=new Set(doBanco.map(r=>String(r.id)));
+   const lista=cfg.lista()||[];
+   /* Local que ja esteve no banco e sumiu la foi excluido: nao ressuscita.
+      Local nunca confirmado fica preservado, marcado pendente. */
+   const locaisPendentes=lista.filter(r=>!idsBanco.has(String(r.id))&&!r.__noBanco);
+   const mesclada=[...doBanco,...locaisPendentes];
+   if(tipo==="chamado")db.chamados=mesclada;
+   else if(tipo==="controle")db.controles=mesclada;
+   else if(tipo==="fornecedor")db.fornecedores=mesclada;
+   else if(tipo==="entrada")db.entradas=mesclada;
+   else if(tipo==="whatsapp"){db.whatsapps=mesclada;if(!mesclada.some(w=>w.id===db.whatsappAtivoId))db.whatsappAtivoId=mesclada.length?mesclada[0].id:""}
+   else if(tipo==="relatorio")db.relatoriosWhatsApp=mesclada;
+   window.inovarLog&&inovarLog("modulo "+cfg.tabela+": "+doBanco.length+" do banco, "+locaisPendentes.length+" local(is) pendente(s) preservado(s)");
+  }
+  if(ausentes.length){
+   const caixa=$("#aviso-banco");
+   const texto="Atenção: estas tabelas ainda não responderam no banco: "+ausentes.join(", ")+
+    ". Os dados locais foram preservados nesta tela, mas salvar nesses módulos só confirma depois que o SQL criar as tabelas.";
+   if(caixa){caixa.className="aviso";caixa.style.display="block";caixa.textContent=texto}
+   window.inovarLog&&inovarLog("modulos sem tabela/resposta: "+ausentes.join(", "));
+  }else limparErroBanco();
+  salvar();render();
+ })();
+ try{return await __modulosCarregando}finally{__modulosCarregando=null}
+}
+
 const soDigitos=v=>String(v??"").replace(/\D/g,"");
 function mascaraDocumento(v){
  const d=soDigitos(v).slice(0,14);
@@ -1811,90 +2072,117 @@ function preencherSelectsProfissionais(){
 }
 async function vincularProfissionalOrdemServidor(ordem){
  if(!ordem||!ordem.tabelaServidor||!ordem.idServidor){
-  window.inovarLog&&inovarLog("vinculo OR "+(ordem&&ordem.numero)+": OR sem registro no servidor, vinculo ficou so nesta tela");
-  return {ok:false,motivo:"sem-servidor"};
+  const e=new Error("vincular prestador");e.contexto="vincular o prestador à OR Nº "+(ordem&&ordem.numero);
+  e.resp={ok:false,status:0,dados:{message:"OR sem registro no banco"},texto:"sem-servidor"};throw e;
  }
  const resp=await sbRestDetalhe(ordem.tabelaServidor+"?id=eq."+encodeURIComponent(ordem.idServidor),
   {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({profissional_id:ordem.profissionalId||null})});
- if(resp.ok){
-  window.inovarLog&&inovarLog("vinculo OR "+ordem.numero+" em "+ordem.tabelaServidor+": "+(ordem.profissionalId?("profissional "+(nomeProfissional(ordem.profissionalId)||"vinculado")):"vinculo removido"));
-  return {ok:true};
- }
- if(ehErroColunaAusente(resp,"profissional_id")){
-  window.inovarLog&&inovarLog("vinculo OR "+ordem.numero+": coluna profissional_id ainda nao existe em "+ordem.tabelaServidor+". Rode o SQL do vinculo no Supabase e salve a OR de novo. O resto da OR foi salvo normalmente.");
-  return {ok:false,motivo:"coluna-ausente"};
- }
- window.inovarLog&&inovarLog("ERRO vinculo OR "+ordem.numero+": servidor respondeu "+resp.status);
- return {ok:false,motivo:"erro-"+resp.status};
+ exigirConfirmacaoBanco(resp,"vincular o prestador à OR Nº "+ordem.numero+" em "+ordem.tabelaServidor,1);
+ return {ok:true};
 }
-function filtroLoteOrs(){
+function filtroLoteOrs(uid){
  const equipe=($("#lote-equipe")&&$("#lote-equipe").value||"").trim();
  const de=$("#lote-de")&&$("#lote-de").value,ate=$("#lote-ate")&&$("#lote-ate").value;
  const f=[];
- if(equipe)f.push("equipe=ilike."+encodeURIComponent(equipe));
+ if(equipe)f.push("equipe=ilike."+encodeURIComponent(equipe.replace(/[%_\\]/g,"\\$&")));
  if(de)f.push("data=gte."+de);
  if(ate)f.push("data=lte."+ate);
+ /* So conta e altera quem ainda nao esta vinculado a este prestador. */
+ if(uid)f.push("or=(profissional_id.is.null,profissional_id.neq."+encodeURIComponent(uid)+")");
  return {equipe,de,ate,query:f.join("&")};
+}
+async function contarLoteOrs(filtro){
+ const partes=[];
+ for(const tabela of ["contratos_os","ordens_servico"]){
+  const resp=await sbRestDetalhe(tabela+"?select=id&limit=1"+(filtro.query?"&"+filtro.query:""),
+   {method:"GET",headers:{Prefer:"count=exact"}});
+  if(!resp||!resp.ok||resp.total==null){
+   const e=new Error("conferir lote");e.contexto="conferir as ORs do lote em "+tabela;e.resp=resp;throw e;
+  }
+  partes.push({tabela,total:resp.total});
+ }
+ return partes;
 }
 let __loteConferido=null;
 async function conferirLoteOrs(){
  const msg=$("#lote-msg"),btn=$("#lote-aplicar");
  const uid=$("#lote-profissional").value;
- const filtro=filtroLoteOrs();
+ const filtro=filtroLoteOrs(uid);
  btn.disabled=true;__loteConferido=null;
  if(!uid){msg.textContent="Selecione o profissional que vai receber o vínculo.";return}
- if(!filtro.equipe&&!filtro.de&&!filtro.ate){msg.textContent="Informe a equipe ou o período das ORs para conferir.";return}
+ if(!filtro.equipe){msg.textContent="Informe a equipe das ORs para conferir o vínculo em lote.";return}
  if(filtro.de&&filtro.ate&&filtro.de>filtro.ate){msg.textContent="A data inicial está depois da data final. Corrija o período.";return}
  msg.textContent="Conferindo no servidor...";
- const partes=[];
- for(const tabela of ["contratos_os","ordens_servico"]){
-  const resp=await sbRestDetalhe(tabela+"?select=id&limit=1"+(filtro.query?"&"+filtro.query:""),
-   {method:"GET",headers:{Prefer:"count=exact"}}).catch(()=>null);
-  if(!resp||!resp.ok){
-   window.inovarLog&&inovarLog("lote vinculo: nao foi possivel contar "+tabela+" ("+((resp&&resp.status)||"sem resposta")+")");
-   msg.textContent="Não foi possível conferir agora. Confira a conexão e tente de novo.";
-   return;
-  }
-  partes.push({tabela,total:resp.total==null?0:resp.total});
+ let partes;
+ try{partes=await contarLoteOrs(filtro)}
+ catch(e){
+  msg.textContent="Não foi possível conferir agora. Confira a conexão e tente de novo. Nada foi alterado.";
+  window.inovarLog&&inovarLog("ERRO lote conferir: "+((e.resp&&e.resp.status)||e.message));
+  return;
  }
  const total=partes.reduce((t,p)=>t+p.total,0);
  __loteConferido={uid,filtro,partes,total};
  const nome=nomeProfissional(uid)||"o profissional selecionado";
+ const periodoTxt=(filtro.de||filtro.ate)?", de "+(filtro.de?fmtData(filtro.de):"início")+" até "+(filtro.ate?fmtData(filtro.ate):"hoje"):", sem filtro de período";
  msg.textContent=total
-  ?"Serão afetadas "+total+" OR(s): "+partes[0].total+" de contrato e "+partes[1].total+" avulsa(s), vinculadas a "+nome+". Confira equipe e período e toque em Aplicar vínculo."
-  :"Nenhuma OR encontrada com essa equipe e esse período. Nada será alterado.";
+  ?"Conferido no banco: serão vinculadas "+total+" OR(s) da equipe "+filtro.equipe+periodoTxt+": "+
+   partes[0].total+" de contrato e "+partes[1].total+" avulsa(s), para "+nome+
+   ". OR já vinculada a ele não entra na conta. Confira e toque em Aplicar vínculo."
+  :"Nenhuma OR da equipe "+filtro.equipe+periodoTxt+" está sem esse vínculo. Nada será alterado.";
  btn.disabled=!total;
- window.inovarLog&&inovarLog("lote vinculo conferido: "+total+" OR(s) ("+partes.map(p=>p.tabela+"="+p.total).join(", ")+") para "+nome);
+ window.inovarLog&&inovarLog("lote vinculo conferido: equipe="+filtro.equipe+" total="+total+" para "+nome);
 }
 async function aplicarLoteOrs(){
  const msg=$("#lote-msg"),btn=$("#lote-aplicar");
  if(!__loteConferido){msg.textContent="Confira quantas ORs serão afetadas antes de aplicar.";return}
- const {uid,filtro,total}=__loteConferido;
+ const {uid,filtro,partes,total}=__loteConferido;
  const nome=nomeProfissional(uid)||"o profissional selecionado";
- if(!confirm("Vincular "+total+" OR(s) a "+nome+"? O prestador passa a ver essas ORs no aplicativo dele."))return;
- btn.disabled=true;msg.textContent="Aplicando o vínculo no servidor...";
- const resultados=[];
- for(const tabela of ["contratos_os","ordens_servico"]){
-  const resp=await sbRestDetalhe(tabela+(filtro.query?"?"+filtro.query:""),
-   {method:"PATCH",headers:{Prefer:"return=minimal,count=exact"},body:JSON.stringify({profissional_id:uid})}).catch(()=>null);
-  if(resp&&resp.ok){
-   resultados.push(tabela+": "+(resp.total==null?"atualizadas":resp.total+" OR(s) vinculada(s)"));
-   window.inovarLog&&inovarLog("lote vinculo aplicado em "+tabela+": "+resp.total+" OR(s) para "+nome);
-  }else if(resp&&ehErroColunaAusente(resp,"profissional_id")){
-   resultados.push(tabela+": coluna profissional_id ainda não existe, rode o SQL do vínculo e aplique de novo");
-   window.inovarLog&&inovarLog("lote vinculo: coluna profissional_id ainda nao existe em "+tabela+". Rode o SQL do vinculo no Supabase.");
+ if(!confirm("Vincular "+total+" OR(s) da equipe "+filtro.equipe+" a "+nome+"? O prestador passa a ver essas ORs no aplicativo dele."))return;
+ btn.disabled=true;msg.textContent="Reconferindo e aplicando o vínculo no servidor...";
+ let reconferido;
+ try{reconferido=await contarLoteOrs(filtro)}
+ catch(e){msg.textContent="Não foi possível reconferir agora. Nada foi aplicado; confira de novo.";return}
+ const totalAgora=reconferido.reduce((t,p)=>t+p.total,0);
+ if(totalAgora!==total||reconferido.some((p,i)=>p.total!==partes[i].total)){
+  __loteConferido=null;
+  msg.textContent="A quantidade mudou desde a conferência: era "+total+", agora é "+totalAgora+
+   ". Nada foi aplicado. Confira de novo para ver o número atual.";
+  return;
+ }
+ const resultados=[];let tudoOk=true;
+ for(const parte of partes){
+  if(!parte.total){resultados.push(parte.tabela+": 0 OR(s)");continue}
+  const resp=await sbRestDetalhe(parte.tabela+(filtro.query?"?"+filtro.query:""),
+   {method:"PATCH",headers:{Prefer:"return=minimal,count=exact"},body:JSON.stringify({profissional_id:uid})});
+  if(resp&&resp.ok&&resp.total===parte.total){
+   resultados.push(parte.tabela+": "+resp.total+" OR(s) vinculada(s) e conferida(s)");
   }else{
-   resultados.push(tabela+": servidor respondeu "+((resp&&resp.status)||"sem resposta"));
-   window.inovarLog&&inovarLog("ERRO lote vinculo em "+tabela+": "+((resp&&resp.status)||"sem resposta"));
+   tudoOk=false;
+   resultados.push(parte.tabela+": NÃO confirmou ("+((resp&&resp.status)||"sem resposta")+
+    (resp&&resp.total!=null?", banco contou "+resp.total+" de "+parte.total:"")+")");
+   window.inovarLog&&inovarLog("ERRO lote aplicar em "+parte.tabela+": status="+((resp&&resp.status)||0)+" total="+((resp&&resp.total)));
   }
  }
- msg.textContent="Resultado do vínculo em lote. "+resultados.join(". ")+".";
+ msg.textContent=(tudoOk?"Vínculo em lote aplicado e conferido no banco. ":"Vínculo em lote com problema, confira: ")+
+  resultados.join(". ")+".";
+ if(tudoOk){
+  (db.ordens||[]).forEach(o=>{
+   if(String(o.equipe||"").toLowerCase()===filtro.equipe.toLowerCase()&&
+      (!filtro.de||String(o.data||"")>=filtro.de)&&(!filtro.ate||String(o.data||"")<=filtro.ate)){
+    o.profissionalId=uid;o.profissionalNome=nome;
+   }
+  });
+  mostrarToast(total+" OR(s) da equipe "+filtro.equipe+" vinculada(s) a "+nome+", conferido no banco.");
+ }
  __loteConferido=null;
- [...__cacheListas.keys()].filter(k=>k.startsWith("ordens|")).forEach(k=>__cacheListas.delete(k));
+ invalidarCacheListas("ordens|");
  garantirLista("ordens",true);
 }
 async function persistirClienteServidor(cliente){
- if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase)){
+  const e=new Error("salvar cliente");e.contexto="salvar o cliente "+(cliente.nome||"");
+  e.resp={ok:false,status:401,dados:{message:"Sessão expirada ou ausente. Entre de novo para salvar."},texto:"sem-token-sessao",semSessao:true};throw e;
+ }
  const completo={nome:cliente.nome,tipo:cliente.tipo,cpf_cnpj:cliente.doc||null,
   endereco:cliente.endereco||null,logradouro:cliente.logradouro||null,numero:cliente.numero||null,
   complemento:cliente.complemento||null,bairro:cliente.bairro||null,cidade:cliente.cidade||null,
@@ -1902,10 +2190,17 @@ async function persistirClienteServidor(cliente){
   telefone:cliente.tel||null,observacoes:cliente.ocorrencia||null};
  const minimo={nome:cliente.nome,tipo:cliente.tipo,endereco:cliente.endereco||null,email:cliente.email||null};
  const ehUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||""));
+ /* Coluna criado_em sem default de proposito (migrados sem data ficam
+    nulos): cliente novo manda a data de hoje explicitamente. */
+ if(!ehUuid(cliente.id)){const agora=new Date().toISOString();completo.criado_em=agora;minimo.criado_em=agora}
  let resp;
  if(ehUuid(cliente.id)){
   resp=await sbRestDetalhe("clientes?id=eq."+encodeURIComponent(cliente.id),
    {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(completo)}).catch(()=>null);
+  if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados.length===0){
+   resp=await sbRestDetalhe("clientes",{method:"POST",headers:{Prefer:"return=representation"},
+    body:JSON.stringify({id:cliente.id,...completo,criado_em:cliente.criadoEm?new Date(cliente.criadoEm+"T12:00:00").toISOString():new Date().toISOString()})}).catch(()=>null);
+  }
   if(resp&&!resp.ok&&ehErroColunaAusente(resp,"cpf_cnpj")){
    window.inovarLog&&inovarLog("cliente "+cliente.nome+": colunas de endereco e documento ainda nao existem. Rode supabase-clientes-endereco-documento.sql. Salvando o basico.");
    resp=await sbRestDetalhe("clientes?id=eq."+encodeURIComponent(cliente.id),
@@ -1919,9 +2214,199 @@ async function persistirClienteServidor(cliente){
   }
   if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados[0])cliente.id=resp.dados[0].id;
  }
- if(resp&&resp.ok)window.inovarLog&&inovarLog("cliente salvo no servidor: "+cliente.nome+(cliente.doc?", documento preenchido":", sem documento")+(cliente.endereco?", endereco preenchido":", sem endereco"));
- else window.inovarLog&&inovarLog("ERRO salvar cliente "+cliente.nome+" no servidor: "+((resp&&resp.status)||"sem resposta")+". O cadastro ficou nesta tela, tente salvar de novo.");
+ exigirConfirmacaoBanco(resp,"salvar o cliente "+(cliente.nome||"")+" na tabela clientes",1);
+ if(Array.isArray(resp.dados)&&resp.dados[0]&&resp.dados[0].id)cliente.id=resp.dados[0].id;
+ window.inovarLog&&inovarLog("cliente salvo e confirmado no servidor: "+cliente.nome);
+ return cliente;
 }
+
+/* ===== Produto, contrato e OR gravando no banco, confirmados =====
+   Colunas assumidas alem das ja usadas no codigo (SQL paralelo):
+   produtos: unidade, solvente, classe_toxicologica, antidotos,
+     diluicao, registro, concentracao, fornecedor, valor, dados_extra
+     jsonb, atualizado_em.
+   contratos_os: cliente_telefone, endereco, contrato_id, valor,
+     pragas, fotos jsonb, produtos jsonb, assinatura_aplicador,
+     assinatura_cliente, dados_extra jsonb.
+   ordens_servico: contrato_id, contrato_codigo, data_emissao,
+     assinatura_aplicador, assinatura_cliente, dados_extra jsonb,
+     atualizado_em. */
+function clientePorIdAuditoria(id){
+ if(!id)return null;
+ return (db.clientes||[]).find(c=>String(c.id)===String(id))||null;
+}
+function clienteDaOrdem(o){
+ return clientePorIdAuditoria(o&&o.clienteId)||clientePorNome(o&&o.cliente);
+}
+function resolverClienteSelecionado(clienteId,nomeLegado){
+ const porId=clientePorIdAuditoria(clienteId);
+ if(porId)return porId;
+ if(clienteId)throw new Error("O cliente selecionado não está mais na lista. Recarregue os clientes e escolha de novo pelo código do cadastro.");
+ const legado=clientePorNome(nomeLegado);
+ if(legado&&legado.id&&!legado.__homonimo)return legado;
+ throw new Error("Escolha o cliente pelo cadastro. Nome repetido ou sem vínculo não é aceito, para não misturar homônimo.");
+}
+async function salvarProdutoServidor(produto){
+ if(!ehUuidAuditoria(produto.id))produto.id=novoUuidAuditoria();
+ const corpo={id:produto.id,nome:produto.nome,categoria:produto.tipo||null,
+  grupo_quimico:produto.grupoQuimico||null,principio_ativo:produto.principioAtivo||null,
+  modo_aplicacao:produto.aplicacao||null,unidade:unidadeNorm(produto.unidade),
+  estoque:+produto.estoque||0,estoque_minimo:+produto.minimo||0,
+  validade:produto.validade||null,solvente:produto.solvente||null,
+  classe_toxicologica:produto.classeToxicologica||null,antidotos:produto.antidotos||produto.infoMedica||null,
+  diluicao:produto.diluicao||null,registro:produto.registro||null,
+  concentracao:produto.concentracao||null,fornecedor:produto.fornecedor||null,
+  valor:produto.valor===""||produto.valor==null?null:+produto.valor,
+  dados_extra:{criadoEm:produto.criadoEm||""},atualizado_em:new Date().toISOString()};
+ let resp=await sbRestDetalhe("produtos?id=eq."+encodeURIComponent(produto.id),
+  {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)});
+ if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados.length===0){
+  resp=await sbRestDetalhe("produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)});
+ }
+ exigirConfirmacaoBanco(resp,"salvar o produto "+(produto.nome||"")+" na tabela produtos",1);
+ if(typeof __estoqueSincronizado!=="undefined")__estoqueSincronizado[produto.id]=produto.estoque;
+ return produto;
+}
+async function persistirEstoqueProdutos(ids){
+ const unicos=[...new Set((ids||[]).filter(Boolean).map(String))];
+ for(const id of unicos){
+  const p=(db.produtos||[]).find(x=>String(x.id)===id);
+  if(!p)continue;
+  if(!ehUuidAuditoria(p.id)){await salvarProdutoServidor(p);continue}
+  const resp=await sbRestDetalhe("produtos?id=eq."+encodeURIComponent(p.id),
+   {method:"PATCH",headers:{Prefer:"return=representation"},
+    body:JSON.stringify({estoque:+p.estoque||0,validade:p.validade||null,atualizado_em:new Date().toISOString()})});
+  if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados.length===0){await salvarProdutoServidor(p);continue}
+  exigirConfirmacaoBanco(resp,"atualizar o estoque de "+(p.nome||"")+" na tabela produtos",1);
+  if(typeof __estoqueSincronizado!=="undefined")__estoqueSincronizado[p.id]=p.estoque;
+ }
+}
+function idsProdutosAfetados(...listas){
+ const ids=[];
+ listas.forEach(lista=>(lista||[]).forEach(pr=>{if(pr&&pr.produtoId)ids.push(pr.produtoId)}));
+ return ids;
+}
+async function salvarContratoServidor(contrato){
+ if(!ehUuidAuditoria(contrato.id))contrato.id=novoUuidAuditoria();
+ const cliente=resolverClienteSelecionado(contrato.clienteId,contrato.cliente);
+ contrato.clienteId=cliente.id;contrato.cliente=cliente.nome;
+ const valorNum=parseValor(contrato.valor);
+ const corpo={id:contrato.id,cliente_id:cliente.id,cliente_nome:cliente.nome,
+  cliente_telefone:cliente.tel||null,endereco:enderecoCompletoCliente(cliente)||null,
+  contrato_codigo:contrato.contratoCodigo||contrato.numero||null,
+  tipo_servico:contrato.servico||null,data:contrato.inicio||null,
+  data_emissao:contrato.inicio||null,tipo:contrato.tipo||"contrato",
+  equipe:contrato.equipe||null,status:contrato.statusReal||"aberta",
+  origem:contrato.origem||"crm",
+  numero:(contrato.origem&&contrato.origem!=="crm")?(contrato.numeroBanco||null):String(contrato.numero||contrato.contratoCodigo||""),
+  valor:isNaN(valorNum)||valorNum===""?null:valorNum,
+  dados_extra:{renovacao:contrato.renovacao||"",valorTexto:String(contrato.valor||"")},
+  atualizado_em:new Date().toISOString()};
+ let resp=await sbRestDetalhe("contratos_os?id=eq."+encodeURIComponent(contrato.id),
+  {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)});
+ if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados.length===0){
+  resp=await sbRestDetalhe("contratos_os",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)});
+ }
+ exigirConfirmacaoBanco(resp,"salvar o contrato de "+cliente.nome+" na tabela contratos_os",1);
+ contrato.numero=contrato.numero||contrato.contratoCodigo||contrato.id;
+ return contrato;
+}
+function gerarNumeroOrdemAuditoria(){
+ /* Numero novo fora da base migrada: prefixo CRM, timestamp em base36
+    e 6 caracteres aleatorios. A base migrada usa id_ipragas numerico,
+    entao nao repete numero antigo. Gravado em ordens_servico.numero
+    ou contratos_os.contrato_codigo, com id_ipragas nulo. */
+ const aleatorio=[...crypto.getRandomValues(new Uint8Array(6))]
+  .map(b=>"0123456789ABCDEFGHJKLMNPQRSTUVWXYZ"[b%34]).join("");
+ return "CRM-"+Date.now().toString(36).toUpperCase()+"-"+aleatorio;
+}
+function payloadOrdemServidor(registro,contrato,cliente){
+ const valorNum=parseValor(registro.valorServico!==undefined&&registro.valorServico!==""?registro.valorServico:registro.valor);
+ const tabela=registro.tabelaServidor||(registro.tipoCadastro==="contrato"?"contratos_os":"ordens_servico");
+ const corpo={
+  cliente_id:cliente.id,cliente_nome:cliente.nome,
+  cliente_telefone:cliente.tel||registro.clienteTelefone||null,
+  endereco:enderecoCompletoCliente(cliente)||registro.localExecucao||registro.endereco||null,
+  contrato_id:contrato&&ehUuidAuditoria(contrato.id)?contrato.id:null,
+  contrato_codigo:(contrato&&(contrato.contratoCodigo||contrato.numero))||registro.contratoCodigo||String(registro.numero||"")||null,
+  tipo_servico:registro.pragas||null,pragas:registro.pragas||null,
+  reservatorio:registro.reservatorio||null,
+  valor:isNaN(valorNum)||valorNum===""?null:valorNum,
+  data:registro.data||null,hora:registro.hora||"",hora_fim:registro.horaFim||"",
+  data_emissao:registro.emissao||registro.data||null,
+  equipe:registro.equipe||"",profissional_id:registro.profissionalId||null,
+  status:registro.status||"aberta",tipo:registro.tipoCadastro||"avulso",
+  origem:registro.origem||"crm",numero:String(registro.numero||""),
+  descricao:registro.descricao||"",obs:registro.obs||"",
+  garantia:registro.garantia||null,infestacao:registro.infestacao||"",area:registro.area||"",
+  localizacao:registro.localizacao||"",ocorrencia:registro.ocorrencia||"",higiene:registro.higiene||"",
+  nao_conformidades:registro.naoconf||"",medidas_corretivas:registro.medidas||"",
+  riscos:registro.riscos||"",aplicador:registro.aplicador||"",
+  responsavel_tecnico:registro.resp||"",registro_responsavel:registro.registroResp||"",
+  ferramentas:registro.ferramentas||"",pragas_detalhe:registro.pragasDetalhe||[],
+  fotos:Array.isArray(registro.fotos)?registro.fotos:(registro.foto?[registro.foto]:[]),
+  produtos:registro.produtos||[],
+  assinatura_aplicador:registro.assinaturaAplicador||"",
+  assinatura_cliente:registro.assinaturaCliente||"",
+  dados_extra:{contratoRotulo:registro.contratoRotulo||"",localExecucao:registro.localExecucao||"",
+   contatoLocal:registro.contatoLocal||"",telefoneContato:registro.telefoneContato||"",
+   prioridade:registro.prioridade||"",recorrencia:registro.recorrencia||"",
+   proximaVisita:registro.proximaVisita||"",valorServico:String(registro.valorServico||""),
+   formaPagamento:registro.formaPagamento||"",campoLivre:registro.campoLivre||""},
+  atualizado_em:new Date().toISOString()
+ };
+ if(tabela==="ordens_servico")corpo.observacao=registro.obs||"";
+ return {tabela,corpo};
+}
+function igualBanco(a,b){
+ const norm=v=>{
+  if(v===undefined)return null;
+  if(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(v))return v.slice(0,10);
+  return v;
+ };
+ return JSON.stringify(norm(a))===JSON.stringify(norm(b));
+}
+async function salvarOrdemServidor(registro,contrato,cliente,forcarNovo){
+ const {tabela,corpo}=payloadOrdemServidor(registro,contrato,cliente);
+ registro.tabelaServidor=tabela;registro.clienteId=cliente.id;registro.cliente=cliente.nome;
+ if(contrato&&contrato.id)registro.contratoId=contrato.id;
+ if(!forcarNovo&&registro.idServidor&&ehUuidAuditoria(registro.idServidor)){
+  /* Le o banco antes: envia so o que mudou e nunca foto ou assinatura
+     vazia por cima de existente. */
+  const leitura=await sbRestDetalhe(tabela+"?select=*&id=eq."+encodeURIComponent(registro.idServidor));
+  exigirConfirmacaoBanco(leitura,"ler a OR Nº "+registro.numero+" em "+tabela+" antes de salvar",1);
+  const atual=leitura.dados[0];
+  /* OR migrada: nao muda origem nem numero, o indice unico parcial
+     de numero vale para origem crm e a base antiga fica intacta. */
+  if(atual.origem&&atual.origem!=="crm"){delete corpo.origem;delete corpo.numero}
+  else if(!atual.numero&&registro.numero)corpo.numero=String(registro.numero);
+  if((!corpo.fotos||!corpo.fotos.length)&&Array.isArray(atual.fotos)&&atual.fotos.length){
+   delete corpo.fotos;registro.fotos=atual.fotos;
+  }
+  if(!corpo.assinatura_aplicador&&atual.assinatura_aplicador){
+   delete corpo.assinatura_aplicador;registro.assinaturaAplicador=atual.assinatura_aplicador;
+  }
+  if(!corpo.assinatura_cliente&&atual.assinatura_cliente){
+   delete corpo.assinatura_cliente;registro.assinaturaCliente=atual.assinatura_cliente;
+  }
+  const diff={};
+  Object.keys(corpo).forEach(k=>{if(!igualBanco(corpo[k],atual[k]))diff[k]=corpo[k]});
+  if(!Object.keys(diff).length){delete registro.__suja;return registro}
+  const resp=await sbRestDetalhe(tabela+"?id=eq."+encodeURIComponent(registro.idServidor),
+   {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(diff)});
+  exigirConfirmacaoBanco(resp,"salvar a OR Nº "+registro.numero+" em "+tabela,1);
+  delete registro.__suja;return registro;
+ }
+ if(!ehUuidAuditoria(registro.idServidor))registro.idServidor=novoUuidAuditoria();
+ corpo.id=registro.idServidor;
+ if(tabela==="contratos_os"&&!corpo.contrato_codigo)corpo.contrato_codigo=String(registro.numero||"");
+ const resp=await sbRestDetalhe(tabela,{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)});
+ exigirConfirmacaoBanco(resp,"criar a OR Nº "+registro.numero+" em "+tabela,1);
+ registro.id=tabela==="contratos_os"?"contrato-"+registro.idServidor:registro.idServidor;
+ delete registro.__suja;
+ return registro;
+}
+
 let __colunaCriadoCliente=null;
 async function sondarColunaCriadoCliente(){
  if(__colunaCriadoCliente!==null)return __colunaCriadoCliente;
@@ -2032,20 +2517,27 @@ function sincronizarContaLeve(c){
 async function gravarContaServidor(conta,metodo){
  const caminho=metodo==="POST"?"contas_receber":"contas_receber?id=eq."+encodeURIComponent(conta.id);
  const corpo={cliente:conta.cliente,descricao:conta.descricao,valor:conta.valor,vencimento:conta.vencimento||null,status:conta.status,categoria:conta.categoria,tipo:conta.tipo,data_pagamento:conta.data_pagamento||null,forma_pagamento:conta.forma_pagamento||null,obs:conta.obs||null};
- const resp=await sbRestDetalhe(caminho,{method:metodo,headers:{Prefer:"return=representation"},body:JSON.stringify(corpo)}).catch(()=>null);
+ const corpoFinal=metodo==="POST"&&conta.id?{id:conta.id,...corpo}:corpo;
+ const resp=await sbRestDetalhe(caminho,{method:metodo,headers:{Prefer:"return=representation"},body:JSON.stringify(corpoFinal)});
+ exigirConfirmacaoBanco(resp,(metodo==="POST"?"salvar":"atualizar")+" a conta de "+(conta.cliente||"cliente")+" na tabela contas_receber",1);
  return resp;
 }
 async function alternarPagamentoConta(indice,pagar){
  const c=__fin.rows[indice];if(!c)return;
  const antes={status:c.status,data_pagamento:c.data_pagamento};
  const novo={...c,status:pagar?"pago":"pendente",data_pagamento:pagar?iso(hoje):null};
- const resp=await gravarContaServidor(novo,"PATCH");
- if(!resp||!resp.ok){alert("Não foi possível salvar no servidor agora. Confira a conexão e tente de novo.");return}
+ try{await gravarContaServidor(novo,"PATCH")}
+ catch(e){
+  if(e&&e.resp)mostrarErroBanco(e.contexto||"salvar a conta",e.resp);else alert(e.message);
+  return;
+ }
  __fin.rows[indice]={...c,...novo};sincronizarContaLeve(__fin.rows[indice]);renderFinanceiro();
- if(typeof mostrarToast==="function")mostrarToast("Conta de "+(c.cliente||"cliente")+(pagar?" marcada como recebida.":" voltou para pendente."),async()=>{
+ mostrarToast("Conta de "+(c.cliente||"cliente")+(pagar?" marcada como recebida":" voltou para pendente")+", confirmado no banco.",async()=>{
   const volta={...__fin.rows[indice],...antes};
-  const r2=await gravarContaServidor(volta,"PATCH");
-  if(r2&&r2.ok){__fin.rows[indice]=volta;sincronizarContaLeve(volta);renderFinanceiro()}
+  try{
+   await gravarContaServidor(volta,"PATCH");
+   __fin.rows[indice]=volta;sincronizarContaLeve(volta);renderFinanceiro();carregarFinanceiro(true);
+  }catch(e){if(e&&e.resp)mostrarErroBanco(e.contexto||"desfazer a conta",e.resp);else alert(e.message)}
  });
  carregarFinanceiro(true);
 }
@@ -2107,21 +2599,47 @@ $("#modal-conta-form").addEventListener("submit",async e=>{
  const conta={...(anterior||{}),cliente:String(d.cliente||"").trim(),descricao:String(d.descricao||"").trim(),
   valor,vencimento:d.vencimento||"",status:d.status,categoria:d.categoria,tipo:d.tipo,
   data_pagamento:d.status==="pago"?(d.data_pagamento||iso(hoje)):"",forma_pagamento:String(d.forma_pagamento||"").trim(),obs:String(d.obs||"").trim()};
- const resp=await gravarContaServidor(conta,anterior?"PATCH":"POST");
- if(!resp||!resp.ok){alert("Não foi possível salvar a conta no servidor agora. Confira a conexão e tente de novo.");return}
+ let resp;
+ try{resp=await gravarContaServidor(conta,anterior?"PATCH":"POST")}
+ catch(e){
+  if(e&&e.resp)mostrarErroBanco(e.contexto||"salvar a conta",e.resp,"O formulário continua aberto com o que você digitou.");
+  else alert("Não foi salvo: "+(e&&e.message||e));
+  return;
+ }
  const salva=Array.isArray(resp.dados)&&resp.dados[0]?{...conta,...resp.dados[0]}:conta;
- sincronizarContaLeve(salva);
+ sincronizarContaLeve(salva);limparErroBanco();
  $("#modal-conta").close();
- if(typeof mostrarToast==="function")mostrarToast("Conta salva com sucesso.");
+ mostrarToast("Conta salva e confirmada no banco.",anterior?async()=>{
+  try{
+   await gravarContaServidor(anterior,"PATCH");sincronizarContaLeve(anterior);carregarFinanceiro(true);
+   mostrarToast("Edição da conta desfeita e confirmada no banco.");
+  }catch(e){if(e&&e.resp)mostrarErroBanco(e.contexto||"desfazer a conta",e.resp)}
+ }:async()=>{
+  try{
+   await excluirServidor("contas_receber",salva.id,"desfazer, excluir a conta criada");
+   db.contasReais=(db.contasReais||[]).filter(x=>x.__id!==salva.id);carregarFinanceiro(true);
+   mostrarToast("Conta criada desfeita e confirmada no banco.");
+  }catch(e){if(e&&e.resp)mostrarErroBanco(e.contexto||"desfazer a conta",e.resp)}
+ });
  carregarFinanceiro(true);
 });
 $("#conta-excluir-nao").addEventListener("click",()=>{__contaExcluir=null;$("#modal-conta-excluir").close()});
 $("#conta-excluir-sim").addEventListener("click",async()=>{
  const c=__contaExcluir;__contaExcluir=null;$("#modal-conta-excluir").close();if(!c)return;
- const resp=await sbRestDetalhe("contas_receber?id=eq."+encodeURIComponent(c.id),{method:"DELETE",headers:{Prefer:"return=minimal"}}).catch(()=>null);
- if(!resp||!resp.ok){alert("Não foi possível excluir a conta no servidor agora. Confira a conexão e tente de novo.");return}
+ try{
+  await excluirServidor("contas_receber",c.id,"excluir a conta de "+(c.cliente||"cliente")+" da tabela contas_receber");
+ }catch(e){
+  if(e&&e.resp)mostrarErroBanco(e.contexto||"excluir a conta",e.resp,"A conta continua no banco e na tela.");
+  else alert("Não foi excluído: "+(e&&e.message||e));
+  return;
+ }
  db.contasReais=(db.contasReais||[]).filter(x=>x.__id!==c.id);
- if(typeof mostrarToast==="function")mostrarToast("Conta excluída.");
+ mostrarToast("Conta excluída e confirmada no banco.",async()=>{
+  try{
+   await gravarContaServidor(c,"POST");sincronizarContaLeve(c);carregarFinanceiro(true);
+   mostrarToast("Exclusão da conta desfeita e confirmada no banco.");
+  }catch(e){if(e&&e.resp)mostrarErroBanco(e.contexto||"desfazer a exclusão da conta",e.resp)}
+ });
  carregarFinanceiro(true);
 });
 
@@ -2199,6 +2717,12 @@ async function carregarAuditoria(pagina){
 function prepararModalEspecial(tipo){
  if(tipo==="ordem"){
   carregarProfissionais().then(()=>preencherSelectsProfissionais()).catch(()=>{});
+  const selContrato=document.querySelector('#modal-form select[name="contratoId"]');
+  const selCliente=document.querySelector('#modal-form select[name="clienteId"]');
+  if(selContrato&&selCliente)selContrato.addEventListener("change",()=>{
+   const c=db.contratos.find(x=>String(x.id)===String(selContrato.value));
+   selCliente.value=c&&c.clienteId?String(c.clienteId):"";
+  });
  }
  if(tipo==="cliente"){
   const input=document.querySelector('#modal-form input[name="doc"]');
@@ -2464,37 +2988,48 @@ const formularios={
    <div><label>UF</label><input name="uf" maxlength="2" style="text-transform:uppercase" value="${esc(cliente.uf||"")}"></div></div>
    <label>CEP</label><input name="cep" inputmode="numeric" value="${esc(cliente.cep||"")}">
    <label>Ocorrência do cliente</label><textarea name="ocorrencia" rows="2" placeholder="Algo que a equipe precisa saber">${esc(cliente.ocorrencia||"")}</textarea>`,
-   salvar:(d,form,indice)=>{
+   salvar:async(d,form,indice)=>{
     const validacao=validarDocumento(d.doc);
     if(d.doc&&validacao.aviso)window.inovarLog&&inovarLog("cliente "+d.nome+": "+validacao.aviso+" Salvando mesmo assim.");
     if(soDigitos(d.doc).length===11||soDigitos(d.doc).length===14)d.doc=mascaraDocumento(d.doc);
     d.uf=(d.uf||"").trim().toUpperCase();
     const enderecoNovo=enderecoCompletoCliente(d);
     if(indice===null||indice===undefined){
-    d.endereco=enderecoNovo;d.criadoEm=iso(hoje);db.clientes.unshift(d);
-     persistirClienteServidor(d).catch(()=>{});
+     d.endereco=enderecoNovo;d.criadoEm=iso(hoje);
+     await persistirClienteServidor(d);
+     db.clientes.unshift(d);
      return true;
     }
     const anterior=db.clientes[indice];if(!anterior)return false;
     const nomeAnterior=anterior.nome;
     d.endereco=enderecoNovo||anterior.endereco||"";
-    db.clientes[indice]={...anterior,...d};
-    persistirClienteServidor(db.clientes[indice]).catch(()=>{});
+    const atualizado={...anterior,...d};
+    await persistirClienteServidor(atualizado);
+    db.clientes[indice]=atualizado;
     if(nomeAnterior&&d.nome&&nomeAnterior!==d.nome){
-     (db.chamados||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
-     (db.contratos||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
-     (db.controles||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
-     (db.ordens||[]).forEach(o=>{if(o.cliente===nomeAnterior)o.cliente=d.nome});
+     const porId=lista=>lista.forEach(c=>{if(String(c.clienteId||"")===String(atualizado.id)||(!c.clienteId&&c.cliente===nomeAnterior))c.cliente=d.nome});
+     porId(db.chamados||[]);porId(db.contratos||[]);porId(db.controles||[]);porId(db.ordens||[]);
+     /* Nome exibido nas ORs do banco acompanha, pelo cliente_id. */
+     for(const tabela of ["contratos_os","ordens_servico"]){
+      const resp=await sbRestDetalhe(tabela+"?cliente_id=eq."+encodeURIComponent(atualizado.id),
+       {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({cliente_nome:d.nome})});
+      exigirConfirmacaoBanco(resp,"atualizar o nome do cliente nas ORs de "+tabela,0);
+     }
     }
     return true;
    }},
  chamado:{titulo:"Novo chamado",html:()=>htmlChamado(null),
-   salvar:(d,form,indice)=>{
+   salvar:async(d,form,indice)=>{
     const anterior=indice===null||indice===undefined?null:db.chamados[indice];
+    const cliente=resolverClienteSelecionado(d.clienteId,anterior&&anterior.cliente);
     const produtos=lerProdutosChamado(form,anterior);if(produtos===null)return false;
     baixarEstoqueChamado(anterior,produtos);
-    const registro={titulo:d.titulo,cliente:d.cliente,data:d.data,status:d.status,obs:d.obs,produtos};
+    const registro={...(anterior||{}),id:(anterior&&anterior.id)||novoUuidAuditoria(),
+     titulo:d.titulo,cliente:cliente.nome,clienteId:cliente.id,data:d.data,status:d.status,obs:d.obs,produtos};
     if(anterior)db.chamados[indice]=registro;else db.chamados.unshift(registro);
+    await salvarModuloJsonb("chamado",registro);
+    try{await persistirEstoqueProdutos(idsProdutosAfetados(anterior&&anterior.produtos,produtos))}
+    catch(e){e.manterLocal=true;e.extra="O chamado já foi salvo no banco; só o estoque não confirmou. Salve de novo para tentar o estoque outra vez, sem duplicar o chamado.";throw e}
     return true;
    }},
  produto:{titulo:"Novo produto",html:(pr={})=>`
@@ -2518,15 +3053,17 @@ const formularios={
    <div class="grade"><div><label>Valor do produto por unidade</label><input name="valor" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: R$ 85,90" value="${pr.valor===""||pr.valor===undefined||pr.valor===null?"":fmtValor(pr.valor)}"></div>
    <div><label>Fornecedor</label><select name="fornecedor"><option value="">Selecione o fornecedor</option>${(pr.fornecedor&&!(db.fornecedores||[]).some(f=>f.nome===pr.fornecedor)?[pr.fornecedor]:[]).concat((db.fornecedores||[]).map(f=>f.nome)).map(n=>`<option value="${esc(n)}" ${n===pr.fornecedor?"selected":""}>${esc(n)}</option>`).join("")}</select></div></div>
    <p class="meta">Valor e fornecedor são controle interno da empresa e não saem nos documentos do cliente. Se o fornecedor ainda não estiver cadastrado, cadastre em Estoque e fornecedores.</p>`,
-   salvar:(d,form,indice)=>{
+   salvar:async(d,form,indice)=>{
     d.unidade=unidadeNorm(d.unidade);d.estoque=parseQuantidade(d.estoque,d.unidade);d.minimo=parseQuantidade(d.minimo,d.unidade);
     if(isNaN(d.estoque)||d.estoque<0||isNaN(d.minimo)||d.minimo<0){alert("Informe a quantidade em estoque e o estoque mínimo usando a unidade do produto. Exemplo: 0,5, 1,5 ou 250 ml.");return false}
     if(!fracionavel(d.unidade)&&(!Number.isInteger(d.estoque)||!Number.isInteger(d.minimo))){alert("Produto por unidade aceita só número inteiro no estoque e no mínimo, sem fração.");return false}
     d.valor=parseValor(d.valor);if(isNaN(d.valor)){alert("Informe o valor do produto por unidade em reais, por exemplo R$ 85,90, ou deixe em branco.");return false}
     d.antidotos=(d.antidotos||"").trim();d.infoMedica=d.antidotos;
-    if(indice===null||indice===undefined){d.id="produto-"+Date.now();d.criadoEm=iso(hoje);db.produtos.unshift(d);return true}
+    if(indice===null||indice===undefined){d.id=novoUuidAuditoria();d.criadoEm=iso(hoje);await salvarProdutoServidor(d);db.produtos.unshift(d);return true}
     const anterior=db.produtos[indice];if(!anterior)return false;
-    db.produtos[indice]={...anterior,...d};
+    const atualizado={...anterior,...d};
+    await salvarProdutoServidor(atualizado);
+    db.produtos[indice]=atualizado;
     (db.entradas||[]).forEach(e=>{if(e.produtoId===anterior.id){e.produto=d.nome;e.unidade=d.unidade}});
     const atualizarProd=pr=>{if(pr.produtoId===anterior.id){Object.assign(pr,{nome:d.nome,tipo:d.tipo,aplicacao:d.aplicacao,unidade:d.unidade,grupoQuimico:d.grupoQuimico||"",principioAtivo:d.principioAtivo||"",solvente:d.solvente||"",classeToxicologica:d.classeToxicologica||"",antidotos:d.antidotos||"",infoMedica:d.infoMedica||"",registro:d.registro||"",concentracao:d.concentracao||"",diluicao:d.diluicao||""})}};
     (db.chamados||[]).forEach(c=>(c.produtos||[]).forEach(atualizarProd));
@@ -2538,49 +3075,69 @@ const formularios={
    <label>Quantidade que entrou, na unidade do produto</label><input name="qtd" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 0,5, 1,5, 250 ml ou 2" value="${fmtQtd(en?en.qtd:1)}" required><p class="meta">Produto em litro ou kg pode fracionar, com vírgula ou em ml e g convertido. Produto por unidade aceita só número inteiro.</p>
    <label>Data da entrada</label><input name="data" type="date" value="${en?esc(en.data||iso(hoje)):iso(hoje)}" required>
    <label>Data de validade do lote</label><input name="validade" type="date" value="${en?esc(en.validade||""):""}">`,
-   salvar:(d,form,indice)=>{
+   salvar:async(d,form,indice)=>{
     const p=db.produtos[+d.produto];if(!p){alert("Cadastre um produto antes de registrar a entrada.");return false}
     const qtd=parseQuantidade(d.qtd,p.unidade);const erroQtd=erroQuantidade(qtd,p);if(erroQtd){alert(erroQtd.replace("quantidade usada","quantidade que entrou"));return false}
     if(!Array.isArray(db.entradas))db.entradas=[];
+    let registro,afetados=[p.id];
     if(indice===null||indice===undefined){
      p.estoque=arredQtd((+p.estoque||0)+qtd);if(d.validade)p.validade=d.validade;
-     db.entradas.unshift({produtoId:p.id,produto:p.nome,qtd,unidade:unidadeNorm(p.unidade),data:d.data||iso(hoje),validade:d.validade||p.validade||""});
-     return true;
+     registro={id:novoUuidAuditoria(),produtoId:p.id,produto:p.nome,qtd,unidade:unidadeNorm(p.unidade),data:d.data||iso(hoje),validade:d.validade||p.validade||""};
+     db.entradas.unshift(registro);
+    }else{
+     const anterior=db.entradas[indice];if(!anterior)return false;
+     const produtoAnterior=db.produtos.find(x=>x.id===anterior.produtoId)||db.produtos.find(x=>x.nome===anterior.produto);
+     if(produtoAnterior){produtoAnterior.estoque=Math.max(0,arredQtd((+produtoAnterior.estoque||0)-(+anterior.qtd||0)));afetados.push(produtoAnterior.id)}
+     p.estoque=arredQtd((+p.estoque||0)+qtd);if(d.validade)p.validade=d.validade;
+     registro={...anterior,produtoId:p.id,produto:p.nome,qtd,unidade:unidadeNorm(p.unidade),data:d.data||iso(hoje),validade:d.validade||p.validade||""};
+     db.entradas[indice]=registro;
     }
-    const anterior=db.entradas[indice];if(!anterior)return false;
-    const produtoAnterior=db.produtos.find(x=>x.id===anterior.produtoId)||db.produtos.find(x=>x.nome===anterior.produto);
-    if(produtoAnterior)produtoAnterior.estoque=Math.max(0,arredQtd((+produtoAnterior.estoque||0)-(+anterior.qtd||0)));
-    p.estoque=arredQtd((+p.estoque||0)+qtd);if(d.validade)p.validade=d.validade;
-    db.entradas[indice]={...anterior,produtoId:p.id,produto:p.nome,qtd,unidade:unidadeNorm(p.unidade),data:d.data||iso(hoje),validade:d.validade||p.validade||""};
+    await salvarModuloJsonb("entrada",registro);
+    try{await persistirEstoqueProdutos(afetados)}
+    catch(e){e.manterLocal=true;e.extra="A entrada já foi salva no banco; só o estoque do produto não confirmou. Salve de novo para tentar outra vez, sem duplicar a entrada.";throw e}
     return true;
    }},
  fornecedor:{titulo:"Novo fornecedor",html:(f={})=>`
    <label>Nome</label><input name="nome" required value="${esc(f.nome||"")}">
    <label>Telefone</label><input name="tel" type="tel" value="${esc(f.tel||"")}">
    <label>Observação</label><textarea name="obs" rows="2">${esc(f.obs||"")}</textarea>`,
-   salvar:(d,form,indice)=>{
-    if(indice===null||indice===undefined){d.criadoEm=iso(hoje);db.fornecedores.unshift(d);return true}
-    const anterior=db.fornecedores[indice];if(!anterior)return false;
-    db.fornecedores[indice]={...anterior,...d};return true;
+   salvar:async(d,form,indice)=>{
+    let registro;
+    if(indice===null||indice===undefined){registro={...d,id:novoUuidAuditoria(),criadoEm:iso(hoje)};db.fornecedores.unshift(registro)}
+    else{const anterior=db.fornecedores[indice];if(!anterior)return false;registro={...anterior,...d};db.fornecedores[indice]=registro}
+    await salvarModuloJsonb("fornecedor",registro);
+    return true;
    }},
  contrato:{titulo:"Novo contrato ou serviço avulso",html:(c={})=>`
-   <label>Cliente</label><select name="cliente">${opcoesClientes(c.cliente)}</select>
+   <label>Cliente</label><select name="clienteId" required>${opcoesClientes(c.clienteId,c.cliente)}</select>
    <label>Tipo</label><select name="tipo"><option value="contrato" ${c.tipo==="contrato"?"selected":""}>Contrato</option><option value="avulso" ${c.tipo==="avulso"?"selected":""}>Serviço avulso</option></select>
    <label>Serviço</label><input name="servico" required placeholder="Ex.: Controle de pragas mensal" value="${esc(c.servico||"")}">
    <div class="grade"><div><label>Início</label><input name="inicio" type="date" value="${esc(c.inicio||iso(hoje))}"></div>
    <div><label>Renovação, se contrato</label><input name="renovacao" type="date" value="${esc(c.renovacao||"")}"></div></div>
    <label>Valor</label><input name="valor" value="${esc(c.valor||"a combinar")}">`,
-   salvar:(d,form,indice)=>{
-    if(indice===null||indice===undefined){d.id="contrato-"+Date.now();db.contratos.unshift(d);return true}
+   salvar:async(d,form,indice)=>{
+    const cliente=resolverClienteSelecionado(d.clienteId,null);
+    let registro;
+    if(indice===null||indice===undefined){
+     registro={...d,id:novoUuidAuditoria(),cliente:cliente.nome,clienteId:cliente.id,
+      numero:gerarNumeroOrdemAuditoria(),contratoCodigo:"",origem:"crm"};
+     registro.contratoCodigo=registro.numero;
+     await salvarContratoServidor(registro);
+     db.contratos.unshift(registro);return true;
+    }
     const anterior=db.contratos[indice];if(!anterior)return false;
-    db.contratos[indice]={...anterior,...d};
-    (db.ordens||[]).forEach(o=>{if(o.contratoId===anterior.id){o.cliente=d.cliente;o.contratoRotulo=rotuloContrato(db.contratos[indice])}});
+    registro={...anterior,...d,cliente:cliente.nome,clienteId:cliente.id};
+    await salvarContratoServidor(registro);
+    db.contratos[indice]=registro;
+    (db.ordens||[]).forEach(o=>{if(o.contratoId===anterior.id){o.cliente=cliente.nome;o.clienteId=cliente.id;o.contratoRotulo=rotuloContrato(registro)}});
     return true;
    }},
  ordem:{titulo:"Nova Ordem de Repasse",html:(o=null)=>{
    const contratoSel=o?o.contratoId:(contratoPreselecionado!==null&&db.contratos[contratoPreselecionado]?db.contratos[contratoPreselecionado].id:"");
    const tipoCadastro=o?(db.contratos.find(c=>c.id===o.contratoId)||{}).tipo||"":(contratoPreselecionado!==null&&db.contratos[contratoPreselecionado]?db.contratos[contratoPreselecionado].tipo:(tipoOrdemPreselecionado||""));
    const contratosOpcoes=db.contratos.filter(c=>!tipoCadastro||c.tipo===tipoCadastro);
+   const contratoObj=db.contratos.find(c=>c.id===contratoSel);
+   const clienteSel=(o&&o.clienteId)||(contratoObj&&contratoObj.clienteId)||"";
    const pragasLista=["Barata","Escorpião","Formigas Doceiras","Rato Camundongo (Catita)","Cupim","Mosca","Formiga de Jardim","Cupim Subterrâneo"];
    const pragasAtuais=(o&&o.pragas||"").split(",").map(x=>x.trim());
    return `
@@ -2588,7 +3145,9 @@ const formularios={
    <input value="${tipoCadastro==="contrato"?"Ordem de Repasse de contrato":tipoCadastro==="avulso"?"Ordem de Repasse de serviço avulso":"Ordem de Repasse de contrato ou serviço avulso"}" readonly>
    <label>${tipoCadastro==="contrato"?"Contrato vinculado":tipoCadastro==="avulso"?"Serviço avulso vinculado":"Contrato ou serviço avulso vinculado"}</label>
    <select name="contratoId" required>${(o&&o.cliente&&!contratosOpcoes.some(c=>c.id===contratoSel)?`<option value="${esc(contratoSel||o.id)}" selected>${esc(o.cliente)} · ${esc(o.contratoRotulo||"registro migrado")}</option>`:"")}${contratosOpcoes.length?contratosOpcoes.map(c=>`<option value="${esc(c.id)}" ${c.id===contratoSel?"selected":""}>${esc(c.cliente)} · ${esc(rotuloContrato(c))}</option>`).join(""):(o&&o.cliente?"":`<option value="">Nenhum registro deste tipo cadastrado ainda</option>`)}</select>
-   <p class="meta" style="margin-top:6px">O cliente da OR vem deste registro. Para enviar por e-mail, o cliente precisa ter e-mail cadastrado em Clientes.</p>
+   <label>Cliente vinculado, pelo cadastro</label>
+   <select name="clienteId" required>${opcoesClientes(clienteSel,o&&o.cliente)}</select>
+   <p class="meta" style="margin-top:6px">O vínculo é pelo código do cadastro, não pelo nome: homônimo não mistura. Ao trocar o contrato, confira o cliente. Para enviar por e-mail, o cliente precisa ter e-mail cadastrado em Clientes.</p>
    <label>Tipo de serviço, pragas controladas</label>
    <div>${pragasLista.map(pr=>`<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 12px 0 0;font-weight:500;color:var(--texto)"><input type="checkbox" name="praga" value="${esc(pr)}" ${pragasAtuais.includes(pr)?"checked":""} style="width:18px;height:18px;accent-color:var(--verde)">${esc(pr)}</label>`).join("")}</div>
    <label>Outra praga ou complemento</label><input name="pragasExtra" value="${esc(pragasAtuais.filter(x=>x&&!pragasLista.includes(x)).join(", "))}" placeholder="Ex.: aranha, traça">
@@ -2635,20 +3194,50 @@ const formularios={
    <label>Ferramentas</label><input name="ferramentas" placeholder="Ferramentas e equipamentos levados para o serviço" value="${esc(o&&o.ferramentas||"")}">
    <label>Campo livre do cadastro</label><textarea name="campoLivre" rows="2" placeholder="Qualquer outro dado do cadastro atual que precise ficar registrado nesta OR">${esc(o&&o.campoLivre||"")}</textarea></details>`;
   },
-  salvar:(d,form,indice)=>{
+  salvar:async(d,form,indice)=>{
    const anterior=indice===null||indice===undefined?null:db.ordens[indice];
    if(!db.contratos.length&&!anterior){alert("Cadastre um contrato ou serviço avulso antes de criar a OR.");return false}
-   const contrato=db.contratos.find(c=>c.id===d.contratoId)||(anterior?{id:anterior.contratoId||anterior.id,cliente:anterior.cliente,tipo:anterior.tipoCadastro||""}:null);
+   const contrato=db.contratos.find(c=>String(c.id)===String(d.contratoId))||(anterior?{id:anterior.contratoId||anterior.id,cliente:anterior.cliente,clienteId:anterior.clienteId,tipo:anterior.tipoCadastro||"",contratoCodigo:anterior.contratoCodigo||""}:null);
    if(!contrato){alert("Escolha o contrato ou serviço avulso vinculado.");return false}
+   const cliente=resolverClienteSelecionado(d.clienteId||contrato.clienteId,anterior&&anterior.cliente);
+   if(contrato.clienteId&&String(contrato.clienteId)!==String(cliente.id)&&!anterior){
+    alert("O cliente escolhido não é o cliente deste contrato. Confira o contrato e o cliente antes de salvar.");return false;
+   }
    const produtos=lerProdutosChamado(form,anterior);if(produtos===null)return false;
    const pragas=[...form.querySelectorAll('input[name="praga"]:checked')].map(x=>x.value);
    if(d.pragasExtra&&d.pragasExtra.trim())pragas.push(d.pragasExtra.trim());
    baixarEstoqueChamado(anterior,produtos);
-   const registro={...(anterior||{}),contratoId:contrato.id,tipoCadastro:contrato.tipo,cliente:contrato.cliente,contratoRotulo:contrato.cliente&&db.contratos.some(c=>c.id===contrato.id)?rotuloContrato(contrato):((anterior&&anterior.contratoRotulo)||rotuloContrato(contrato)),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,profissionalId:d.profissionalId||"",profissionalNome:nomeProfissional(d.profissionalId),status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,localizacao:d.localizacao||"",higiene:d.higiene,
-    pragasDetalhe:pragas.map(pr=>({praga:pr,grau:d["det_grau_"+pr]||"",area:d["det_area_"+pr]||"",localizacao:d["det_loc_"+pr]||"",garantia:d["det_garantia_"+pr]||""})).filter(x=>x.grau||x.area||x.localizacao||x.garantia),ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,localExecucao:d.localExecucao,contatoLocal:d.contatoLocal,telefoneContato:d.telefoneContato,prioridade:d.prioridade,recorrencia:d.recorrencia,proximaVisita:d.proximaVisita,valorServico:d.valorServico,formaPagamento:d.formaPagamento,ferramentas:d.ferramentas,campoLivre:d.campoLivre,produtos};
-   registro.__suja=1;
-   if(anterior)db.ordens[indice]=registro;
-   else{registro.id="or-"+Date.now();registro.numero=Math.max(0,...(db.ordens||[]).map(o=>+o.numero||0))+1;db.ordens.unshift(registro)}
+   const registro={...(anterior||{}),contratoId:contrato.id,contratoCodigo:contrato.contratoCodigo||contrato.numero||(anterior&&anterior.contratoCodigo)||"",
+    tipoCadastro:contrato.tipo||(anterior&&anterior.tipoCadastro)||"avulso",
+    cliente:cliente.nome,clienteId:cliente.id,clienteTelefone:cliente.tel||"",
+    endereco:enderecoCompletoCliente(cliente),
+    contratoRotulo:db.contratos.some(c=>String(c.id)===String(contrato.id))?rotuloContrato(contrato):((anterior&&anterior.contratoRotulo)||rotuloContrato(contrato)),
+    pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),
+    equipe:d.equipe,profissionalId:d.profissionalId||"",profissionalNome:nomeProfissional(d.profissionalId),
+    status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,
+    localizacao:d.localizacao||"",higiene:d.higiene,
+    pragasDetalhe:pragas.map(pr=>({praga:pr,grau:d["det_grau_"+pr]||"",area:d["det_area_"+pr]||"",localizacao:d["det_loc_"+pr]||"",garantia:d["det_garantia_"+pr]||""})).filter(x=>x.grau||x.area||x.localizacao||x.garantia),
+    ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,
+    resp:d.resp,registroResp:d.registroResp,localExecucao:d.localExecucao,contatoLocal:d.contatoLocal,
+    telefoneContato:d.telefoneContato,prioridade:d.prioridade,recorrencia:d.recorrencia,
+    proximaVisita:d.proximaVisita,valorServico:d.valorServico,valor:parseValor(d.valorServico),
+    formaPagamento:d.formaPagamento,ferramentas:d.ferramentas,campoLivre:d.campoLivre,produtos,
+    fotos:(anterior&&anterior.fotos)||[],assinaturaAplicador:(anterior&&anterior.assinaturaAplicador)||"",
+    assinaturaCliente:(anterior&&anterior.assinaturaCliente)||""};
+   if(!anterior){
+    registro.numero=gerarNumeroOrdemAuditoria();registro.origem="crm";
+    registro.tabelaServidor=registro.tipoCadastro==="contrato"?"contratos_os":"ordens_servico";
+    registro.idServidor=novoUuidAuditoria();
+   }
+   await salvarOrdemServidor(registro,contrato,cliente,!anterior);
+   if(anterior)db.ordens[indice]=registro;else db.ordens.unshift(registro);
+   try{await persistirEstoqueProdutos(idsProdutosAfetados(anterior&&anterior.produtos,produtos))}
+   catch(e){
+    e.manterLocal=true;
+    indiceEdicao=db.ordens.indexOf(registro);
+    e.extra="A OR Nº "+registro.numero+" já foi salva no banco; só o estoque não confirmou. Salve de novo para tentar o estoque outra vez, sem duplicar a OR.";
+    throw e;
+   }
    contratoPreselecionado=null;tipoOrdemPreselecionado=null;
    return true;
   }}
@@ -2661,7 +3250,7 @@ function abrirModal(tipo,indice){
  if(tipo==="ordem"&&indice!==undefined&&indice!==null){
   const ordem=(db.ordens||[])[indice];
   if(ordem&&!ordem.__detalheCarregado&&ordem.idServidor){
-   carregarDetalheOrdem(ordem).then(()=>abrirModal(tipo,indice)).catch(()=>{ordem.__detalheCarregado=true;abrirModal(tipo,indice)});
+   carregarDetalheOrdem(ordem).then(()=>abrirModal(tipo,indice)).catch(()=>abrirModal(tipo,indice));
    return;
   }
  }
@@ -2700,14 +3289,70 @@ function abrirModal(tipo,indice){
  if(typeof restaurarRascunhoModal==="function")restaurarRascunhoModal(tipo,indiceEdicao);
  $("#modal").showModal();
 }
-$("#modal-form").addEventListener("submit",e=>{if(typeof invalidarCacheListas==="function")invalidarCacheListas();
+let __tipoModalAtual=null;
+const __abrirModalOriginal=abrirModal;
+abrirModal=function(tipo,indice){__tipoModalAtual=tipo;return __abrirModalOriginal(tipo,indice)};
+async function desfazerSalvarModal(tipo,antes,indice,registroDepois){
+ const listaAntes={cliente:antes.clientes,chamado:antes.chamados,produto:antes.produtos,
+  entrada:antes.entradas,fornecedor:antes.fornecedores,contrato:antes.contratos,
+  ordem:antes.ordens,controle:antes.controles,whatsapp:antes.whatsapps}[tipo]||[];
+ const anterior=indice!==null&&indice!==undefined?listaAntes[indice]:null;
+ try{
+  if(!anterior&&registroDepois){
+   if(tipo==="cliente")await excluirServidor("clientes",registroDepois.id,"desfazer, excluir o cliente criado");
+   else if(tipo==="produto")await excluirServidor("produtos",registroDepois.id,"desfazer, excluir o produto criado");
+   else if(tipo==="contrato")await excluirServidor("contratos_os",registroDepois.id,"desfazer, excluir o contrato criado");
+   else if(tipo==="ordem")await excluirServidor(registroDepois.tabelaServidor,registroDepois.idServidor,"desfazer, excluir a OR criada");
+   else await excluirModuloJsonb(tipo,registroDepois);
+  }else if(anterior){
+   if(tipo==="cliente")await persistirClienteServidor(anterior);
+   else if(tipo==="produto")await salvarProdutoServidor(anterior);
+   else if(tipo==="contrato")await salvarContratoServidor(anterior);
+   else if(tipo==="ordem"){
+    const contrato=(antes.contratos||[]).find(c=>String(c.id)===String(anterior.contratoId))||
+     {id:anterior.contratoId,cliente:anterior.cliente,clienteId:anterior.clienteId,tipo:anterior.tipoCadastro,contratoCodigo:anterior.contratoCodigo};
+    const cliente=resolverClienteSelecionado(anterior.clienteId,anterior.cliente);
+    await salvarOrdemServidor(anterior,contrato,cliente);
+   }
+   else await salvarModuloJsonb(tipo,anterior);
+  }
+  Object.assign(db,antes);
+  await persistirEstoqueProdutos((antes.produtos||[]).map(p=>p.id));
+  salvar();render();limparErroBanco();
+  mostrarToast("Desfeito e confirmado no banco.");
+ }catch(e){
+  if(e&&e.resp)mostrarErroBanco(e.contexto||"desfazer o salvamento",e.resp,"O desfazer não foi confirmado; confira o registro antes de mexer de novo.");
+  else alert("Não foi possível desfazer: "+(e&&e.message||e));
+  render();
+ }
+}
+$("#modal-form").addEventListener("submit",async e=>{
  e.preventDefault();
+ if(typeof invalidarCacheListas==="function")invalidarCacheListas();
+ const tipo=__tipoModalAtual,indice=indiceEdicao;
  const dados=Object.fromEntries(new FormData(e.target).entries());
- const ok=formAtual.salvar(dados,e.target,indiceEdicao);
- if(ok===false)return;
- if(typeof limparRascunhoModal==="function")limparRascunhoModal();
- salvar();render();$("#modal").close();
- if(typeof mostrarToast==="function")mostrarToast("Salvo com sucesso.");
+ let antes=null;try{antes=structuredClone(db)}catch(err){}
+ const idsAntes=new Set(((registrosPorTipo[tipo]&&registrosPorTipo[tipo]())||[]).map(r=>String(r.id)));
+ const btn=e.target.querySelector('button[type="submit"]');
+ if(btn){btn.disabled=true;btn.textContent="Salvando no banco..."}
+ try{
+  const ok=await formAtual.salvar(dados,e.target,indice);
+  if(ok===false)return;
+  if(typeof limparRascunhoModal==="function")limparRascunhoModal();
+  limparErroBanco();salvar();render();$("#modal").close();
+  const listaDepois=(registrosPorTipo[tipo]&&registrosPorTipo[tipo]())||[];
+  const registroDepois=indice!==null&&indice!==undefined?listaDepois[indice]
+   :listaDepois.find(r=>!idsAntes.has(String(r.id)))||listaDepois[0];
+  if(typeof mostrarToast==="function")mostrarToast("Salvo e confirmado no banco.",
+   antes?()=>desfazerSalvarModal(tipo,antes,indice,registroDepois):null);
+ }catch(err){
+  if(antes&&!err.manterLocal)Object.assign(db,antes);
+  salvar();render();
+  if(err&&err.resp)mostrarErroBanco(err.contexto||"salvar o registro",err.resp,err.extra||"");
+  else alert("Não foi salvo: "+(err&&err.message||err)+"\nO que você digitou continua nesta tela.");
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent="Salvar"}
+ }
 });
 
 /*
@@ -2721,10 +3366,12 @@ $("#modal-form").addEventListener("submit",e=>{if(typeof invalidarCacheListas===
 */
 const SUPABASE_CONFIG={url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"sb_publishable_Bpm43uTRqiUsS5oZIj5iXA_CgEI6zBp",ativado:true};
 async function supabaseRest(caminho,opcoes={}){
- if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
- const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{...opcoes,headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json",...(opcoes.headers||{})}});
- if(!resposta.ok)throw new Error("Supabase respondeu "+resposta.status);
- return resposta.status===204?null:resposta.json();
+ if(!supabaseAtivo())throw new Error("Supabase inativo");
+ const metodo=String(opcoes.method||"GET").toUpperCase();
+ const resp=await sbRestDetalhe(caminho,opcoes);
+ if(!["GET","HEAD"].includes(metodo))exigirConfirmacaoBanco(resp,"gravar em "+String(caminho).split("?")[0],1);
+ if(!resp.ok){const e=new Error("Supabase respondeu "+resp.status);e.resp=resp;throw e}
+ return resp.dados;
 }
 const empresa={nome:"Inovar Ambiental Ltda",fantasia:"Inovar Saúde Ambiental",endereco:"Rua Polinésia, 23, Jardim Primavera, Camaragibe/PE",tel:"(81) 3484-5887",email:"contato@inovarambientalpe.com.br"};
 function cabDoc(titulo){
@@ -2838,12 +3485,18 @@ function htmlDocumento(d){
  }
  return `<div class="doc">${corpo}</div>`;
 }
+function clienteSelecionadoDoc(){
+ return clientePorIdAuditoria($("#doc-cliente").value);
+}
 function gerarDoc(){
+ const clienteDoc=clienteSelecionadoDoc();
+ if(!clienteDoc){alert("Escolha o cliente do documento pelo cadastro. Sem vínculo pelo código, o documento não é gerado, para não sair no nome de homônimo.");return false}
  const produtosDoc=lerProdutosDoc();
  if(produtosDoc===null)return false;
+ const ordemDoc=registroVinculadoDoc();
  $("#area-doc").innerHTML=htmlDocumento({
   tipo:$("#doc-tipo").value,
-  cliente:db.clientes[+$("#doc-cliente").value]||{},
+  cliente:clienteDoc,
   numero:$("#doc-numero").value,
   servico:$("#doc-servico").value,
   data:$("#doc-data").value||iso(hoje),
@@ -2855,7 +3508,7 @@ function gerarDoc(){
   infestacao:$("#doc-infestacao").value,
   area:$("#doc-area").value,
   localizacao:$("#doc-localizacao").value,
-  pragasDetalhe:(db.ordens[+$("#doc-or").value]||{}).pragasDetalhe||[],
+  pragasDetalhe:(ordemDoc&&ordemDoc.pragasDetalhe)||[],
   higiene:$("#doc-higiene").value,
   ocorrencia:$("#doc-ocorrencia").value,
   naoconf:$("#doc-naoconf").value,
@@ -2872,15 +3525,15 @@ function gerarDoc(){
 }
 let ordemAberta=null, documentoOrdemAtual="comprovante";
 function dadosDocumentoOrdem(o,tipo){
- const cadastro=clientePorNome(o.cliente);
+ const cadastro=clienteDaOrdem(o);
  const cliente={...cadastro,nome:cadastro.nome||o.cliente||"",endereco:enderecoCompletoCliente(cadastro)||o.localExecucao||""};
  window.inovarLog&&inovarLog("documento "+tipo+" da OR "+o.numero+": cliente="+(cliente.nome?"preenchido":"vazio")+" endereco="+(cliente.endereco?"cadastro":"a preencher")+" documento="+(cliente.doc?"cadastro":"a preencher")+" telefone="+(cliente.tel?"cadastro":"a preencher")+" email="+(cliente.email?"cadastro":"sem cadastro"));
- return{tipo,cliente,numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,localizacao:o.localizacao,pragasDetalhe:o.pragasDetalhe||[],higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[])};
+ return{tipo,cliente,numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,localizacao:o.localizacao,pragasDetalhe:o.pragasDetalhe||[],higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[]),assinaturaAplicador:o.assinaturaAplicador||"",assinaturaCliente:o.assinaturaCliente||""};
 }
 function abrirOrdem(indice){
  const o=(db.ordens||[])[indice];if(!o)return;
  ordemAberta=indice;
- const cli=clientePorNome(o.cliente);
+ const cli=clienteDaOrdem(o);
  $("#modal-or-titulo").textContent="Ordem de Repasse Nº "+o.numero;
  if(typeof atualizarCaminho==="function")atualizarCaminho(["Início","Ordens de Repasse","OR Nº "+o.numero]);
  $("#modal-or-corpo").innerHTML=`
@@ -2927,12 +3580,12 @@ function resumoOrdem(o,tituloDoc){
  if(o.descricao)linhas.push("Descrição do serviço: "+o.descricao);
  if(o.obs)linhas.push("Observação de serviço: "+o.obs);
  if(o.produtos&&o.produtos.length)linhas.push("Produtos que vai usar: "+o.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade,pr.unidade)+")").join(", "));
- linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+". Para anexar, abra a OR no CRM, escolha aviso, ficha técnica ou comprovante e use Imprimir ou salvar PDF.");
+ linhas.push("O documento completo NÃO vai anexo nesta mensagem. Para anexar o PDF, abra a OR no CRM, escolha aviso, ficha técnica ou comprovante, use Imprimir ou salvar PDF e anexe o arquivo manualmente.");
  return linhas.join("\n");
 }
 function enviarOrdemEmail(indice,tipoDoc){
  const o=(db.ordens||[])[indice];if(!o)return;
- const cli=clientePorNome(o.cliente);
+ const cli=clienteDaOrdem(o);
  if(!cli.email){alert("O cliente desta OR está sem e-mail cadastrado. Edite o cliente em Clientes e cadastre o e-mail para enviar.");return}
  const titulos={aviso:"Aviso de dedetização",ficha:"Ficha técnica",comprovante:"Comprovante de execução de serviço"};
  const titulo=tipoDoc?titulos[tipoDoc]:"Ordem de Repasse";
@@ -3014,7 +3667,7 @@ $("#doc-foto").addEventListener("change",async e=>{
  e.target.value="";
  if(!arquivos.length)return;
  const registroFoto=registroVinculadoDoc();
- const clienteFoto=registroFoto?clientePorNome(registroFoto.cliente):(db.clientes[+$("#doc-cliente").value]||{});
+ const clienteFoto=registroFoto?(clientePorIdAuditoria(registroFoto.clienteId)||clientePorNome(registroFoto.cliente)):(clienteSelecionadoDoc()||{});
  const localizacao=await obterLocalizacaoFoto(clienteFoto.endereco||"");
  for(const arquivo of arquivos){
   try{fotosServico.push(await lerFotoComCarimbo(arquivo,localizacao))}catch(err){alert("Não consegui ler uma das fotos. Tente de novo.")}
@@ -3039,7 +3692,7 @@ $("#foto-preview").addEventListener("click",e=>{
  $("#assinatura-limpar").addEventListener("click",()=>{ctx.clearRect(0,0,cv.width,cv.height);assinaturaImg=""});
 })();
 function resumoDoc(){
- const c=db.clientes[+$("#doc-cliente").value]||{};
+ const c=clienteSelecionadoDoc()||{};
  const titulo=$("#doc-tipo").selectedOptions[0].textContent;
  const linhas=[titulo+" - "+empresa.fantasia,"Cliente: "+(c.nome||""),"Serviço: "+$("#doc-servico").value,"Data: "+fmtData($("#doc-data").value||iso(hoje))];
  if($("#doc-descricao").value)linhas.push("Descrição do serviço: "+$("#doc-descricao").value);
@@ -3047,14 +3700,35 @@ function resumoDoc(){
  const produtosResumo=lerProdutosDoc(false)||[];
  if(produtosResumo.length)linhas.push("Produtos do documento: "+produtosResumo.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade,pr.unidade)+")").join(", "));
  if($("#doc-aplicador").value)linhas.push("Aplicador: "+$("#doc-aplicador").value);
- linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
+ linhas.push("O documento completo NÃO vai anexo nesta mensagem. Gere o PDF em Documentos, com Imprimir ou salvar PDF, e anexe o arquivo manualmente se precisar.");
  return{titulo,texto:linhas.join("\n"),cliente:c};
 }
 let docProdutosEstado={};
 function registroVinculadoDoc(){
- if($("#doc-or").value!=="")return (db.ordens||[])[+$("#doc-or").value]||null;
- if($("#doc-chamado").value!=="")return db.chamados[+$("#doc-chamado").value]||null;
+ if($("#doc-or").value!=="")return (db.ordens||[]).find(o=>String(o.id)===String($("#doc-or").value))||null;
+ if($("#doc-chamado").value!=="")return db.chamados.find(c=>String(c.id)===String($("#doc-chamado").value))||null;
  return null;
+}
+function limparCamposDoc(){
+ ["doc-servico","doc-hora","doc-pragas","doc-descricao","doc-obs","doc-numero","doc-garantia",
+  "doc-localizacao","doc-ocorrencia","doc-naoconf","doc-medidas","doc-riscos",
+  "doc-aplicador","doc-resp","doc-registro-resp"].forEach(id=>{const el=$("#"+id);if(el)el.value=""});
+ $("#doc-data").value=iso(hoje);
+ $("#doc-infestacao").selectedIndex=0;$("#doc-area").selectedIndex=0;$("#doc-higiene").selectedIndex=0;
+ fotosServico=[];assinaturaImg="";renderFotosDoc();
+ const cv=$("#assinatura");if(cv)cv.getContext("2d").clearRect(0,0,cv.width,cv.height);
+ $("#area-doc").innerHTML="";
+ definirProdutosDoc([]);
+}
+function vincularClienteDoc(registro){
+ const porId=registro&&clientePorIdAuditoria(registro.clienteId);
+ if(porId){$("#doc-cliente").value=String(porId.id);return true}
+ const legado=registro&&clientePorNome(registro.cliente);
+ if(legado&&legado.id&&!legado.__homonimo){$("#doc-cliente").value=String(legado.id);return true}
+ $("#doc-cliente").value="";
+ alert("Este registro não tem cliente vinculado pelo código"+(legado&&legado.__homonimo?" e o nome é de homônimo":"")+
+  ". Escolha o cliente certo no campo Cliente antes de gerar o documento.");
+ return false;
 }
 function produtosVinculadosDoc(){
  const vinculados={};
@@ -3101,29 +3775,33 @@ function lerProdutosDoc(validar=true){
  return escolhidos;
 }
 function aplicarChamadoNoDoc(){
- if($("#doc-chamado").value===""){definirProdutosDoc([]);return}
- const chamado=db.chamados[+$("#doc-chamado").value];if(!chamado)return;
+ limparCamposDoc();
+ if($("#doc-chamado").value==="")return;
+ const chamado=db.chamados.find(c=>String(c.id)===String($("#doc-chamado").value));if(!chamado)return;
  $("#doc-or").value="";
- const i=db.clientes.findIndex(c=>c.nome===chamado.cliente);if(i>=0)$("#doc-cliente").value=String(i);
- $("#doc-servico").value=chamado.titulo||$("#doc-servico").value;
+ vincularClienteDoc(chamado);
+ $("#doc-servico").value=chamado.titulo||"";
  if(chamado.data)$("#doc-data").value=chamado.data;
- if(chamado.obs)$("#doc-obs").value=chamado.obs;
+ $("#doc-obs").value=chamado.obs||"";
  definirProdutosDoc(chamado.produtos||[]);
 }
 function aplicarOrdemNoDoc(){
- if($("#doc-or").value===""){definirProdutosDoc([]);return}
- const ordem=(db.ordens||[])[+$("#doc-or").value];if(!ordem)return;
- if(!ordem.__detalheCarregado&&ordem.idServidor){carregarDetalheOrdem(ordem).then(()=>aplicarOrdemNoDoc()).catch(()=>aplicarOrdemNoDoc());return}
+ if($("#doc-or").value===""){limparCamposDoc();return}
+ const ordem=(db.ordens||[]).find(o=>String(o.id)===String($("#doc-or").value));if(!ordem)return;
+ if(!ordem.__detalheCarregado&&ordem.idServidor&&!ordem.__detalheErro){
+  carregarDetalheOrdem(ordem).then(()=>aplicarOrdemNoDoc()).catch(()=>aplicarOrdemNoDoc());return;
+ }
+ limparCamposDoc();
  $("#doc-chamado").value="";
- const i=db.clientes.findIndex(c=>c.nome===ordem.cliente);if(i>=0)$("#doc-cliente").value=String(i);
- $("#doc-servico").value=ordem.contratoRotulo||ordem.pragas||$("#doc-servico").value;
+ vincularClienteDoc(ordem);
+ $("#doc-servico").value=ordem.contratoRotulo||ordem.pragas||"";
  if(ordem.data)$("#doc-data").value=ordem.data;
- if(ordem.hora)$("#doc-hora").value=ordem.hora;
- if(ordem.pragas)$("#doc-pragas").value=ordem.pragas;
- if(ordem.descricao)$("#doc-descricao").value=ordem.descricao;
- if(ordem.obs)$("#doc-obs").value=ordem.obs;
- if(ordem.numero)$("#doc-numero").value=String(ordem.numero).padStart(4,"0");
- if(ordem.garantia)$("#doc-garantia").value=ordem.garantia;
+ $("#doc-hora").value=ordem.hora||"";
+ $("#doc-pragas").value=ordem.pragas||"";
+ $("#doc-descricao").value=ordem.descricao||"";
+ $("#doc-obs").value=ordem.obs||"";
+ if(ordem.numero)$("#doc-numero").value=String(ordem.numero);
+ $("#doc-garantia").value=ordem.garantia||"";
  if(ordem.infestacao)$("#doc-infestacao").value=ordem.infestacao;
  if(ordem.area)$("#doc-area").value=ordem.area;
  $("#doc-localizacao").value=ordem.localizacao||"";
@@ -3132,28 +3810,37 @@ function aplicarOrdemNoDoc(){
  $("#doc-naoconf").value=ordem.naoconf||"";
  $("#doc-medidas").value=ordem.medidas||"";
  $("#doc-riscos").value=ordem.riscos||"";
- if(ordem.aplicador)$("#doc-aplicador").value=ordem.aplicador;
- if(ordem.resp)$("#doc-resp").value=ordem.resp;
- if(ordem.registroResp)$("#doc-registro-resp").value=ordem.registroResp;
+ $("#doc-aplicador").value=ordem.aplicador||"";
+ $("#doc-resp").value=ordem.resp||"";
+ $("#doc-registro-resp").value=ordem.registroResp||"";
  definirProdutosDoc(ordem.produtos||[]);
 }
 let __docsCache="";
 function prepararDocs(){
+ /* Sem cache: seletor sempre montado da lista atual, valor pelo codigo. */
  const clienteSel=$("#doc-cliente").value, chamadoSel=$("#doc-chamado").value, ordemSel=$("#doc-or").value;
- const chaveDocs=db.clientes.length+"|"+db.chamados.length+"|"+(db.ordens||[]).length+"|"+periodo.de+"|"+periodo.ate;
- if(chaveDocs===__docsCache&&$("#doc-cliente").options.length){if(!$("#doc-data").value)$("#doc-data").value=iso(hoje);return}
- __docsCache=chaveDocs;
- $("#doc-cliente").innerHTML=db.clientes.map((c,i)=>`<option value="${i}">${esc(c.nome)}</option>`).join("");
- if(clienteSel)$("#doc-cliente").value=clienteSel;
- $("#doc-chamado").innerHTML=`<option value="">Sem chamado vinculado</option>`+db.chamados.map((c,i)=>[c,i]).filter(([c])=>dentroPeriodo(c.data)).map(([c,i])=>`<option value="${i}">${esc(c.cliente)}: ${esc(c.titulo)} (${fmtData(c.data)})</option>`).join("");
- if(chamadoSel)$("#doc-chamado").value=chamadoSel;
- $("#doc-or").innerHTML=`<option value="">Sem OR vinculada</option>`+(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>dentroPeriodo(o.data)).slice(0,300).map(([o,i])=>`<option value="${i}">OR Nº ${esc(o.numero)}: ${esc(o.cliente)} (${fmtData(o.data)})</option>`).join("");
- if(ordemSel)$("#doc-or").value=ordemSel;
+ $("#doc-cliente").innerHTML=`<option value="">Selecione o cliente</option>`+
+  db.clientes.map(c=>`<option value="${esc(c.id)}">${rotuloClienteOpcao(c)}</option>`).join("");
+ if(clienteSel&&db.clientes.some(c=>String(c.id)===String(clienteSel)))$("#doc-cliente").value=clienteSel;
+ $("#doc-chamado").innerHTML=`<option value="">Sem chamado vinculado</option>`+
+  db.chamados.filter(c=>dentroPeriodo(c.data))
+   .map(c=>`<option value="${esc(c.id)}">${esc(c.cliente)}: ${esc(c.titulo)} (${fmtData(c.data)})</option>`).join("");
+ if(chamadoSel&&db.chamados.some(c=>String(c.id)===String(chamadoSel)))$("#doc-chamado").value=chamadoSel;
+ $("#doc-or").innerHTML=`<option value="">Sem OR vinculada</option>`+
+  (db.ordens||[]).filter(o=>dentroPeriodo(o.data)).slice(0,300)
+   .map(o=>`<option value="${esc(o.id)}">OR Nº ${esc(o.numero)}: ${esc(o.cliente)} (${fmtData(o.data)})</option>`).join("");
+ if(ordemSel&&(db.ordens||[]).some(o=>String(o.id)===String(ordemSel)))$("#doc-or").value=ordemSel;
  if(!$("#doc-data").value)$("#doc-data").value=iso(hoje);
  renderProdutosDoc();
  const historico=$("#doc-historico");
  if(historico&&typeof htmlHistoricoRelatorios==="function")historico.innerHTML=htmlHistoricoRelatorios();
 }
+$("#doc-cliente").addEventListener("change",()=>{
+ /* Trocar o cliente limpa o documento gerado e o vinculo antigo,
+    para nao sair documento do cliente anterior. */
+ $("#doc-chamado").value="";$("#doc-or").value="";$("#area-doc").innerHTML="";
+ definirProdutosDoc([]);
+});
 $("#doc-chamado").addEventListener("change",aplicarChamadoNoDoc);
 $("#doc-or").addEventListener("change",aplicarOrdemNoDoc);
 $("#doc-produtos").addEventListener("input",e=>{
@@ -3174,7 +3861,12 @@ document.addEventListener("click",e=>{
  if(e.target.id==="doc-gerar")gerarDoc();
  if(e.target.id==="doc-imprimir"){if(gerarDoc())imprimirDocumento($("#area-doc").innerHTML,$("#doc-tipo").value)}
  if(e.target.id==="doc-email"){if(!gerarDoc())return;const r=resumoDoc();if(!r.cliente.email){alert("O cliente escolhido está sem e-mail cadastrado. Edite o cliente em Clientes e cadastre o e-mail para enviar.");return}location.href="mailto:"+encodeURIComponent(r.cliente.email)+"?subject="+encodeURIComponent(r.titulo+" - "+(r.cliente.nome||empresa.fantasia))+"&body="+encodeURIComponent(r.texto)}
- if(e.target.id==="doc-whatsapp"){if(!gerarDoc())return;const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");const numero=tel?(tel.startsWith("55")?tel:"55"+tel):"";window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank")}
+ if(e.target.id==="doc-whatsapp"){if(!gerarDoc())return;const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");
+  if(tel.length<10){alert("O cliente escolhido está sem telefone válido no cadastro.");return}
+  const numero=tel.startsWith("55")?tel:"55"+tel;
+  const janela=window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank");
+  if(!janela)alert("O navegador bloqueou a abertura do WhatsApp. Libere pop-up para este site e tente de novo. Nada foi enviado.");
+  else mostrarToast("Conversa aberta no WhatsApp deste aparelho. Confira e toque em enviar lá; o CRM não enviou nada sozinho.");}
 });
 const renderBase=render;
 render=function(){renderBase();if(abaAtiva==="documentos")prepararDocs()};
@@ -3238,9 +3930,19 @@ document.addEventListener("click",e=>{
  const cs=e.target.closest("[data-controle-status]");if(cs){filtroControleStatus=cs.dataset.controleStatus;render();return}
  if(e.target.id==="controle-limpar"){filtroControleStatus="todos";controlePeriodo={de:"",ate:""};render();return}
  const b=e.target.closest("[data-feito]");if(!b)return;
- const[i,chave]=b.dataset.feito.split(":");const c=db.controles[+i];
+ const[i,chave]=b.dataset.feito.split(":");const c=db.controles[+i];if(!c)return;
+ if(!c.feitos)c.feitos={};
  c.feitos[chave]={tipo:c.servico,data:chave+"-"+String(c.dia).padStart(2,"0")};
- salvar();render();
+ render();
+ salvarModuloJsonb("controle",c).then(()=>{salvar();render();
+  mostrarToast("Mês marcado como feito e confirmado no banco.",async()=>{
+   delete c.feitos[chave];render();
+   try{await salvarModuloJsonb("controle",c);salvar();render()}
+   catch(e){c.feitos[chave]={tipo:c.servico,data:chave+"-"+String(c.dia).padStart(2,"0")};render();
+    if(e.resp)mostrarErroBanco(e.contexto,e.resp)}
+  })})
+ .catch(e=>{delete c.feitos[chave];render();
+  if(e&&e.resp)mostrarErroBanco(e.contexto||"marcar o mês como feito",e.resp);else alert(e.message)});
 });
 ["controle-de","controle-ate"].forEach(id=>{
  $("#"+id).addEventListener("change",()=>{
@@ -3250,16 +3952,25 @@ document.addEventListener("click",e=>{
  });
 });
 formularios.controle={titulo:"Novo controle de serviço",html:(c={})=>`
- <label>Cliente</label><select name="cliente">${opcoesClientes(c.cliente)}</select>
+ <label>Cliente</label><select name="clienteId" required>${opcoesClientes(c.clienteId,c.cliente)}</select>
  <div class="grade"><div><label>Dia fixo do mês</label><input name="dia" type="number" min="1" max="28" value="${c.dia||1}" required></div>
  <div><label>Duração do contrato, em meses</label><input name="meses" type="number" min="1" max="60" value="${c.meses||12}" required></div></div>
  <label>Tipo de serviço</label><input name="servico" required placeholder="Ex.: Controle integrado de pragas" value="${esc(c.servico||"")}">
  <label>Mês de início</label><input name="inicio" type="month" value="${esc(c.inicio||iso(hoje).slice(0,7))}" required>`,
- salvar:(d,form,indice)=>{
+ salvar:async(d,form,indice)=>{
   d.dia=+d.dia;d.meses=+d.meses;
-  if(indice===null||indice===undefined){d.feitos={};db.controles.unshift(d);return true}
-  const anterior=db.controles[indice];if(!anterior)return false;
-  db.controles[indice]={...anterior,...d,feitos:anterior.feitos||{}};return true;
+  const cliente=resolverClienteSelecionado(d.clienteId,null);
+  let registro;
+  if(indice===null||indice===undefined){
+   registro={...d,id:novoUuidAuditoria(),cliente:cliente.nome,clienteId:cliente.id,feitos:{}};
+   db.controles.unshift(registro);
+  }else{
+   const anterior=db.controles[indice];if(!anterior)return false;
+   registro={...anterior,...d,cliente:cliente.nome,clienteId:cliente.id,feitos:anterior.feitos||{}};
+   db.controles[indice]=registro;
+  }
+  await salvarModuloJsonb("controle",registro);
+  return true;
  }};
 const renderBase2=render;
 render=function(){renderBase2();if(abaAtiva==="servicos")renderControles()};
@@ -3273,11 +3984,12 @@ function fmtTel(v){
  return v;
 }
 const waAtivo=()=>(db.whatsapps||[]).find(w=>w.id===db.whatsappAtivoId)||(db.whatsapps||[])[0]||null;
-const waRotuloStatus={conectado:"Conectado",aguardando:"Aguardando leitura do QR code",desconectado:"Desconectado"};
+const waRotuloStatus={conectado:"Sem conexão automática",aguardando:"Sem conexão automática",desconectado:"Sem conexão automática"};
+let __qrDemoVisivel=false;
 function desenharQrDemo(texto){
  const moldura=$("#whatsapp-qr-moldura");
  moldura.className="qr-moldura";
- moldura.innerHTML=`<canvas id="whatsapp-qr" width="260" height="260" role="img" aria-label="QR code de conexão do WhatsApp"></canvas>`;
+ moldura.innerHTML=`<p class="meta" style="margin:0 0 8px"><b>QR DEMONSTRATIVO, NÃO CONECTA</b></p><canvas id="whatsapp-qr" width="260" height="260" role="img" aria-label="QR code demonstrativo, não conecta o WhatsApp"></canvas>`;
  const cv=$("#whatsapp-qr"),ctx=cv.getContext("2d");
  const modulos=29,celula=cv.width/modulos;
  let semente=2166136261;
@@ -3298,9 +4010,9 @@ function desenharQrDemo(texto){
 }
 function htmlHistoricoRelatorios(){
  const lista=(db.relatoriosWhatsApp||[]).filter(r=>dentroPeriodo(r.data));
- if(!lista.length)return `<div class="vazio">Nenhum relatório enviado neste período.</div>`;
+ if(!lista.length)return `<div class="vazio">Nenhuma conversa de relatório aberta neste período.</div>`;
  return lista.map(r=>`<div class="card"><h3>${esc(r.documento)} para ${esc(r.cliente)}</h3>
-  <p class="meta">Enviado em ${fmtData(r.data)}${r.quando?" às "+esc(r.quando):""} pelo WhatsApp ${esc(fmtTel(r.remetente))}${r.chamado?"<br>Chamado: "+esc(r.chamado):""}</p></div>`).join("");
+  <p class="meta">Conversa aberta em ${fmtData(r.data)}${r.quando?" às "+esc(r.quando):""} no WhatsApp deste aparelho, número de referência ${esc(fmtTel(r.remetente))}. O CRM não confirma o envio da mensagem.${r.chamado?"<br>Chamado: "+esc(r.chamado):""}</p></div>`).join("");
 }
 function renderWhatsApp(){
  renderPeriodo();
@@ -3308,37 +4020,28 @@ function renderWhatsApp(){
  if(ativo)db.whatsappAtivoId=ativo.id;
  if(document.activeElement!==$("#whatsapp-nome"))$("#whatsapp-nome").value=ativo?ativo.nome||"":"";
  if(document.activeElement!==$("#whatsapp-numero"))$("#whatsapp-numero").value=ativo?ativo.numero||"":"";
- const status=ativo&&waRotuloStatus[ativo.status]?ativo.status:"desconectado";
- $("#whatsapp-status-box").className="whatsapp-status "+status;
- $("#whatsapp-status").innerHTML=`${waRotuloStatus[status]} <span class="tag ${status}">${status==="conectado"?"ativo":status==="aguardando"?"escaneie o QR code":"sem conexão"}</span>`;
+ const status="desconectado";
+ $("#whatsapp-status-box").className="whatsapp-status desconectado";
+ $("#whatsapp-status").innerHTML=`Sem conexão automática <span class="tag desconectado">cadastro no banco</span>`;
  $("#whatsapp-detalhe").textContent=ativo
-  ?`${ativo.nome?ativo.nome+" · ":""}${fmtTel(ativo.numero)}${ativo.atualizado?" · atualizado em "+ativo.atualizado:""}`
-  :"Cadastre o número da empresa para conectar.";
- $("#whatsapp-conectar").disabled=status!=="desconectado";
- $("#whatsapp-conectar").style.opacity=status!=="desconectado"?.55:1;
+  ?`${ativo.nome?ativo.nome+" · ":""}${fmtTel(ativo.numero)}${ativo.atualizado?" · atualizado em "+ativo.atualizado:""}. A conversa abre no WhatsApp deste aparelho.`
+  :"Cadastre o número da empresa. Cadastrar não conecta o WhatsApp.";
  const moldura=$("#whatsapp-qr-moldura"),legenda=$("#whatsapp-qr-legenda");
- if(status==="aguardando"&&ativo){
-  desenharQrDemo("INOVAR-CRM-WHATSAPP-"+digitosTel(ativo.numero));
-  legenda.textContent="Aponte a câmera do celular, em Aparelhos conectados, para este QR code. QR ainda não conecta o número.";
- }else if(status==="conectado"){
-  moldura.className="qr-moldura conectado";
-  moldura.textContent="WhatsApp marcado como conectado neste aparelho. Para trocar de número, desconecte ou escolha outro número cadastrado.";
-  legenda.textContent="O envio automático pelo sistema ainda depende do servidor de WhatsApp.";
+ if(__qrDemoVisivel&&ativo){
+  desenharQrDemo("DEMONSTRATIVO-NAO-CONECTA-"+digitosTel(ativo.numero));
+  legenda.textContent="QR DEMONSTRATIVO: não conecta, não escaneie esperando conexão. A conexão real depende do servidor de WhatsApp, ainda não ativado.";
  }else{
   moldura.className="qr-moldura";
-  moldura.textContent="O QR code aparece aqui ao clicar em Conectar pelo QR code.";
-  legenda.textContent="Depois de conectar, o status muda para conectado nesta tela.";
+  moldura.textContent="QR demonstrativo: clique em Ver QR demonstrativo para ver o desenho. Ele não conecta número nenhum.";
+  legenda.textContent="Sem conexão automática. Os botões abrem a conversa neste aparelho e você envia manualmente.";
  }
- $("#whatsapp-acoes").innerHTML=
-  (status==="aguardando"?`<button class="btn peq" id="whatsapp-confirmar" type="button">Já escaneei, confirmar conexão</button>`:"")+
-  (status!=="desconectado"?`<button class="btn sec peq" id="whatsapp-desconectar" type="button">Desconectar</button>`:"");
+ $("#whatsapp-acoes").innerHTML="";
  $("#whatsapp-lista").innerHTML=(db.whatsapps||[]).length?(db.whatsapps||[]).map((w,wi)=>`
   <div class="wa-item ${ativo&&w.id===ativo.id?"ativo":""}">
-   <div class="info"><b>${esc(w.nome||"WhatsApp da empresa")} <span class="tag ${waRotuloStatus[w.status]?w.status:"desconectado"}">${waRotuloStatus[w.status]||"Desconectado"}</span></b>
-   <span class="meta">${esc(fmtTel(w.numero))}${ativo&&w.id===ativo.id?" · em uso no QR code":""}</span></div>
+   <div class="info"><b>${esc(w.nome||"WhatsApp da empresa")} <span class="tag desconectado">Sem conexão automática</span></b>
+   <span class="meta">${esc(fmtTel(w.numero))}${ativo&&w.id===ativo.id?" · selecionado como referência":""}</span></div>
    <div class="acoes" style="margin:0">
-    ${ativo&&w.id===ativo.id?"":`<button type="button" data-wa-usar="${esc(w.id)}">Usar este número</button>`}
-    ${w.status==="desconectado"?`<button type="button" data-wa-conectar="${esc(w.id)}">Conectar</button>`:`<button type="button" data-wa-desconectar="${esc(w.id)}">Desconectar</button>`}
+    ${ativo&&w.id===ativo.id?"":`<button type="button" data-wa-usar="${esc(w.id)}">Selecionar este número</button>`}
     <button type="button" data-editar="whatsapp:${wi}">Editar</button>
     <button type="button" class="perigo" data-excluir="whatsapp:${wi}">Excluir</button>
    </div>
@@ -3346,88 +4049,83 @@ function renderWhatsApp(){
 
  const remetenteSel=$("#rel-remetente").value, clienteSel=$("#rel-cliente").value, chamadoSel=$("#rel-chamado").value;
  $("#rel-remetente").innerHTML=(db.whatsapps||[]).length
-  ?(db.whatsapps||[]).map(w=>`<option value="${esc(w.id)}">${esc(w.nome||"WhatsApp")} · ${esc(fmtTel(w.numero))} (${waRotuloStatus[w.status]||"Desconectado"})</option>`).join("")
+  ?(db.whatsapps||[]).map(w=>`<option value="${esc(w.id)}">${esc(w.nome||"WhatsApp")} · ${esc(fmtTel(w.numero))} (sem conexão automática)</option>`).join("")
   :`<option value="">Cadastre um número acima primeiro</option>`;
  if(remetenteSel)$("#rel-remetente").value=remetenteSel;
  else if(ativo)$("#rel-remetente").value=ativo.id;
  $("#rel-cliente").innerHTML=db.clientes.length
-  ?db.clientes.map((c,i)=>`<option value="${i}">${esc(c.nome)}${c.tel?" · "+esc(c.tel):" · sem telefone"}</option>`).join("")
+  ?`<option value="">Selecione o cliente</option>`+db.clientes.map(c=>`<option value="${esc(c.id)}">${rotuloClienteOpcao(c)}${c.tel?"":" · sem telefone"}</option>`).join("")
   :`<option value="">Nenhum cliente cadastrado</option>`;
- if(clienteSel!==""&&db.clientes[+clienteSel])$("#rel-cliente").value=clienteSel;
- const clienteRel=db.clientes[+$("#rel-cliente").value];
- const chamadosRel=db.chamados.map((c,i)=>[c,i]).filter(([c])=>dentroPeriodo(c.data)&&(!clienteRel||c.cliente===clienteRel.nome));
- $("#rel-chamado").innerHTML=`<option value="">Sem chamado vinculado</option>`+chamadosRel.map(([c,i])=>`<option value="${i}">${esc(c.titulo)} (${fmtData(c.data)})</option>`).join("");
- if(chamadoSel!==""&&chamadosRel.some(([,i])=>String(i)===chamadoSel))$("#rel-chamado").value=chamadoSel;
+ if(clienteSel&&db.clientes.some(c=>String(c.id)===String(clienteSel)))$("#rel-cliente").value=clienteSel;
+ const clienteRel=clientePorIdAuditoria($("#rel-cliente").value);
+ const chamadosRel=db.chamados.filter(c=>dentroPeriodo(c.data)&&(!clienteRel||String(c.clienteId||"")===String(clienteRel.id)||(!c.clienteId&&c.cliente===clienteRel.nome)));
+ $("#rel-chamado").innerHTML=`<option value="">Sem chamado vinculado</option>`+chamadosRel.map(c=>`<option value="${esc(c.id)}">${esc(c.titulo)} (${fmtData(c.data)})</option>`).join("");
+ if(chamadoSel&&chamadosRel.some(c=>String(c.id)===String(chamadoSel)))$("#rel-chamado").value=chamadoSel;
  $("#rel-historico").innerHTML=htmlHistoricoRelatorios();
 }
-function salvarCadastroWhatsApp(){
+async function salvarCadastroWhatsApp(){
  const numero=$("#whatsapp-numero").value.trim(),digitos=digitosTel(numero);
  const nacional=digitos.startsWith("55")&&digitos.length>11?digitos.slice(2):digitos;
  if(nacional.length<10||nacional.length>11){alert("Informe o número de WhatsApp com DDD. Exemplo: (81) 90000-0000.");$("#whatsapp-numero").focus();return null}
  if(!Array.isArray(db.whatsapps))db.whatsapps=[];
  let registro=db.whatsapps.find(w=>digitosTel(w.numero)===digitos);
+ const novo=!registro;
  if(!registro){
-  registro={id:"wa-"+Date.now(),nome:"",numero:fmtTel(numero),status:"desconectado",atualizado:""};
+  registro={id:novoUuidAuditoria(),nome:"",numero:fmtTel(numero),status:"desconectado",atualizado:""};
   db.whatsapps.push(registro);
  }
+ const antes={...registro};
  registro.nome=$("#whatsapp-nome").value.trim();
  registro.numero=fmtTel(numero);
+ registro.status="desconectado";
  registro.atualizado=new Date().toLocaleString("pt-BR");
  db.whatsappAtivoId=registro.id;
+ try{
+  await salvarModuloJsonb("whatsapp",registro);
+ }catch(e){
+  if(novo)db.whatsapps=db.whatsapps.filter(w=>w!==registro);
+  else Object.assign(registro,antes);
+  render();
+  if(e&&e.resp)mostrarErroBanco(e.contexto||"salvar o número de WhatsApp",e.resp,"O número digitado continua no campo para tentar de novo.");
+  else alert("Não foi salvo: "+(e&&e.message||e));
+  return null;
+ }
  salvar();render();return registro;
-}
-function mudarStatusWhatsApp(registro,status){
- if(!registro)return;
- registro.status=status;
- registro.atualizado=new Date().toLocaleString("pt-BR");
- db.whatsappAtivoId=registro.id;
- salvar();render();
 }
 const titulosDocumento={aviso:"Aviso de dedetização",ficha:"Ficha técnica da OS",os:"Ordem de serviço",comprovante:"Comprovante de execução de serviço"};
 function selecaoRelatorio(){
- const remetente=(db.whatsapps||[]).find(w=>w.id===$("#rel-remetente").value)||null;
- const cliente=db.clientes[+$("#rel-cliente").value]||null;
- const chamado=$("#rel-chamado").value===""?null:(db.chamados[+$("#rel-chamado").value]||null);
+ const remetente=(db.whatsapps||[]).find(w=>String(w.id)===String($("#rel-remetente").value))||null;
+ const cliente=clientePorIdAuditoria($("#rel-cliente").value);
+ const chamado=$("#rel-chamado").value===""?null:(db.chamados.find(c=>String(c.id)===String($("#rel-chamado").value))||null);
  return{remetente,cliente,chamado,tipo:$("#rel-documento").value,titulo:titulosDocumento[$("#rel-documento").value]||"Relatório"};
 }
 document.addEventListener("click",e=>{
- if(e.target.id==="whatsapp-salvar"){if(salvarCadastroWhatsApp())alert("Cadastro de WhatsApp salvo.");return}
- if(e.target.id==="whatsapp-conectar"){
-  const registro=salvarCadastroWhatsApp();if(!registro)return;
-  mudarStatusWhatsApp(registro,"aguardando");return;
+ if(e.target.id==="whatsapp-salvar"){
+  salvarCadastroWhatsApp().then(r=>{if(r)mostrarToast("Cadastro de WhatsApp salvo e confirmado no banco. Isso não conecta o número.")});
+  return;
  }
- if(e.target.id==="whatsapp-confirmar"){mudarStatusWhatsApp(waAtivo(),"conectado");return}
- if(e.target.id==="whatsapp-desconectar"){
-  const ativo=waAtivo();if(!ativo)return;
-  if(!confirm("Desconectar o WhatsApp "+fmtTel(ativo.numero)+" deste CRM?"))return;
-  mudarStatusWhatsApp(ativo,"desconectado");return;
+ if(e.target.id==="whatsapp-conectar"){
+  __qrDemoVisivel=true;render();
+  mostrarToast("QR demonstrativo exibido. Ele não conecta o WhatsApp.");
+  return;
  }
  const usar=e.target.closest("[data-wa-usar]");
  if(usar){db.whatsappAtivoId=usar.dataset.waUsar;salvar();render();return}
- const conectarId=e.target.closest("[data-wa-conectar]");
- if(conectarId){mudarStatusWhatsApp((db.whatsapps||[]).find(w=>w.id===conectarId.dataset.waConectar),"aguardando");return}
- const desconectarId=e.target.closest("[data-wa-desconectar]");
- if(desconectarId){
-  const registro=(db.whatsapps||[]).find(w=>w.id===desconectarId.dataset.waDesconectar);if(!registro)return;
-  if(!confirm("Desconectar o WhatsApp "+fmtTel(registro.numero)+" deste CRM?"))return;
-  mudarStatusWhatsApp(registro,"desconectado");return;
- }
  if(e.target.id==="rel-ver"){
   const sel=selecaoRelatorio();
   if(!sel.cliente){alert("Escolha o cliente do documento.");return}
   abrirAba("documentos");prepararDocs();
   $("#doc-tipo").value=sel.tipo;
-  $("#doc-cliente").value=String(db.clientes.indexOf(sel.cliente));
-  $("#doc-chamado").value=sel.chamado?String(db.chamados.indexOf(sel.chamado)):"";
+  $("#doc-cliente").value=String(sel.cliente.id);
+  $("#doc-chamado").value=sel.chamado?String(sel.chamado.id):"";
   aplicarChamadoNoDoc();gerarDoc();return;
  }
  if(e.target.id==="rel-enviar"){
   const sel=selecaoRelatorio();
-  if(!sel.remetente){alert("Cadastre e escolha o número de WhatsApp que vai enviar.");return}
-  if(!sel.cliente){alert("Escolha o cliente que vai receber o relatório.");return}
+  if(!sel.remetente){alert("Cadastre e escolha o número de referência.");return}
+  if(!sel.cliente){alert("Escolha o cliente que vai receber o relatório, pelo cadastro.");return}
   const telCliente=digitosTel(sel.cliente.tel);
   if(telCliente.length<10){alert("O cliente escolhido está sem telefone válido no cadastro.");return}
-  if(sel.remetente.status!=="conectado"&&!confirm("O número escolhido ainda não está conectado nesta tela. Abrir a conversa mesmo assim no WhatsApp deste aparelho?"))return;
   const numeroCliente=telCliente.startsWith("55")?telCliente:"55"+telCliente;
   const linhas=[
    sel.titulo+" - "+empresa.fantasia,
@@ -3439,16 +4137,26 @@ document.addEventListener("click",e=>{
   else if($("#doc-obs").value)linhas.push("Observação: "+$("#doc-obs").value);
   if(sel.chamado&&sel.chamado.produtos&&sel.chamado.produtos.length)
    linhas.push("Produtos usados: "+sel.chamado.produtos.map(pr=>pr.nome+" ("+fmtQtd(pr.quantidade,pr.unidade)+")").join(", "));
-  linhas.push("Relatório enviado pelo WhatsApp "+fmtTel(sel.remetente.numero)+" da "+empresa.fantasia+".");
-  linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
+  linhas.push("Mensagem preparada no CRM da "+empresa.fantasia+" para abrir no WhatsApp deste aparelho. Número de referência cadastrado: "+fmtTel(sel.remetente.numero)+".");
+  linhas.push("O documento completo NÃO vai anexo nesta mensagem. Gere o PDF em Documentos, com Imprimir ou salvar PDF, e anexe o arquivo manualmente se precisar.");
+  const janela=window.open("https://wa.me/"+numeroCliente+"?text="+encodeURIComponent(linhas.join("\n")),"_blank");
+  if(!janela){
+   alert("O navegador bloqueou a abertura do WhatsApp. Libere pop-up para este site e tente de novo. Nada foi enviado e nada entrou no histórico.");
+   return;
+  }
+  /* Historico so depois que a conversa abriu de fato. */
   if(!Array.isArray(db.relatoriosWhatsApp))db.relatoriosWhatsApp=[];
-  db.relatoriosWhatsApp.unshift({
+  const historico={id:novoUuidAuditoria(),clienteId:sel.cliente.id,
    data:iso(hoje),quando:new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}),
    documento:sel.titulo,cliente:sel.cliente.nome,remetente:sel.remetente.numero,
-   chamado:sel.chamado?sel.chamado.titulo:""
-  });
-  salvar();render();
-  window.open("https://wa.me/"+numeroCliente+"?text="+encodeURIComponent(linhas.join("\n")),"_blank");
+   chamado:sel.chamado?sel.chamado.titulo:"",chamadoId:sel.chamado?sel.chamado.id:""};
+  db.relatoriosWhatsApp.unshift(historico);
+  salvarModuloJsonb("relatorio",historico).then(()=>{salvar();render();
+   mostrarToast("Conversa aberta no WhatsApp deste aparelho e histórico salvo no banco. Confira e toque em enviar lá; o CRM não enviou nada sozinho.")})
+  .catch(e=>{salvar();render();
+   if(e&&e.resp)mostrarErroBanco(e.contexto||"salvar o histórico do relatório",e.resp,
+    "A conversa foi aberta, mas o histórico ficou só nesta tela.");
+   else alert("Conversa aberta, mas o histórico não salvou no banco: "+(e&&e.message||e))});
   return;
  }
  const preset=e.target.closest("[data-periodo-preset]");
@@ -3473,16 +4181,17 @@ $("#rel-cliente").addEventListener("change",renderWhatsApp);
 formularios.whatsapp={titulo:"Editar número de WhatsApp",html:(w={})=>`
  <label>Identificação</label><input name="nome" placeholder="Ex.: WhatsApp da Inovar Ambiental" value="${esc(w.nome||"")}">
  <label>Número de WhatsApp, com DDD</label><input name="numero" type="tel" inputmode="tel" required placeholder="Ex.: (81) 90000-0000" value="${esc(w.numero||"")}">
- <p class="meta" style="margin-top:8px">Se o número mudar, a conexão volta para desconectado e será preciso conectar pelo QR code de novo.</p>`,
- salvar:(d,form,indice)=>{
+ <p class="meta" style="margin-top:8px">Salvar só atualiza o cadastro no banco. Não há conexão automática com o WhatsApp.</p>`,
+ salvar:async(d,form,indice)=>{
   const digitos=digitosTel(d.numero);
   const nacional=digitos.startsWith("55")&&digitos.length>11?digitos.slice(2):digitos;
   if(nacional.length<10||nacional.length>11){alert("Informe o número de WhatsApp com DDD. Exemplo: (81) 90000-0000.");return false}
   const duplicado=(db.whatsapps||[]).some((w,i)=>i!==indice&&digitosTel(w.numero)===digitos);
   if(duplicado){alert("Esse número de WhatsApp já está cadastrado.");return false}
   const anterior=(db.whatsapps||[])[indice];if(!anterior)return false;
-  const numeroMudou=digitosTel(anterior.numero)!==digitos;
-  db.whatsapps[indice]={...anterior,nome:d.nome.trim(),numero:fmtTel(d.numero),status:numeroMudou?"desconectado":anterior.status,atualizado:new Date().toLocaleString("pt-BR")};
+  const registro={...anterior,nome:d.nome.trim(),numero:fmtTel(d.numero),status:"desconectado",atualizado:new Date().toLocaleString("pt-BR")};
+  db.whatsapps[indice]=registro;
+  await salvarModuloJsonb("whatsapp",registro);
   return true;
  }};
 const renderBase3=render;
@@ -3513,7 +4222,7 @@ function enfileirarSync(tipo,id){
  localStorage.setItem(SYNC_FILA,JSON.stringify(fila.slice(-200)));
 }
 function ordemParaEspelho(o){
- const cli=clientePorNome(o.cliente);
+ const cli=clienteDaOrdem(o);
  return {...o,clienteDados:{nome:o.cliente,tipo:cli.tipo||"",doc:cli.doc||"",tel:cli.tel||"",email:cli.email||"",endereco:enderecoCompletoCliente(cli)||o.localExecucao||""}};
 }
 function publicarEspelhoSync(origem){
@@ -3526,7 +4235,12 @@ function publicarEspelhoSync(origem){
   localStorage.setItem(SYNC_ESPELHO,JSON.stringify(espelho));
   syncUltimoAplicado=espelho.quando;
   enfileirarSync("ordens_e_estoque",origem);
-  sincronizarComSupabase().catch(err=>{console.warn("Sincronizacao Supabase pendente",err);window.inovarLog&&inovarLog("ERRO sync OR: "+err.message+" (confira se o SQL dos campos do documento ja rodou)")});
+  sincronizarComSupabase().catch(err=>{
+   window.inovarLog&&inovarLog("ERRO sync pendente: "+err.message);
+   const caixa=$("#aviso-banco");
+   if(caixa){caixa.className="aviso";caixa.style.display="block";
+    caixa.textContent="Atenção: uma alteração pendente ainda não foi confirmada no banco ("+(err.contexto||err.message)+"). Ela continua nesta tela; salve o registro de novo para confirmar."}
+  });
  }catch(e){console.warn(e)}
 }
 function aplicarEspelhoSync(){
@@ -3545,8 +4259,12 @@ function aplicarEspelhoSync(){
    db.ordens.unshift(local);mudou=true;return;
   }
   const produtosAntes=JSON.stringify(local.produtos||[]);
-  ["status","descricao","obs","fotos","foto","assinaturaAplicador","assinaturaCliente","aplicador","produtos"].forEach(campo=>{
-   if(remota[campo]!==undefined&&JSON.stringify(local[campo])!==JSON.stringify(remota[campo])){local[campo]=remota[campo];mudou=true}
+  ["status","descricao","obs","fotos","foto","assinaturaAplicador","assinaturaCliente","aplicador","produtos","clienteId"].forEach(campo=>{
+   if(remota[campo]===undefined)return;
+   const vazio=remota[campo]===""||remota[campo]===null||(Array.isArray(remota[campo])&&!remota[campo].length);
+   const localTem=local[campo]&&(!Array.isArray(local[campo])||local[campo].length);
+   if(vazio&&localTem&&["fotos","foto","assinaturaAplicador","assinaturaCliente"].includes(campo))return;
+   if(JSON.stringify(local[campo])!==JSON.stringify(remota[campo])){local[campo]=remota[campo];mudou=true}
   });
   if(produtosAntes!==JSON.stringify(local.produtos||[])){
    const antes=JSON.parse(produtosAntes);
@@ -3573,41 +4291,18 @@ function aplicarEspelhoSync(){
 }
 const __estoqueSincronizado={};
 async function sincronizarComSupabase(){
- if(!supabaseAtivo())return null;
+ if(!supabaseAtivo()||!sessaoSupabase)return null;
  const sujas=(db.ordens||[]).filter(o=>o.__suja);
  const produtosMudados=(db.produtos||[]).filter(pr=>pr.id&&__estoqueSincronizado[pr.id]!==undefined&&__estoqueSincronizado[pr.id]!==pr.estoque);
  if(!sujas.length&&!produtosMudados.length)return true;
- if(typeof invalidarCacheListas==="function")invalidarCacheListas("ordens|");window.inovarLog&&inovarLog("sync: enviando so o que mudou, "+sujas.length+" OR(s) e "+produtosMudados.length+" produto(s)");
+ invalidarCacheListas("ordens|");
  for(const ordem of sujas){
-  const camposDoc={garantia:ordem.garantia||null,infestacao:ordem.infestacao||"",area:ordem.area||"",localizacao:ordem.localizacao||"",
-   ocorrencia:ordem.ocorrencia||"",higiene:ordem.higiene||"",nao_conformidades:ordem.naoconf||"",medidas_corretivas:ordem.medidas||"",
-   riscos:ordem.riscos||"",aplicador:ordem.aplicador||"",responsavel_tecnico:ordem.resp||"",registro_responsavel:ordem.registroResp||"",
-   ferramentas:ordem.ferramentas||"",pragas_detalhe:ordem.pragasDetalhe||[],descricao:ordem.descricao||"",obs:ordem.obs||"",
-   hora_fim:ordem.horaFim||"",atualizado_em:new Date().toISOString()};
-  if(ordem.tabelaServidor&&ordem.idServidor){
-   await supabaseRest(ordem.tabelaServidor+"?id=eq."+encodeURIComponent(ordem.idServidor),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:ordem.status,data:ordem.data||null,hora:ordem.hora||"",equipe:ordem.equipe||"",...camposDoc})});
-   window.inovarLog&&inovarLog("sync OR "+ordem.numero+" salva em "+ordem.tabelaServidor+" com campos do documento");
-   if(ordem.profissionalId!==undefined&&typeof vincularProfissionalOrdemServidor==="function")await vincularProfissionalOrdemServidor(ordem);
-   continue;
-  }
-  await supabaseRest("ordens_servico?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
-   id:ordem.id,numero:ordem.numero,status:ordem.status,data:ordem.data,hora:ordem.hora,
-   pragas:ordem.pragas,fotos:ordem.fotos||[],
-   assinatura_aplicador:ordem.assinaturaAplicador||"",assinatura_cliente:ordem.assinaturaCliente||"",
-   ...camposDoc
-  })});
-  await supabaseRest("os_produtos?ordem_id=eq."+encodeURIComponent(ordem.id),{method:"DELETE"});
-  if((ordem.produtos||[]).length){
-   await supabaseRest("os_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(ordem.produtos.map(pr=>({
-    ordem_id:ordem.id,produto_id:pr.produtoId||null,produto_nome:pr.nome,quantidade:pr.quantidade,unidade:pr.unidade
-   })))});
-  }
+  const contrato=(db.contratos||[]).find(c=>String(c.id)===String(ordem.contratoId))||
+   {id:ordem.contratoId,cliente:ordem.cliente,clienteId:ordem.clienteId,tipo:ordem.tipoCadastro,contratoCodigo:ordem.contratoCodigo};
+  const cliente=resolverClienteSelecionado(ordem.clienteId,ordem.cliente);
+  await salvarOrdemServidor(ordem,contrato,cliente);
  }
- for(const ordem of sujas)delete ordem.__suja;
- for(const produto of produtosMudados){
-  await supabaseRest("produtos?id=eq."+encodeURIComponent(produto.id),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({estoque:produto.estoque,atualizado_em:new Date().toISOString()})});
-  __estoqueSincronizado[produto.id]=produto.estoque;
- }
+ if(produtosMudados.length)await persistirEstoqueProdutos(produtosMudados.map(p=>p.id));
  localStorage.removeItem(SYNC_FILA);
  return true;
 }
@@ -3630,9 +4325,13 @@ async function resumoSenha(senha,sal){
  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
 async function chamarFuncaoAcessos(acao,dados){
- const r=await fetch(SUPABASE_CONFIG.url+"/functions/v1/gerenciar-acessos",{method:"POST",
-  headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+(sessaoSupabase&&sessaoSupabase.access_token),"Content-Type":"application/json"},
-  body:JSON.stringify({acao,...dados})});
+ if(!sessaoSupabase||!sessaoSupabase.access_token)throw new Error("Sessão expirada ou ausente. Entre de novo para gerenciar acessos.");
+ let r;
+ try{
+  r=await fetch(SUPABASE_CONFIG.url+"/functions/v1/gerenciar-acessos",{method:"POST",
+   headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+sessaoSupabase.access_token,"Content-Type":"application/json"},
+   body:JSON.stringify({acao,...dados})});
+ }catch(e){throw new Error("Falha de rede ao falar com o servidor de acessos: "+(e&&e.message||e))}
  const resp=await r.json().catch(()=>({}));
  if(!r.ok)throw new Error(resp.erro||resp.error||"Função de acessos respondeu "+r.status);
  return resp;
@@ -3656,26 +4355,31 @@ document.addEventListener("click",async e=>{
  const tog=e.target.closest("[data-acesso-toggle]"),sen=e.target.closest("[data-acesso-senha]");
  if(tog){
   const email=tog.dataset.acessoToggle;
-  if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
-   const lista=(await chamarFuncaoAcessos("listar",{})).acessos||[];
-   const atual=lista.find(a=>a.email===email);
-   await chamarFuncaoAcessos(atual&&atual.ativo===false?"reativar":"desativar",{email});
-  }else{
-   const lista=acessosDemo();const a=lista.find(x=>x.email===email);
-   if(a)a.ativo=a.ativo===false?true:false;salvarAcessosDemo(lista);
-  }
-  renderAcessos();
+  try{
+   if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
+    const lista=(await chamarFuncaoAcessos("listar",{})).acessos||[];
+    const atual=lista.find(a=>a.email===email);
+    await chamarFuncaoAcessos(atual&&atual.ativo===false?"reativar":"desativar",{email});
+    mostrarToast("Acesso de "+email+" atualizado e confirmado pelo servidor.");
+   }else{
+    const lista=acessosDemo();const a=lista.find(x=>x.email===email);
+    if(a)a.ativo=a.ativo===false?true:false;salvarAcessosDemo(lista);
+   }
+   renderAcessos();
+  }catch(err){alert("Não foi salvo: "+(err&&err.message||err));renderAcessos()}
  }
  if(sen){
   const nova=prompt("Nova senha para "+sen.dataset.acessoSenha+" (mínimo 8 caracteres). Ela não fica visível depois.");
   if(!nova||nova.length<8)return;
-  if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
-   await chamarFuncaoAcessos("redefinir_senha",{email:sen.dataset.acessoSenha,senha:nova});
-  }else{
-   const lista=acessosDemo();const a=lista.find(x=>x.email===sen.dataset.acessoSenha);
-   if(a){a.sal=Math.random().toString(36).slice(2);a.resumo=await resumoSenha(nova,a.sal);salvarAcessosDemo(lista)}
-  }
-  alert("Senha redefinida.");
+  try{
+   if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase){
+    await chamarFuncaoAcessos("redefinir_senha",{email:sen.dataset.acessoSenha,senha:nova});
+   }else{
+    const lista=acessosDemo();const a=lista.find(x=>x.email===sen.dataset.acessoSenha);
+    if(a){a.sal=Math.random().toString(36).slice(2);a.resumo=await resumoSenha(nova,a.sal);salvarAcessosDemo(lista)}
+   }
+   alert("Senha redefinida e confirmada pelo servidor.");
+  }catch(err){alert("Senha NÃO redefinida: "+(err&&err.message||err))}
  }
 });
 const perfilAcesso=$("#acesso-perfil");

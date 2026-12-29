@@ -290,14 +290,14 @@ button:disabled{opacity:.55;cursor:not-allowed}
       </div>
       <div class="card">
         <h3>Documentos deste serviço</h3>
-        <p class="meta">Gere o documento da OR, confira na tela, imprima ou salve em PDF e envie para o e-mail cadastrado do cliente.</p>
+        <p class="meta">Gere o documento da OR e confira na tela. Imprimir ou salvar PDF gera o arquivo; os botões de e-mail e WhatsApp só abrem a conversa com um resumo em texto, sem PDF anexado.</p>
         <div class="acoes" id="or-docs">
           <button type="button" data-doc="aviso">Aviso de dedetização</button>
           <button type="button" data-doc="ficha">Ficha técnica</button>
           <button type="button" data-doc="comprovante">Comprovante de execução</button>
           <button type="button" id="doc-imprimir">Imprimir ou salvar PDF</button>
-          <button type="button" id="doc-email">Enviar por e-mail</button>
-          <button type="button" id="doc-whatsapp">Enviar por WhatsApp</button>
+          <button type="button" id="doc-email">Abrir e-mail com resumo</button>
+          <button type="button" id="doc-whatsapp">Abrir WhatsApp com resumo</button>
         </div>
       </div>
       <div id="area-doc"></div>
@@ -332,22 +332,71 @@ button:disabled{opacity:.55;cursor:not-allowed}
   e o CRM ve na hora.
 */
 const SUPABASE_CONFIG={url:"https://frrcbycvilrvrnmmxvxi.supabase.co",anonKey:"sb_publishable_Bpm43uTRqiUsS5oZIj5iXA_CgEI6zBp",ativado:true};
-async function supabaseRest(caminho,opcoes={}){
- if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)return null;
- const resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{
-  ...opcoes,
-  headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json",...(opcoes.headers||{})}
- });
- if(!resposta.ok)throw new Error("Supabase respondeu "+resposta.status);
- return resposta.status===204?null:resposta.json();
+/* Escrita honesta: toda chamada leva o token da sessao do login (nunca so a
+   chave publica), erro do servidor vira erro de verdade e sucesso so existe
+   depois da confirmacao do banco (confirmarEscritaBanco). */
+async function supabaseRest(caminho,opcoes={},jaRenovou=false){
+ const metodo=String(opcoes.method||"GET").toUpperCase();
+ if(!SUPABASE_CONFIG.ativado||!SUPABASE_CONFIG.url||!SUPABASE_CONFIG.anonKey)
+  throw new Error("O servidor não está configurado neste aplicativo. Nada foi salvo. Avise o ADM.");
+ let token="";try{token=(sessaoSupabase&&sessaoSupabase.access_token)||""}catch(e){}
+ if(metodo!=="GET"&&metodo!=="HEAD"&&!token)
+  throw new Error("Sua sessão expirou ou você não está conectado. Nada foi salvo. Entre de novo e tente outra vez.");
+ let resposta;
+ try{
+  resposta=await fetch(SUPABASE_CONFIG.url.replace(/\/$/,"")+"/rest/v1/"+caminho,{
+   ...opcoes,
+   headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
+    "Content-Type":"application/json",...(opcoes.headers||{})}
+  });
+ }catch(e){throw new Error("Sem conexão com o servidor. Nada foi salvo. Confira a internet e tente de novo.")}
+ if(resposta.status===401&&!jaRenovou){
+  let renovou=false;try{renovou=await renovarSessaoSupabase()}catch(e){}
+  if(renovou)return supabaseRest(caminho,opcoes,true);
+ }
+ const texto=await resposta.text().catch(()=>"");
+ let dados=null;try{dados=texto?JSON.parse(texto):null}catch(e){}
+ if(!resposta.ok){
+  const detalhe=(dados&&(dados.message||dados.msg||dados.details||dados.hint))||"";
+  const erro=new Error(((resposta.status===401||resposta.status===403)
+   ?"O servidor não permitiu esta alteração com o seu login. Nada foi salvo."
+   :"O servidor recusou a alteração ("+resposta.status+"). Nada foi salvo.")
+   +(detalhe?" Detalhe do servidor: "+detalhe:""));
+  erro.status=resposta.status;throw erro;
+ }
+ return dados;
 }
+function confirmarEscritaBanco(resultado,contexto){
+ if(!Array.isArray(resultado)||!resultado.length)
+  throw new Error("O servidor não confirmou "+(contexto||"a alteração")+". Nada foi salvo. Confira se o registro ainda existe e se o seu login tem permissão para alterá-lo.");
+ return resultado[0];
+}
+function mostrarErroNaTela(mensagem){
+ window.inovarLog&&inovarLog("ERRO visivel na tela: "+mensagem);
+ const dialogo=document.querySelector("dialog[open]");
+ let caixa=document.getElementById("erro-escrita");
+ if(!caixa){caixa=document.createElement("div");caixa.id="erro-escrita";caixa.setAttribute("role","alert");}
+ caixa.textContent=mensagem;
+ caixa.style.cssText="background:#fdecea;color:#8f1d14;border:1px solid #f3b8b1;border-radius:12px;padding:13px 16px;font-size:14px;line-height:1.5;margin:12px 0;font-weight:600";
+ if(dialogo){
+  const corpo=dialogo.querySelector(".modal-corpo")||dialogo;
+  if(caixa.parentNode!==corpo)corpo.prepend(caixa);
+ }else{
+  caixa.style.cssText+=";position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:90;width:min(94vw,560px);box-shadow:0 12px 32px rgba(0,0,0,.25)";
+  if(caixa.parentNode!==document.body)document.body.appendChild(caixa);
+ }
+ try{caixa.scrollIntoView({block:"nearest"})}catch(e){}
+}
+function limparErroNaTela(){const c=document.getElementById("erro-escrita");if(c)c.remove()}
 const COLS_OR_APP_CEDO="id,id_ipragas,cliente_nome,data,hora,status,equipe,tipo_servico";
 async function buscarOrsDoProfissional(profissionalId,data){
  // Com o Supabase ativo: ordens_servico do profissional na data, com cliente e produtos.
  return supabaseRest("ordens_servico?select="+COLS_OR_APP_CEDO+"&profissional_id=eq."+encodeURIComponent(profissionalId)+"&data=eq."+encodeURIComponent(data)+"&order=hora.asc");
 }
 async function atualizarOrdemNoSupabase(ordemId,campos,tabela){
- return supabaseRest((tabela||"ordens_servico")+"?id=eq."+encodeURIComponent(ordemId),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(campos)});
+ const resultado=await supabaseRest((tabela||"ordens_servico")+"?id=eq."+encodeURIComponent(ordemId),
+  {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(campos)});
+ return confirmarEscritaBanco(resultado,"a gravação da OR");
 }
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -402,7 +451,7 @@ function mostrarToast(mensagem,desfazer){
  clearTimeout(__toastTimer);
  __toastTimer=setTimeout(()=>caixa.classList.remove("visivel"),desfazer?9000:4500);
  const btnD=$("#toast-desfazer");
- if(btnD)btnD.onclick=()=>{caixa.classList.remove("visivel");desfazer();window.inovarLog&&inovarLog("desfeito pelo usuario: "+mensagem)};
+ if(btnD)btnD.onclick=async()=>{caixa.classList.remove("visivel");try{await desfazer()}catch(err){mostrarErroNaTela(err.message||"Não foi possível desfazer.")}window.inovarLog&&inovarLog("desfazer pedido pelo usuario: "+mensagem)};
  const btnF=$("#toast-fechar");if(btnF)btnF.onclick=()=>caixa.classList.remove("visivel");
 }
 function atualizarCaminho(partes){
@@ -522,7 +571,13 @@ async function carregarDadosSupabase(){
  const tabelas=["ordens_servico","contratos_os"];
  const resultados=await Promise.all(tabelas.map(async tabela=>{
   const cols=tabela==="contratos_os"?COLS_CONTRATO_APP:COLS_OR_APP;
-  const resp=await sbRestDetalheApp(tabela+"?select="+cols+"&profissional_id=eq."+encodeURIComponent(uid)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
+  /* Codigo/documento do cliente quando a coluna existe; se nao existir,
+     repete so com as colunas basicas em vez de perder a lista inteira. */
+  const colsCliente=cols+",cliente_id,cliente_codigo,cpf_cnpj,cliente_documento,cliente_email"
+   +(tabela==="contratos_os"?",cliente_telefone,endereco":"");
+  let resp=await sbRestDetalheApp(tabela+"?select="+colsCliente+"&profissional_id=eq."+encodeURIComponent(uid)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
+  if(resp&&!resp.ok&&ehColunaAusenteApp(resp,"cliente"))
+   resp=await sbRestDetalheApp(tabela+"?select="+cols+"&profissional_id=eq."+encodeURIComponent(uid)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
   return {tabela,resp};
  }));
  let colunaAusente=0,erros=0;const todas=[];
@@ -539,13 +594,15 @@ async function carregarDadosSupabase(){
   }
  });
  if(colunaAusente===tabelas.length)window.__vinculoEstado="coluna-ausente";
- else if(erros===tabelas.length)window.__vinculoEstado="erro";
+ else if(!todas.length&&erros>0)window.__vinculoEstado="erro";
  else window.__vinculoEstado=todas.length?"ok":"sem-vinculo";
+ const locaisAnteriores={};(db.ordens||[]).forEach(o=>{if(o.idServidor||o.id)locaisAnteriores[String(o.idServidor||o.id)]=o});
  db.ordens=todas.sort((a,b)=>String(a.data||"").localeCompare(String(b.data||""))||String(a.hora||"").localeCompare(String(b.hora||"")))
   .slice(0,200)
   .map(o=>({id:o.id,idServidor:o.id,tabelaServidor:o.__tabela,profissionalId:o.profissional_id||"",
    numero:o.id_ipragas||o.numero||"",
-   cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",doc:o.cpf_cnpj||o.cliente_documento||o.documento||"",
+   cliente:{nome:o.cliente_nome||"",codigo:o.cliente_codigo||o.cliente_id||"",id:o.cliente_id||"",
+    tel:o.cliente_telefone||"",doc:o.cpf_cnpj||o.cliente_documento||o.documento||"",
     endereco:o.endereco||o.cliente_endereco||"",email:o.cliente_email||o.email||""},
    contratoRotulo:o.__tabela==="contratos_os"?"Contrato · "+(o.tipo_servico||o.reservatorio||"Pragas"):"Serviço avulso · "+(o.tipo_servico||o.reservatorio||"Pragas"),
    data:(o.data||"").slice(0,10),hora:o.hora||"",
@@ -556,7 +613,14 @@ async function carregarDadosSupabase(){
    ocorrencia:o.ocorrencia||"",higiene:o.higiene||"",naoconf:o.nao_conformidades||"",medidas:o.medidas_corretivas||"",
    riscos:o.riscos||"",aplicador:o.aplicador||"",resp:o.responsavel_tecnico||"",registroResp:o.registro_responsavel||"",
    ferramentas:o.ferramentas||"",pragasDetalhe:Array.isArray(o.pragas_detalhe)?o.pragas_detalhe:[],
-   fotos:o.fotos||[],produtos:o.produtos||[]}));
+   /* Foto/assinatura ainda nao confirmadas neste aparelho nao somem numa
+      recarga da lista; o detalhe e a gravacao conferem o banco antes. */
+   fotos:((locaisAnteriores[String(o.id)]||{}).fotos&&locaisAnteriores[String(o.id)].fotos.length)
+    ?locaisAnteriores[String(o.id)].fotos:(o.fotos||[]),
+   foto:(locaisAnteriores[String(o.id)]||{}).foto||"",
+   assinaturaAplicador:(locaisAnteriores[String(o.id)]||{}).assinaturaAplicador||"",
+   assinaturaCliente:(locaisAnteriores[String(o.id)]||{}).assinaturaCliente||"",
+   produtos:o.produtos||[]}));
  window.inovarLog&&inovarLog("minhas ORs prontas: "+db.ordens.length+" no total, estado do vinculo: "+window.__vinculoEstado);
  salvar();
 }
@@ -776,7 +840,13 @@ function render(){
    });
  $("#lista-ors").innerHTML=lista.length?`<p class="total-lista">Mostrando ${Math.min(lista.length,200)} de ${lista.length} OR(s) neste filtro, ${db.ordens.length} vinculada(s) a você.</p>`+lista.slice(0,200).map(([o,i])=>cardOrdem(o,i)).join("")
   :(!db.ordens.length
-   ?`<div class="vazio">Nenhuma OR vinculada a você ainda.<br>${window.__vinculoEstado==="coluna-ausente"?"O vínculo de prestador ainda não foi ativado no banco. Avise o ADM para rodar o SQL do vínculo e vincular suas ORs no CRM.":window.__vinculoEstado==="erro"?"Não foi possível conferir suas ORs no servidor agora. Confira a conexão e entre de novo.":"O ADM precisa vincular as ORs ao seu cadastro no CRM, em Editar OR no campo Profissional vinculado ou na atribuição em lote. Quando vincular, suas ORs aparecem aqui."}</div>`
+   ?`<div class="vazio">${window.__vinculoEstado==="coluna-ausente"
+      ?"Nenhuma OR vinculada a você ainda.<br>O vínculo de prestador ainda não foi ativado no banco. Avise o ADM para ativar o vínculo e vincular suas ORs no CRM. Isso não é erro do seu login."
+      :window.__vinculoEstado==="erro"
+      ?"Não foi possível conferir suas ORs no servidor agora.<br>Confira a conexão e toque em Conferir de novo. Se continuar, avise o ADM."
+      :window.__vinculoEstado==="sem-vinculo"
+      ?"Nenhuma OR vinculada ao seu login ainda.<br>Isso não é erro: o ADM precisa vincular as ORs ao seu cadastro no CRM, em Editar OR no campo Profissional vinculado ou na atribuição em lote. Quando ele vincular, suas ORs aparecem aqui automaticamente."
+      :"Carregando suas ORs do servidor..."}<br><button type="button" id="conferir-vinculo" style="margin-top:12px">Conferir de novo</button></div>`
    :`<div class="vazio">Nenhuma OR para você neste filtro de data e status.<br>Você tem ${db.ordens.length} OR(s) vinculada(s). Troque o período para Tudo para ver todas.</div>`);
 }
 ["filtro-data","filtro-data-ate"].forEach(id=>$("#"+id).addEventListener("change",render));
@@ -788,42 +858,76 @@ $("#filtro-periodo-app").addEventListener("click",e=>{const b=e.target.closest("
  window.inovarLog&&inovarLog("filtro de periodo: "+b.textContent.trim());
  render()});
 document.addEventListener("click",e=>{
+ if(e.target.id==="conferir-vinculo"){
+  e.target.disabled=true;e.target.textContent="Conferindo...";
+  carregarDadosSupabase().then(()=>{limparErroNaTela();render()})
+   .catch(err=>{render();mostrarErroNaTela("Não foi possível conferir suas ORs agora. "+(err.message||"Confira a conexão e tente de novo."))});
+  return;
+ }
  const f=e.target.closest("[data-filtro]");if(f){filtroStatus=f.dataset.filtro;render();return}
  const st=e.target.closest("[data-status]");
  if(st){const[i,s]=st.dataset.status.split(":");mudarStatus(+i,s);return}
  const ab=e.target.closest("[data-abrir]");if(ab){abrirOrdem(+ab.dataset.abrir);return}
 });
 async function mudarStatus(indice,status){
- const o=db.ordens[indice];if(!o)return;
+ const o=db.ordens[indice];if(!o||o.__salvando)return;
  const anterior=o.status;
- recolherExecucao();
- o.status=status;salvar();render();
- mostrarToast("OR Nº "+o.numero+" agora está "+(statusNome[status]||status)+".",()=>{
-  o.status=anterior;salvar();render();sincronizarOrdemCompleta(o).catch(()=>{});
- });
+ if(anterior===status)return;
+ if(ordemAtual===indice)recolherExecucao();
+ o.__salvando=true;o.status=status;
+ try{
+  await sincronizarOrdemCompleta(o);
+ }catch(err){
+  o.status=anterior;o.__salvando=false;salvar();render();
+  if(ordemAtual===indice)abrirOrdem(indice);
+  mostrarErroNaTela("Não foi possível "+(status==="fechada"?"fechar":status==="confirmada"?"confirmar":"alterar")+
+   " a OR Nº "+o.numero+". Ela continua "+(statusNome[anterior]||anterior)+". "+(err.message||"Tente de novo."));
+  return;
+ }
+ o.__salvando=false;limparErroNaTela();salvar();render();
  if(ordemAtual===indice)abrirOrdem(indice);
- try{await sincronizarOrdemCompleta(o)}catch(err){console.warn(err)}
+ mostrarToast("OR Nº "+o.numero+" agora está "+(statusNome[status]||status)+", confirmado no servidor.",async()=>{
+  await mudarStatus(indice,anterior);
+ });
 }
 async function carregarDetalheOrdemApp(o){
  if(!o||o.__detalheCarregado||!o.idServidor||o.tabelaServidor!=="ordens_servico"){if(o)o.__detalheCarregado=true;return o}
- const resp=await sbRestDetalheApp("ordens_servico?select=fotos,produtos&id=eq."+encodeURIComponent(o.idServidor)).catch(()=>null);
- if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados[0]){
-  if(Array.isArray(resp.dados[0].fotos))o.fotos=resp.dados[0].fotos;
-  if(Array.isArray(resp.dados[0].produtos))o.produtos=resp.dados[0].produtos;
-  window.inovarLog&&inovarLog("detalhe da OR "+o.numero+" sob demanda: "+((o.fotos||[]).length)+" foto(s), "+((o.produtos||[]).length)+" produto(s)");
- }
+ let resp=await sbRestDetalheApp("ordens_servico?select=fotos,produtos,assinatura_aplicador,assinatura_cliente,cliente_id,cliente_codigo,cpf_cnpj,cliente_documento,cliente_email&id=eq."+encodeURIComponent(o.idServidor)).catch(()=>null);
+ if(resp&&!resp.ok&&ehColunaAusenteApp(resp,"assinatura"))
+  resp=await sbRestDetalheApp("ordens_servico?select=fotos,produtos&id=eq."+encodeURIComponent(o.idServidor)).catch(()=>null);
+ if(!resp||!resp.ok||!Array.isArray(resp.dados)||!resp.dados[0])
+  throw new Error("Não foi possível ler fotos, assinaturas e dados do cliente desta OR no servidor agora.");
+ const d=resp.dados[0];
+ if(Array.isArray(d.fotos)&&d.fotos.length)o.fotos=d.fotos;
+ if(Array.isArray(d.produtos))o.produtos=d.produtos;
+ if(d.assinatura_aplicador)o.assinaturaAplicador=d.assinatura_aplicador;
+ if(d.assinatura_cliente)o.assinaturaCliente=d.assinatura_cliente;
+ o.cliente=o.cliente||{};
+ if(d.cliente_codigo||d.cliente_id)o.cliente.codigo=d.cliente_codigo||d.cliente_id;
+ if(d.cliente_id)o.cliente.id=d.cliente_id;
+ if(d.cpf_cnpj||d.cliente_documento)o.cliente.doc=d.cpf_cnpj||d.cliente_documento;
+ if(d.cliente_email)o.cliente.email=d.cliente_email;
+ window.inovarLog&&inovarLog("detalhe da OR "+o.numero+" sob demanda: "+((o.fotos||[]).length)+" foto(s), "+((o.produtos||[]).length)+" produto(s)");
  o.__detalheCarregado=true;return o;
 }
 function abrirOrdem(indice){
  const o=db.ordens[indice];if(!o)return;
  if(!o.__detalheCarregado&&o.idServidor&&o.tabelaServidor==="ordens_servico"&&typeof sbRestDetalheApp==="function"){
-  carregarDetalheOrdemApp(o).then(()=>abrirOrdem(indice)).catch(()=>{o.__detalheCarregado=true;abrirOrdem(indice)});return;
+  carregarDetalheOrdemApp(o).then(()=>abrirOrdem(indice))
+   .catch(err=>{o.__detalheCarregado=true;abrirOrdem(indice);
+    mostrarErroNaTela(err.message+" Confira antes de salvar para não trabalhar com dado incompleto.");});return;
  }
  ordemAtual=indice;
+ /* Trocar de OR limpa documento e campos da OR anterior antes de preencher
+    com os dados desta OR: documento nunca sai com cliente de outra OR. */
+ $("#area-doc").innerHTML="";$("#foto-preview").innerHTML="";
+ ["or-descricao","or-obs","or-garantia","or-higiene","or-ocorrencia","or-naoconf","or-medidas","or-riscos","or-resp","or-registro-resp"]
+  .forEach(id=>{const el=document.getElementById(id);if(el)el.value=""});
+ limparErroNaTela();
  atualizarCaminho(["Início","Minhas ORs","OR Nº "+o.numero]);
  $("#tela-lista").style.display="none";$("#tela-or").style.display="block";window.scrollTo({top:0});
  $("#or-detalhe").innerHTML=`<div class="card"><h3>OR Nº ${esc(o.numero)} <span class="tag ${o.status}">${statusNome[o.status]||esc(o.status)}</span></h3>
- <p class="meta"><b>${esc(o.cliente.nome)}</b><br>${esc(o.contratoRotulo||"")}</p>
+ <p class="meta"><b>${esc(o.cliente.nome||"Cliente não identificado nesta OR")}</b>${o.cliente.codigo?`<br>Código do cliente: ${esc(o.cliente.codigo)}`:""}<br>${esc(o.contratoRotulo||"")}</p>
  <div class="grade">
   <div>Endereço<b>${esc(o.cliente.endereco||"A preencher")}</b></div>
   <div>Telefone<b>${esc(o.cliente.tel||"A preencher")}</b></div>
@@ -882,12 +986,23 @@ function recolherExecucao(){
  o.infestacao=primeiro.grau||o.infestacao||"";o.area=primeiro.area||o.area||"";o.localizacao=primeiro.localizacao||o.localizacao||"";
  o.aplicador=o.aplicador||db.profissional.nome||"";
 }
-$("#or-salvar").addEventListener("click",async()=>{
- recolherExecucao();salvar();gerarDocumento();
- const o=db.ordens[ordemAtual];
- limparRascunhoExecucao(o);
- try{await sincronizarOrdemCompleta(o)}catch(err){console.warn(err)}
- mostrarToast("Execução salva nesta OR.");
+$("#or-salvar").addEventListener("click",async e=>{
+ if(ordemAtual===null)return;
+ recolherExecucao();
+ const o=db.ordens[ordemAtual];if(!o||o.__salvando)return;
+ const btn=e.currentTarget;btn.disabled=true;btn.textContent="Salvando no servidor...";
+ o.__salvando=true;
+ try{
+  await sincronizarOrdemCompleta(o);
+ }catch(err){
+  o.__salvando=false;btn.disabled=false;btn.textContent="Salvar execução";
+  guardarRascunhoExecucao();salvar();gerarDocumento();
+  mostrarErroNaTela("A execução da OR Nº "+o.numero+" NÃO foi salva no servidor. Suas anotações ficaram guardadas neste aparelho como rascunho. "+(err.message||"Tente de novo."));
+  return;
+ }
+ o.__salvando=false;btn.disabled=false;btn.textContent="Salvar execução";
+ limparErroNaTela();limparRascunhoExecucao(o);salvar();gerarDocumento();
+ mostrarToast("Execução da OR Nº "+o.numero+" salva e confirmada no servidor.");
 });
 $("#or-confirmar").addEventListener("click",()=>mudarStatus(ordemAtual,"confirmada"));
 $("#or-fechar").addEventListener("click",()=>mudarStatus(ordemAtual,"fechada"));
@@ -957,6 +1072,21 @@ function lerFotoComCarimbo(arquivo,localizacao){
   r.readAsDataURL(arquivo);
  });
 }
+/* Foto/assinatura: grava no servidor e so confirma depois; se falhar, avisa
+   na tela e o conteudo fica neste aparelho para salvar de novo, sem fingir. */
+async function sincronizarComAviso(o,sucesso){
+ if(!o||o.__salvando)return false;
+ o.__salvando=true;
+ try{await sincronizarOrdemCompleta(o)}
+ catch(err){
+  o.__salvando=false;salvar();
+  mostrarErroNaTela("NÃO foi salvo no servidor ainda. Ficou guardado neste aparelho; toque em Salvar execução para tentar de novo. "+(err.message||""));
+  return false;
+ }
+ o.__salvando=false;limparErroNaTela();salvar();
+ if(sucesso)mostrarToast(sucesso);
+ return true;
+}
 $("#or-foto").addEventListener("change",async e=>{
  const arquivos=[...e.target.files].filter(f=>f.type.startsWith("image/"));
  e.target.value="";
@@ -970,14 +1100,22 @@ $("#or-foto").addEventListener("change",async e=>{
  o.foto=fotos[0]||"";
  try{salvar()}catch(err){alert("As fotos ficaram grandes demais para salvar neste aparelho. Remova alguma foto e tente de novo.")}
  renderFotosOrdem(o);gerarDocumento();
+ await sincronizarComAviso(o,"Foto(s) da OR Nº "+o.numero+" salva(s) e confirmada(s) no servidor.");
+ renderFotosOrdem(o);gerarDocumento();
 });
-$("#foto-preview").addEventListener("click",e=>{
+$("#foto-preview").addEventListener("click",async e=>{
  const b=e.target.closest("[data-remover-foto]");if(!b||ordemAtual===null)return;
  recolherExecucao();
  const o=db.ordens[ordemAtual], fotos=fotosDaOrdem(o);
+ if(!confirm("Remover esta foto da OR Nº "+o.numero+"? Ela sai do documento e do servidor. Não dá para desfazer depois de confirmado."))
+  return;
+ const antes=[...fotos];
  fotos.splice(+b.dataset.removerFoto,1);
  o.foto=fotos[0]||"";
- salvar();renderFotosOrdem(o);gerarDocumento();
+ o.__fotosRemovidasExplicitamente=true;
+ renderFotosOrdem(o);gerarDocumento();
+ const ok=await sincronizarComAviso(o,"Foto removida da OR Nº "+o.numero+" e exclusão confirmada no servidor.");
+ if(!ok){o.fotos=antes;o.foto=antes[0]||"";o.__fotosRemovidasExplicitamente=false;salvar();renderFotosOrdem(o);gerarDocumento();}
 });
 
 function prepararAssinatura(quem){
@@ -992,7 +1130,10 @@ function prepararAssinatura(quem){
   if(quem==="aplicador")db.ordens[ordemAtual].assinaturaAplicador=img;else db.ordens[ordemAtual].assinaturaCliente=img;
   salvar();e.preventDefault();
  });
- const fim=()=>{desenhando=false;gerarDocumento()};
+ const fim=async()=>{if(!desenhando)return;desenhando=false;gerarDocumento();
+  if(ordemAtual===null)return;recolherExecucao();
+  await sincronizarComAviso(db.ordens[ordemAtual],"Assinatura salva e confirmada no servidor.");
+  gerarDocumento();};
  cv.addEventListener("pointerup",fim);cv.addEventListener("pointercancel",fim);
 }
 prepararAssinatura("aplicador");prepararAssinatura("cliente");
@@ -1002,11 +1143,23 @@ function desenharAssinaturaSalva(quem,img){
  if(!img)return;
  const imagem=new Image();imagem.onload=()=>ctx.drawImage(imagem,0,0,cv.width,cv.height);imagem.src=img;
 }
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
  const limpar=e.target.closest("[data-limpar-assin]");if(!limpar||ordemAtual===null)return;
  const quem=limpar.dataset.limparAssin;
- if(quem==="aplicador")db.ordens[ordemAtual].assinaturaAplicador="";else db.ordens[ordemAtual].assinaturaCliente="";
- salvar();desenharAssinaturaSalva(quem,"");gerarDocumento();
+ const o=db.ordens[ordemAtual];
+ if(!confirm("Limpar a assinatura do "+(quem==="aplicador"?"aplicador":"cliente")+" da OR Nº "+o.numero+"? Ela sai do documento e do servidor."))
+  return;
+ recolherExecucao();
+ const antes=quem==="aplicador"?o.assinaturaAplicador:o.assinaturaCliente;
+ if(quem==="aplicador"){o.assinaturaAplicador="";o.__assinaturaAplicadorLimpa=true}
+ else{o.assinaturaCliente="";o.__assinaturaClienteLimpa=true}
+ desenharAssinaturaSalva(quem,"");gerarDocumento();
+ const ok=await sincronizarComAviso(o,"Assinatura removida e exclusão confirmada no servidor.");
+ if(!ok){
+  if(quem==="aplicador"){o.assinaturaAplicador=antes;o.__assinaturaAplicadorLimpa=false}
+  else{o.assinaturaCliente=antes;o.__assinaturaClienteLimpa=false}
+  salvar();desenharAssinaturaSalva(quem,antes);gerarDocumento();
+ }
 });
 
 function cabDoc(titulo){
@@ -1019,7 +1172,7 @@ function htmlDocumento(o,tipo){
  const garantia=o.garantia?fmtData(o.garantia):"A preencher";
  const cabecalho=`<div class="rolagem"><table><tr><th>Dados da Empresa</th><th>Dados do Cliente</th><th>Agendamento</th></tr>
  <tr><td><b>${empresa.nome}</b><br>Endereço: ${empresa.endereco}<br>Fone: ${empresa.tel}<br>E-mail: ${empresa.email}</td>
- <td><b>${esc(c.nome)}</b>${c.doc?"<br>"+esc(c.doc):""}<br>Endereço: ${esc(c.endereco||"A preencher")}<br>Fone: ${esc(c.tel||"A preencher")}${c.email?"<br>E-mail: "+esc(c.email):""}</td>
+ <td><b>${esc(c.nome||"Cliente não identificado nesta OR")}</b>${c.codigo?"<br>Código do cliente: "+esc(c.codigo):""}${c.doc?"<br>"+esc(c.doc):""}<br>Endereço: ${esc(c.endereco||"A preencher")}<br>Fone: ${esc(c.tel||"A preencher")}${c.email?"<br>E-mail: "+esc(c.email):""}</td>
  <td>Data de execução do serviço:<br><b>${fmtData(o.data)}</b><br>Hora:<br><b>${esc(o.hora||"A preencher")}${o.horaFim?" às "+esc(o.horaFim):""}</b><br>Equipe:<br><b>${esc(o.equipe||"A preencher")}</b></td></tr></table></div>`;
  const tabelaPragas=`<h3>Pragas Controladas</h3><div class="rolagem"><table><tr><th>Pragas</th><th>Infestação, grau Baixa, Média ou Alta</th><th>Área Interna ou Externa</th><th>Localização da infestação</th><th>Fim da Garantia</th></tr>
  ${pragasLista.length?pragasLista.map(pr=>{const det=(o.pragasDetalhe||[]).find(x=>x.praga===pr)||{};return `<tr><td>${esc(pr)}</td><td>${esc(det.grau||o.infestacao||"A preencher")}</td><td>${esc(det.area||o.area||"A preencher")}</td><td>${esc(det.localizacao||o.localizacao||"A preencher")}</td><td>${det.garantia?fmtData(det.garantia):garantia}</td></tr>`}).join(""):`<tr><td colspan="5">Pragas a preencher.</td></tr>`}</table></div>`;
@@ -1098,9 +1251,10 @@ function htmlDocumento(o,tipo){
  return `<div class="doc">${corpo}</div>`;
 }
 function gerarDocumento(){
- if(ordemAtual===null)return;
+ if(ordemAtual===null||!db.ordens[ordemAtual]){$("#area-doc").innerHTML="";return}
  recolherExecucao();
  atualizarBotoesDocumentoApp();
+ /* Documento sempre da OR aberta agora, com o cliente vinculado a ela. */
  $("#area-doc").innerHTML=htmlDocumento(db.ordens[ordemAtual],documentoAtual);
 }
 window.addEventListener("beforeprint",()=>{const area=$("#impressao-doc");if(area&&!area.innerHTML.trim()&&$("#area-doc").innerHTML.trim()){area.innerHTML=$("#area-doc").innerHTML;window.inovarLog&&inovarLog("impressao pelo navegador: documento isolado na area imprimivel")}});
@@ -1113,16 +1267,23 @@ document.addEventListener("click",e=>{
   recolherExecucao();salvar();gerarDocumento();
   const o=db.ordens[ordemAtual];
   const titulos={aviso:"Aviso de dedetização",ficha:"Ficha técnica",comprovante:"Comprovante de execução de serviço"};
-  const linhas=[titulos[documentoAtual]+" Nº "+o.numero+" - "+empresa.fantasia,"Cliente: "+o.cliente.nome,"Data do serviço: "+fmtData(o.data)+(o.hora?" às "+o.hora:""),"Pragas controladas: "+(o.pragas||""),"Status da OR: "+(statusNome[o.status]||o.status)];
+  const linhas=[titulos[documentoAtual]+" Nº "+o.numero+" - "+empresa.fantasia,
+   "Cliente: "+(o.cliente.nome||"não identificado nesta OR")+(o.cliente.codigo?" (código "+o.cliente.codigo+")":""),
+   "Data do serviço: "+fmtData(o.data)+(o.hora?" às "+o.hora:""),
+   "Pragas controladas: "+(o.pragas||""),"Status da OR: "+(statusNome[o.status]||o.status)];
   if(o.descricao)linhas.push("Descrição do serviço: "+o.descricao);
   if(o.obs)linhas.push("Observação de serviço: "+o.obs);
-  linhas.push("Documento completo em PDF anexo, gerado no aplicativo da "+empresa.fantasia+".");
+  linhas.push("Este é um resumo em texto. O documento completo em PDF não vai anexado nesta mensagem.");
   if(e.target.id==="doc-email"){
-   if(!o.cliente.email){alert("Este cliente está sem e-mail cadastrado no CRM.");return}
+   if(!o.cliente.email){mostrarErroNaTela("Este cliente está sem e-mail cadastrado no CRM. Nada foi enviado.");return}
    location.href="mailto:"+encodeURIComponent(o.cliente.email)+"?subject="+encodeURIComponent(titulos[documentoAtual]+" Nº "+o.numero+" - "+empresa.fantasia)+"&body="+encodeURIComponent(linhas.join("\n"));
+   mostrarToast("Aplicativo de e-mail aberto com o resumo pronto. Confira, anexe o PDF se quiser e toque em enviar lá. Nada foi enviado ainda pelo aplicativo.");
   }else{
    const tel=(o.cliente.tel||"").replace(/\D/g,"");
-   window.open("https://wa.me/"+(tel.startsWith("55")?tel:"55"+tel)+"?text="+encodeURIComponent(linhas.join("\n")),"_blank");
+   if(tel.length<10){mostrarErroNaTela("Este cliente está sem telefone válido cadastrado no CRM. Nada foi enviado pelo WhatsApp.");return}
+   const janela=window.open("https://wa.me/"+(tel.startsWith("55")?tel:"55"+tel)+"?text="+encodeURIComponent(linhas.join("\n")),"_blank");
+   if(!janela){mostrarErroNaTela("O navegador bloqueou a abertura do WhatsApp. Nada foi enviado. Libere a janela e tente de novo.");return}
+   mostrarToast("WhatsApp aberto com o resumo pronto para o cliente desta OR. Confira, anexe o PDF se quiser e toque em enviar no WhatsApp. Nada foi enviado ainda pelo aplicativo.");
   }
  }
 });
@@ -1161,6 +1322,9 @@ function ordemDoCrmParaApp(o){
   fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[]),assinaturaAplicador:o.assinaturaAplicador||"",assinaturaCliente:o.assinaturaCliente||""};
 }
 function aplicarEspelhoSync(){
+ /* Com login no servidor, a fonte e o banco: espelho local antigo nao pode
+    ressuscitar OR excluida nem apagar foto/assinatura ja gravadas. */
+ try{if(localStorage.getItem("inovar-supabase-sessao"))return false}catch(e){}
  const uidEspelho=sessaoSupabase&&sessaoSupabase.user&&sessaoSupabase.user.id;
  let espelho=null;
  try{espelho=JSON.parse(localStorage.getItem(SYNC_ESPELHO)||"null")}catch(e){}
@@ -1186,28 +1350,63 @@ function aplicarEspelhoSync(){
  return true;
 }
 async function sincronizarOrdemCompleta(o){
- if(!supabaseAtivo())return null;
- const resultado=await atualizarOrdemNoSupabase(o.idServidor||o.id,{
-  status:o.status,descricao:o.descricao,obs:o.obs,fotos:o.fotos||[],
+ if(!o)throw new Error("Nenhuma OR selecionada. Nada foi salvo.");
+ const tabela=o.tabelaServidor||"ordens_servico";
+ const id=o.idServidor||o.id;
+ if(!id)throw new Error("Esta OR não tem vínculo com o servidor. Nada foi salvo. Avise o ADM.");
+ /* 1) Le o registro atual no banco antes de escrever. Sem leitura, nao
+    escreve as cegas: e assim que foto/assinatura nunca somem. */
+ const atuais=await supabaseRest(tabela+"?select=*&id=eq."+encodeURIComponent(id));
+ if(!Array.isArray(atuais)||!atuais[0])
+  throw new Error("Esta OR não foi encontrada no servidor. Nada foi salvo. Ela pode ter sido excluída ou desvinculada pelo ADM.");
+ const atual=atuais[0];
+ const candidato={
+  status:o.status,descricao:o.descricao||"",obs:o.obs||"",
+  fotos:Array.isArray(o.fotos)?o.fotos:[],
   assinatura_aplicador:o.assinaturaAplicador||"",assinatura_cliente:o.assinaturaCliente||"",
   aplicador:o.aplicador||"",garantia:o.garantia||null,infestacao:o.infestacao||"",area:o.area||"",
   localizacao:o.localizacao||"",ocorrencia:o.ocorrencia||"",higiene:o.higiene||"",
   nao_conformidades:o.naoconf||"",medidas_corretivas:o.medidas||"",riscos:o.riscos||"",
   responsavel_tecnico:o.resp||"",registro_responsavel:o.registroResp||"",ferramentas:o.ferramentas||"",
-  pragas_detalhe:o.pragasDetalhe||[],atualizado_em:new Date().toISOString()
- },o.tabelaServidor||"ordens_servico");
- window.inovarLog&&inovarLog("sync OR "+o.numero+" salva com campos do documento");
- if((o.tabelaServidor||"ordens_servico")==="contratos_os"){
-  window.inovarLog&&inovarLog("sync OR "+o.numero+" de contrato: produtos ficam no registro da OR, sem os_produtos");
-  return resultado;
+  pragas_detalhe:Array.isArray(o.pragasDetalhe)?o.pragasDetalhe:[]
+ };
+ const vazio=v=>v===null||v===undefined||v===""||(Array.isArray(v)&&!v.length);
+ const igual=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null)
+  ||(vazio(a)&&vazio(b));
+ const protegidos={fotos:!!o.__fotosRemovidasExplicitamente,
+  assinatura_aplicador:!!o.__assinaturaAplicadorLimpa,
+  assinatura_cliente:!!o.__assinaturaClienteLimpa};
+ const diff={},semColuna=[];
+ Object.entries(candidato).forEach(([campo,valor])=>{
+  if(!(campo in atual)){if(!vazio(valor))semColuna.push(campo);return}
+  if(campo in protegidos&&vazio(valor)&&!vazio(atual[campo])&&!protegidos[campo]){
+   /* Vazio local nunca apaga foto/assinatura do banco. So a remocao
+      explicita e confirmada na tela pode excluir. Restaura a tela. */
+   if(campo==="fotos"){o.fotos=atual.fotos;o.foto=(atual.fotos||[])[0]||""}
+   if(campo==="assinatura_aplicador")o.assinaturaAplicador=atual.assinatura_aplicador;
+   if(campo==="assinatura_cliente")o.assinaturaCliente=atual.assinatura_cliente;
+   return;
+  }
+  if(!igual(valor,atual[campo]))diff[campo]=valor;
+ });
+ let gravado=atual;
+ if(Object.keys(diff).length){
+  if("atualizado_em" in atual)diff.atualizado_em=new Date().toISOString();
+  gravado=await atualizarOrdemNoSupabase(id,diff,tabela);
  }
- await supabaseRest("os_produtos?ordem_id=eq."+encodeURIComponent(o.id),{method:"DELETE"});
- if((o.produtos||[]).length){
-  await supabaseRest("os_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(o.produtos.map(pr=>({
-   ordem_id:o.id,produto_id:pr.produtoId||null,produto_nome:pr.nome,quantidade:pr.quantidade,unidade:pr.unidade
-  })))});
- }
- return resultado;
+ /* Produtos da OR sao do CRM: o prestador nao apaga nem regrava os_produtos,
+    entao produto excluido no CRM nao ressuscita e nenhum some aqui. */
+ o.__fotosRemovidasExplicitamente=false;
+ o.__assinaturaAplicadorLimpa=false;
+ o.__assinaturaClienteLimpa=false;
+ if(Array.isArray(gravado.fotos)&&gravado.fotos.length){o.fotos=gravado.fotos;o.foto=gravado.fotos[0]||""}
+ if(gravado.assinatura_aplicador)o.assinaturaAplicador=gravado.assinatura_aplicador;
+ if(gravado.assinatura_cliente)o.assinaturaCliente=gravado.assinatura_cliente;
+ window.inovarLog&&inovarLog("sync OR "+o.numero+": "+Object.keys(diff).length+" campo(s) gravado(s) e confirmado(s) no servidor");
+ if(semColuna.length)
+  mostrarErroNaTela("A OR foi salva, mas estes campos ainda não existem no banco e NÃO foram gravados: "
+   +semColuna.join(", ")+". Avise o ADM para completar o banco.");
+ return gravado;
 }
 window.addEventListener("storage",e=>{
  if(e.key===SYNC_ESPELHO&&aplicarEspelhoSync()&&$("#app").style.display==="block")render();
