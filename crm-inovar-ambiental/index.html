@@ -125,7 +125,18 @@ dialog h3{color:var(--verde);font-size:18px}
 @media(max-width:560px){.doc .fotos-servico{grid-template-columns:1fr}}
 .nota-rascunho{background:#fdf6e0;border:1px solid #ecd9a0;color:#6b5510;border-radius:10px;padding:10px 13px;font-size:13px;margin-top:8px}
 .doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:30px;padding-top:12px}
-@media print{body *{visibility:hidden!important}#area-doc,#area-doc *{visibility:visible!important}#area-doc{position:absolute;left:0;top:0;width:100%}.doc{border:0;margin:0;max-width:none}}
+#impressao-doc{display:none}
+@media print{
+ @page{margin:12mm}
+ html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
+ body>*{display:none!important}
+ body>#impressao-doc{display:block!important}
+ #impressao-doc .doc{border:0;margin:0;padding:0;max-width:none;width:100%}
+ #impressao-doc .doc .rolagem{overflow:visible!important}
+ #impressao-doc .doc table{width:100%}
+ #impressao-doc .doc tr{page-break-inside:avoid}
+ #impressao-doc .doc h3{page-break-after:avoid}
+}
 
 .meses{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 .mes{border:1px solid var(--borda);border-radius:10px;padding:12px;font-size:13px}
@@ -516,6 +527,7 @@ html.retorno-email body{background:#1e5c2e}
  </div>
  <div id="area-doc-or"></div>
 </dialog>
+<div id="impressao-doc" aria-hidden="true"></div>
 <dialog id="confirmacao-exclusao" aria-labelledby="confirmacao-titulo">
  <h3 id="confirmacao-titulo">Excluir cliente?</h3>
  <p id="confirmacao-texto"></p>
@@ -909,7 +921,38 @@ $("#sair").addEventListener("click",async ()=>{if(typeof supabaseSair==="functio
 
 let filtroChamado="todos", filtroContrato="todos", filtroOrdem="todos";
 const statusOrdemNome={aberta:"Aberta",confirmada:"Confirmada",fechada:"Fechada"};
-const clientePorNome=nome=>db.clientes.find(c=>c.nome===nome)||{};
+const chaveNomeCliente=s=>semAcento(s).replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");
+let cacheClientesPorNome=null,cacheClientesQtd=-1;
+function clientePorNome(nome){
+ const alvo=chaveNomeCliente(nome);
+ if(!alvo)return{nome:String(nome||"")};
+ if(!cacheClientesPorNome||cacheClientesQtd!==db.clientes.length){
+  cacheClientesPorNome=new Map();cacheClientesQtd=db.clientes.length;
+  db.clientes.forEach(c=>{const k=chaveNomeCliente(c.nome);if(k&&!cacheClientesPorNome.has(k))cacheClientesPorNome.set(k,c)});
+ }
+ const exato=cacheClientesPorNome.get(alvo);
+ if(exato)return exato;
+ /* nome da OR migrada pode vir com sufixo ou corte diferente do cadastro:
+    aceita contencao so quando um unico cliente casa, nunca chuta entre varios */
+ const candidatos=db.clientes.filter(c=>{const k=chaveNomeCliente(c.nome);return k&&(k.startsWith(alvo)||alvo.startsWith(k))});
+ if(candidatos.length===1)return candidatos[0];
+ return{nome:String(nome||"")};
+}
+function imprimirDocumento(html,rotulo){
+ const area=$("#impressao-doc");
+ area.innerHTML=html||"";
+ window.inovarLog&&inovarLog("impressao preparada: "+(rotulo||"documento")+", so o documento na area imprimivel");
+ window.print();
+}
+window.addEventListener("beforeprint",()=>{
+ const area=$("#impressao-doc");
+ if(area&&!area.innerHTML.trim()){
+  const modal=$("#modal-or");
+  const origem=(modal&&modal.open&&$("#area-doc-or").innerHTML.trim())?$("#area-doc-or"):$("#area-doc");
+  if(origem&&origem.innerHTML.trim()){area.innerHTML=origem.innerHTML;window.inovarLog&&inovarLog("impressao pelo navegador: documento isolado na area imprimivel")}
+ }
+});
+window.addEventListener("afterprint",()=>{const area=$("#impressao-doc");if(area)area.innerHTML=""});
 const rotuloContrato=c=>c?((c.tipo==="contrato"?"Contrato":"Serviço avulso")+" · "+(c.servico||"")):"";
 function cardOrdem(o,i){
  const cli=clientePorNome(o.cliente);
@@ -1550,7 +1593,10 @@ function gerarDoc(){
 }
 let ordemAberta=null, documentoOrdemAtual="comprovante";
 function dadosDocumentoOrdem(o,tipo){
- return{tipo,cliente:clientePorNome(o.cliente),numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[])};
+ const cadastro=clientePorNome(o.cliente);
+ const cliente={...cadastro,nome:cadastro.nome||o.cliente||""};
+ window.inovarLog&&inovarLog("documento "+tipo+" da OR "+o.numero+": cliente="+(cliente.nome?"preenchido":"vazio")+" endereco="+(cliente.endereco?"cadastro":"a preencher")+" telefone="+(cliente.tel?"cadastro":"a preencher")+" email="+(cliente.email?"cadastro":"sem cadastro"));
+ return{tipo,cliente,numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[])};
 }
 function abrirOrdem(indice){
  const o=(db.ordens||[])[indice];if(!o)return;
@@ -1615,10 +1661,7 @@ document.addEventListener("click",e=>{
  const bd=e.target.closest("[data-or-doc]");
  if(bd&&ordemAberta!==null){documentoOrdemAtual=bd.dataset.orDoc;abrirOrdem(ordemAberta);return}
  if(e.target.id==="modal-or-imprimir"&&ordemAberta!==null){
-  const area=$("#area-doc");const anterior=area.innerHTML;
-  area.innerHTML=$("#area-doc-or").innerHTML;
-  window.print();
-  area.innerHTML=anterior;return;
+  imprimirDocumento($("#area-doc-or").innerHTML,documentoOrdemAtual+" da OR "+db.ordens[ordemAberta].numero);return;
  }
  if(e.target.id==="modal-or-email"&&ordemAberta!==null){enviarOrdemEmail(ordemAberta,documentoOrdemAtual);return}
 });
@@ -1845,7 +1888,7 @@ $("#doc-produtos").addEventListener("change",e=>{
 });
 document.addEventListener("click",e=>{
  if(e.target.id==="doc-gerar")gerarDoc();
- if(e.target.id==="doc-imprimir"){if(gerarDoc())window.print()}
+ if(e.target.id==="doc-imprimir"){if(gerarDoc())imprimirDocumento($("#area-doc").innerHTML,$("#doc-tipo").value)}
  if(e.target.id==="doc-email"){if(!gerarDoc())return;const r=resumoDoc();if(!r.cliente.email){alert("O cliente escolhido está sem e-mail cadastrado. Edite o cliente em Clientes e cadastre o e-mail para enviar.");return}location.href="mailto:"+encodeURIComponent(r.cliente.email)+"?subject="+encodeURIComponent(r.titulo+" - "+(r.cliente.nome||empresa.fantasia))+"&body="+encodeURIComponent(r.texto)}
  if(e.target.id==="doc-whatsapp"){if(!gerarDoc())return;const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");const numero=tel?(tel.startsWith("55")?tel:"55"+tel):"";window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank")}
 });

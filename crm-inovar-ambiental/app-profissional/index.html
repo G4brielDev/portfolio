@@ -78,7 +78,18 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
 .doc .nota{font-size:12px;color:#666;text-align:center;margin-top:10px}
 .doc .rodape{text-align:center;font-size:12px;color:#666;border-top:1px solid var(--borda);margin-top:26px;padding-top:12px}
 @media(max-width:560px){.grade{grid-template-columns:1fr}.doc{padding:18px 12px}.doc .assinaturas{grid-template-columns:1fr}}
-@media print{body *{visibility:hidden!important}#area-doc,#area-doc *{visibility:visible!important}#area-doc{position:absolute;left:0;top:0;width:100%}.doc{border:0;margin:0}}
+#impressao-doc{display:none}
+@media print{
+ @page{margin:12mm}
+ html,body{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important}
+ body>*{display:none!important}
+ body>#impressao-doc{display:block!important}
+ #impressao-doc .doc{border:0;margin:0;padding:0;max-width:none;width:100%}
+ #impressao-doc .doc .rolagem{overflow:visible!important}
+ #impressao-doc .doc table{width:100%}
+ #impressao-doc .doc tr{page-break-inside:avoid}
+ #impressao-doc .doc h3{page-break-after:avoid}
+}
 
 .dash-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:20px}
 .grafico{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px}
@@ -819,9 +830,11 @@ function gerarDocumento(){
  $$("#or-docs [data-doc]").forEach(b=>b.classList.toggle("sel",b.dataset.doc===documentoAtual));
  $("#area-doc").innerHTML=htmlDocumento(db.ordens[ordemAtual],documentoAtual);
 }
+window.addEventListener("beforeprint",()=>{const area=$("#impressao-doc");if(area&&!area.innerHTML.trim()&&$("#area-doc").innerHTML.trim()){area.innerHTML=$("#area-doc").innerHTML;window.inovarLog&&inovarLog("impressao pelo navegador: documento isolado na area imprimivel")}});
+window.addEventListener("afterprint",()=>{const area=$("#impressao-doc");if(area)area.innerHTML=""});
 document.addEventListener("click",e=>{
  const bd=e.target.closest("[data-doc]");if(bd){documentoAtual=bd.dataset.doc;gerarDocumento();return}
- if(e.target.id==="doc-imprimir"){gerarDocumento();window.print();return}
+ if(e.target.id==="doc-imprimir"){gerarDocumento();const area=$("#impressao-doc");area.innerHTML=$("#area-doc").innerHTML;window.inovarLog&&inovarLog("impressao preparada: "+documentoAtual+", so o documento na area imprimivel");window.print();return}
  if(e.target.id==="doc-email"||e.target.id==="doc-whatsapp"){
   if(ordemAtual===null)return;
   recolherExecucao();salvar();gerarDocumento();
@@ -1115,5 +1128,6 @@ window.inovarLog=function(msg){
 })();
 </script>
 <!-- inovar-redefinir-senha:fim -->
+<div id="impressao-doc" aria-hidden="true"></div>
 </body>
 </html>
