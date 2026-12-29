@@ -342,12 +342,9 @@ function importarContratosDoCrm(){
 }
 importarContratosDoCrm();
 
-const salvar=()=>{
- localStorage.setItem("inovar-financeiro",JSON.stringify(db));
- const fila=JSON.parse(localStorage.getItem("inovar-sync-fila-financeiro")||"[]");
- fila.push({tipo:"contas_receber",quando:new Date().toISOString(),projeto:SUPABASE_CONFIG.projeto});
- localStorage.setItem("inovar-sync-fila-financeiro",JSON.stringify(fila.slice(-200)));
- (db.contas||[]).forEach(c=>sincronizarContaSupabase(c).catch(err=>console.warn(err)));
+const salvar=(contaAlterada)=>{
+ try{localStorage.setItem("inovar-financeiro",JSON.stringify(db))}catch(e){try{localStorage.setItem("inovar-financeiro",JSON.stringify({...db,contas:[]}));window.inovarLog&&inovarLog("salvamento local leve: contas recarregam do banco")}catch(e2){}}
+ if(contaAlterada)sincronizarContaSupabase(contaAlterada).catch(err=>console.warn(err));
 };
 
 let presetAtual="tudo", indiceEdicao=null, indiceExclusao=null;
@@ -705,14 +702,14 @@ $("#form-conta").addEventListener("submit",e=>{
  };
  if(indiceEdicao===null)db.contas.unshift(conta);
  else db.contas[indiceEdicao]=conta;
- salvar();render();$("#modal-conta").close();
+ salvar(conta);render();$("#modal-conta").close();
 });
 
 document.addEventListener("click",e=>{
  const pagar=e.target.closest("[data-pagar]");
- if(pagar){const c=db.contas[+pagar.dataset.pagar];c.status="pago";c.dataPagamento=iso(hoje);salvar();render();return}
+ if(pagar){const c=db.contas[+pagar.dataset.pagar];c.status="pago";c.dataPagamento=iso(hoje);salvar(c);render();return}
  const reabrir=e.target.closest("[data-reabrir]");
- if(reabrir){const c=db.contas[+reabrir.dataset.reabrir];c.status="pendente";c.dataPagamento="";salvar();render();return}
+ if(reabrir){const c=db.contas[+reabrir.dataset.reabrir];c.status="pendente";c.dataPagamento="";salvar(c);render();return}
  const editar=e.target.closest("[data-editar]");
  if(editar){abrirConta(+editar.dataset.editar);return}
  const excluir=e.target.closest("[data-excluir]");

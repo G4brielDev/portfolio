@@ -307,7 +307,7 @@ try{db=JSON.parse(localStorage.getItem("inovar-app-profissional"))||structuredCl
 if(!Array.isArray(db.ordens))db.ordens=[];
 db.ordens=db.ordens.filter(o=>!/\(exemplo\)|exemplo\.com/i.test(JSON.stringify(o)));
 if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;(db.ordens||[]).forEach(o=>(o.produtos||[]).forEach(pr=>{if(/líquido concentrado|cupinicida concentrado/i.test(pr.nome||"")&&(!pr.unidade||pr.unidade==="un"))pr.unidade="L"}))}
-const salvar=()=>{localStorage.setItem("inovar-app-profissional",JSON.stringify(db));if(typeof publicarEspelhoSync==="function")publicarEspelhoSync()};
+const salvar=()=>{try{localStorage.setItem("inovar-app-profissional",JSON.stringify(db))}catch(e){window.inovarLog&&inovarLog("ERRO salvamento local: "+e.message)}if(typeof publicarEspelhoSync==="function")publicarEspelhoSync()};
 
 let filtroStatus="todos", ordemAtual=null, documentoAtual="comprovante";
 
@@ -330,7 +330,7 @@ async function carregarDadosSupabase(){
  window.__inovarProfissionalId=prof.id;
  const ordens=await supabaseRestAuth("ordens_servico?select=*&profissional_id=eq."+encodeURIComponent(prof.id)+"&order=data.asc,hora.asc&limit=500").catch(()=>null);
  if(Array.isArray(ordens)){
-  db.ordens=ordens.map(o=>({id:o.id,numero:o.numero||"",cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",endereco:o.endereco||""},
+  db.ordens=ordens.map(o=>({id:o.id,numero:o.id_ipragas||o.numero||"",cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",endereco:o.endereco||""},
    data:(o.data||"").slice(0,10),hora:o.hora||"",status:o.status||"aberta",descricao:o.descricao||"",obs:o.observacao||o.obs||"",
    pragas:o.pragas||"",fotos:o.fotos||[],produtos:o.produtos||[]}));
   salvar();
