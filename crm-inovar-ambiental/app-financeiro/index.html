@@ -332,6 +332,7 @@ let presetAtual="tudo", indiceEdicao=null, indiceExclusao=null;
    Nunca service_role no front. Sem chave: modo demonstracao separado. */
 try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONFIG.anonKey=k;SUPABASE_CONFIG.ativado=true}}catch(e){}
 let sessaoSupabase=null,perfilSupabase=null;
+function supabaseAtivo(){return !!(SUPABASE_CONFIG.ativado&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey)}
 
 async function carregarDadosSupabase(){
  const contas=await supabaseRestAuth("contas_receber?select=*&order=vencimento.asc&limit=2000").catch(()=>null);
@@ -357,8 +358,11 @@ async function supabaseAuthLogin(email,senha){
  if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
  sessaoSupabase=dados;
  try{localStorage.setItem("inovar-supabase-sessao",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token,user:dados.user}))}catch(e){}
- let perfis=await supabaseRestAuth("profiles?select=*&id=eq."+encodeURIComponent(dados.user.id)).catch(()=>null);
- if(!Array.isArray(perfis)||!perfis[0])perfis=await supabaseRestAuth("profiles?select=*&user_id=eq."+encodeURIComponent(dados.user.id)).catch(()=>null);
+ let perfis=null,erroPerfil=null;
+ for(const filtro of ["id=eq."+encodeURIComponent(dados.user.id),"user_id=eq."+encodeURIComponent(dados.user.id),"email=eq."+encodeURIComponent((dados.user.email||email||"").toLowerCase())]){
+  try{perfis=await supabaseRestAuth("profiles?select=*&"+filtro);erroPerfil=null;if(Array.isArray(perfis)&&perfis[0])break}catch(e){erroPerfil=e}
+ }
+ if(erroPerfil&&!(Array.isArray(perfis)&&perfis[0]))throw new Error("Seu login foi aceito, mas não foi possível ler seu perfil de acesso agora. Tente de novo em instantes.");
  perfilSupabase=Array.isArray(perfis)&&perfis[0]?perfis[0]:null;
  return {sessao:dados,perfil:perfilSupabase,papel:normalizarPapel(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil||perfilSupabase.tipo||perfilSupabase.role))};
 }
@@ -388,7 +392,7 @@ $("#form-login").addEventListener("submit",async e=>{
    const r=await supabaseAuthLogin($("#email").value.trim(),$("#senha").value);
    if(r.papel!=="financeiro"){
     await supabaseSair();
-    $("#login-erro").textContent="Este login não tem acesso ao app financeiro. Entre com o login do perfil certo.";
+    $("#login-erro").textContent=!r.perfil?"Seu login foi aceito, mas o perfil de acesso não foi encontrado. Fale com o ADM para cadastrar seu acesso.":"Este login não tem acesso ao app financeiro. Entre com o login do perfil certo.";
     $("#login-erro").style.display="block";return;
    }
    window.__inovarPapel=r.papel;
