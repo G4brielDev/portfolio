@@ -535,8 +535,10 @@ function consultaContas(){
  if(tipo!=="todos")f.push("tipo=eq."+tipo);
  return "contas_receber?select=id,cliente,descricao,valor,vencimento,status,categoria,tipo,data_pagamento,forma_pagamento,obs&order=vencimento.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):"");
 }
+let __seqContas=0;
 async function garantirPaginaContas(forcar){
  if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
+ const seq=++__seqContas;
  const ck=[$("#busca").value,$("#filtro-de").value,$("#filtro-ate").value,$("#filtro-status").value,$("#filtro-tipo").value].join("|");
  if(!forcar&&__cacheContas.has(ck)){
   const c=__cacheContas.get(ck);db.contas=c.rows;window.__totalContas=c.total;
@@ -548,11 +550,13 @@ async function garantirPaginaContas(forcar){
  const t0=performance.now();
  try{
   const {rows,total}=await sbPagina(consultaContas());
+  if(seq!==__seqContas)return; /* resposta velha nao sobrescreve filtro novo */
   db.contas=rows.map(mapConta);window.__totalContas=total;
   __cacheContas.set(ck,{rows:db.contas,total});
   window.inovarLog&&inovarLog("pagina contas_receber: "+rows.length+" de "+total+" em "+Math.round(performance.now()-t0)+"ms");
   render();
  }catch(e){
+  if(seq!==__seqContas)return;
   window.inovarLog&&inovarLog("ERRO contas: "+e.message);
   if(caixa)caixa.innerHTML=`<div class="vazio">Não foi possível carregar as contas agora. Confira a conexão.<br><button type="button" id="tentar-contas" style="margin-top:10px">Tentar de novo</button></div>`;
   const b=$("#tentar-contas");if(b)b.onclick=()=>garantirPaginaContas(true);
@@ -854,7 +858,7 @@ function render(){
 }
 
 let __timerContas=null;
-const recarregarContas=()=>{clearTimeout(__timerContas);__timerContas=setTimeout(()=>garantirPaginaContas(),350)};
+const recarregarContas=()=>{atualizarPresetsFinanceiro();clearTimeout(__timerContas);__timerContas=setTimeout(()=>garantirPaginaContas(),350)};
 ["busca","filtro-de","filtro-ate","filtro-status","filtro-tipo"].forEach(id=>{
  $("#"+id).addEventListener("input",recarregarContas);
  $("#"+id).addEventListener("change",recarregarContas);
@@ -937,7 +941,7 @@ document.addEventListener("click",e=>{
  if(pagar){const c=db.contas[+pagar.dataset.pagar];const antes={status:c.status,dataPagamento:c.dataPagamento};c.status="pago";c.dataPagamento=iso(hoje);salvar(c);render();mostrarToast("Conta de "+c.cliente+" marcada como paga.",()=>{c.status=antes.status;c.dataPagamento=antes.dataPagamento;salvar(c);render()});return}
  const reabrir=e.target.closest("[data-reabrir]");
  if(reabrir){const c=db.contas[+reabrir.dataset.reabrir];const antes={status:c.status,dataPagamento:c.dataPagamento};c.status="pendente";c.dataPagamento="";salvar(c);render();mostrarToast("Conta de "+c.cliente+" voltou para pendente.",()=>{c.status=antes.status;c.dataPagamento=antes.dataPagamento;salvar(c);render()});return}
- if(e.target.id==="vazio-limpar-fin"){$("#busca").value="";$("#filtro-de").value="";$("#filtro-ate").value="";$("#filtro-status").value="todos";$("#filtro-tipo").value="todos";garantirPaginaContas(true);return}
+ if(e.target.id==="vazio-limpar-fin"){$("#busca").value="";$("#filtro-de").value="";$("#filtro-ate").value="";$("#filtro-status").value="todos";$("#filtro-tipo").value="todos";atualizarPresetsFinanceiro();garantirPaginaContas(true);return}
  if(e.target.id==="vazio-nova-fin"){abrirConta();return}
  const editar=e.target.closest("[data-editar]");
  if(editar){abrirConta(+editar.dataset.editar);return}
