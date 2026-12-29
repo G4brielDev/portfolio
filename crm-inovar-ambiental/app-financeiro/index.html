@@ -105,7 +105,7 @@ dialog::backdrop{background:rgba(10,25,14,.55)}
     <input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password">
     <p class="erro" id="login-erro">Informe e-mail e senha para entrar.</p>
     <button class="btn" type="submit">Entrar</button>
-    <p class="sub" style="margin-top:14px">Login do financeiro. Acesso só ao financeiro. Sem a chave do Supabase neste aparelho, entra o modo demonstração com valores fictícios.</p>
+    <p class="sub" style="margin-top:14px">Login do financeiro. Acesso só ao financeiro. Acesso só ao financeiro, com as contas reais da empresa.</p>
   </form>
 </div>
 
@@ -118,7 +118,6 @@ dialog::backdrop{background:rgba(10,25,14,.55)}
   <main>
     <h2>Financeiro dos clientes</h2>
     <p class="desc">Somente assuntos e dados financeiros dos clientes: contas a receber de contratos e serviços avulsos, vencimento, valor, pago e pendente.</p>
-    <div class="aviso" id="sync-aviso"></div>
     <div class="acoes" style="margin:0 0 14px">
       <a href="../">Voltar ao CRM</a>
       <a href="../app-profissional/">App do profissional de campo</a>
@@ -277,18 +276,11 @@ function parseValor(s){
 const statusNome={pendente:"Pendente",pago:"Pago",vencido:"Vencido"};
 function statusReal(c){return c.status==="pago"?"pago":(c.vencimento&&c.vencimento<iso(hoje)?"vencido":"pendente")}
 
-const seed={
- usuario:{nome:"",email:""},
- contas:[
-  {id:"fin-exemplo-1",cliente:"Condomínio Parque das Águas (exemplo)",tipo:"contrato",descricao:"Mensalidade do controle de pragas (exemplo)",valor:850,vencimento:emDias(3),status:"pendente",dataPagamento:"",formaPagamento:"Boleto",obs:"Valor fictício de demonstração."},
-  {id:"fin-exemplo-2",cliente:"Restaurante Sabor da Casa (exemplo)",tipo:"contrato",descricao:"Mensalidade da dedetização com certificado (exemplo)",valor:450,vencimento:emDias(-5),status:"pendente",dataPagamento:"",formaPagamento:"Pix",obs:"Valor fictício de demonstração."},
-  {id:"fin-exemplo-3",cliente:"Maria do Carmo Silva (exemplo)",tipo:"avulso",descricao:"Tratamento de cupins, serviço único (exemplo)",valor:600,vencimento:emDias(-2),status:"pago",dataPagamento:emDias(-2),formaPagamento:"Pix",obs:"Valor fictício de demonstração."},
-  {id:"fin-exemplo-4",cliente:"João Pereira Santos (exemplo)",tipo:"avulso",descricao:"Dedetização residencial, serviço único (exemplo)",valor:280,vencimento:emDias(7),status:"pendente",dataPagamento:"",formaPagamento:"Pix",obs:"Valor fictício de demonstração."}
- ]
-};
+const seed={usuario:{nome:"",email:""},contas:[]};
 let db;
 try{db=JSON.parse(localStorage.getItem("inovar-financeiro"))||structuredClone(seed)}catch(e){db=structuredClone(seed)}
-if(!Array.isArray(db.contas))db.contas=structuredClone(seed.contas);
+if(!Array.isArray(db.contas))db.contas=[];
+db.contas=db.contas.filter(c=>!/\(exemplo\)|fict/i.test(JSON.stringify(c)));
 if(!db.usuario)db.usuario={nome:"",email:""};
 
 function importarContratosDoCrm(){
@@ -335,11 +327,14 @@ let sessaoSupabase=null,perfilSupabase=null;
 function supabaseAtivo(){return !!(SUPABASE_CONFIG.ativado&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey)}
 
 async function carregarDadosSupabase(){
- const contas=await supabaseRestAuth("contas_receber?select=*&order=vencimento.asc&limit=2000").catch(()=>null);
- if(Array.isArray(contas)&&contas.length){
+ let contas=[];let inicio=0;
+ while(true){const lote=await supabaseRestAuth("contas_receber?select=*&order=vencimento.asc&limit=1000&offset="+inicio).catch(()=>null);
+  if(!Array.isArray(lote))break;contas.push(...lote);if(lote.length<1000)break;inicio+=1000}
+ window.inovarLog&&inovarLog("carregado contas_receber: "+contas.length+" registro(s)");
+ if(contas.length){
   db.contas=contas.map(c=>({id:c.id,cliente:c.cliente||c.cliente_nome||"",tipo:c.tipo||"avulso",
    descricao:c.descricao||"",valor:Number(c.valor||0),vencimento:(c.vencimento||"").slice(0,10),
-   status:c.status||"pendente",dataPagamento:(c.data_pagamento||"").slice(0,10),
+   status:/pago/i.test(c.status||"")?"pago":"pendente",categoria:c.categoria||"",dataPagamento:(c.data_pagamento||"").slice(0,10),
    formaPagamento:c.forma_pagamento||"",obs:c.obs||c.observacao||""}));
   salvar();
  }
@@ -382,7 +377,7 @@ async function supabaseAuthLogin(email,senha){
  const dados=await r.json().catch(()=>({}));
  if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
  salvarSessaoSupabase(dados);
- try{perfilSupabase=await lerPerfilSupabase(dados.user,email)}
+ try{perfilSupabase=await lerPerfilSupabase(dados.user,email);window.inovarLog&&inovarLog("login aceito, perfil="+(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil)||"nao lido"))}
  catch(e){const erro=new Error("Seu login foi aceito, mas não foi possível ler seu perfil de acesso agora. Sua sessão foi mantida. Tente de novo em instantes.");erro.sessaoMantida=true;throw erro}
  return {sessao:sessaoSupabase,perfil:perfilSupabase,papel:papelDoPerfil(perfilSupabase)};
 }
@@ -439,7 +434,7 @@ async function restaurarSessaoSupabase(){
   if(s.expires_at&&Number(s.expires_at)*1000<Date.now()+60000&&s.refresh_token){
    if(!(await renovarSessaoSupabase())){mostrarAvisoSessao("Sua sessão expirou. Entre de novo com e-mail e senha.");return false}
   }
-  perfilSupabase=await lerPerfilSupabase(sessaoSupabase.user);
+  perfilSupabase=await lerPerfilSupabase(sessaoSupabase.user);window.inovarLog&&inovarLog("sessao restaurada, perfil="+(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil)||"nao lido"));
  }catch(e){
   if(!sessaoSupabase){mostrarAvisoSessao("Sua sessão expirou. Entre de novo com e-mail e senha.");return false}
   mostrarAvisoSessao("Sua sessão foi mantida, mas não foi possível ler seu perfil de acesso agora. Tente de novo em instantes.","tentar");
@@ -554,9 +549,6 @@ function renderGraficosFinanceiro(lista){
 }
 
 function render(){
- $("#sync-aviso").textContent=SUPABASE_CONFIG.ativado
-  ?"Supabase ativo no projeto crm-inovar-ambiental. As contas a receber conversam com o CRM entre aparelhos."
-  :"Ligação preparada para o Supabase crm-inovar-ambiental, sem chave inventada. Nesta prévia, os dados financeiros ficam neste aparelho e contratos com valor numérico do CRM no mesmo navegador entram como contas a receber. Entre aparelhos diferentes, depende do Supabase ativo.";
  const lista=contasFiltradas();
  const soma=(arr)=>arr.reduce((total,[c])=>total+(+c.valor||0),0);
  const pendentes=lista.filter(([c])=>statusReal(c)==="pendente");
@@ -861,6 +853,39 @@ window.addEventListener("storage",e=>{
       abrir("email","Este link expirou ou já foi usado. Peça um novo e-mail para definir a senha.");
     }
   }
+})();
+
+/* Caixa de log de diagnostico em tempo real. Sem senha, token ou chave. */
+window.__inovarLogLinhas=[];
+window.inovarLog=function(msg){
+ const linha=new Date().toLocaleTimeString("pt-BR")+" "+String(msg).replace(/sb_publishable_[A-Za-z0-9_-]+/g,"[chave]").replace(/eyJ[A-Za-z0-9_.-]+/g,"[token]");
+ window.__inovarLogLinhas.push(linha); if(window.__inovarLogLinhas.length>400)window.__inovarLogLinhas.shift();
+ const pre=document.getElementById("inovar-log-texto"); if(pre){pre.textContent=window.__inovarLogLinhas.join("\n");pre.scrollTop=pre.scrollHeight}
+};
+(function(){
+ const montar=()=>{
+  if(document.getElementById("inovar-log"))return;
+  const d=document.createElement("details");d.id="inovar-log";
+  d.style.cssText="position:fixed;right:10px;bottom:10px;z-index:9999;width:min(430px,92vw);background:#0b2e1a;color:#d9f2e2;border-radius:10px;padding:8px 10px;font:12px/1.45 monospace;box-shadow:0 6px 24px rgba(0,0,0,.35)";
+  d.innerHTML='<summary style="cursor:pointer;font-weight:bold">Log de diagnostico</summary><div style="display:flex;gap:6px;margin:6px 0"><button type="button" id="inovar-log-limpar">Limpar</button><button type="button" id="inovar-log-copiar">Copiar log</button></div><pre id="inovar-log-texto" style="white-space:pre-wrap;word-break:break-word;max-height:42vh;overflow:auto;margin:0"></pre>';
+  document.body.appendChild(d);
+  document.getElementById("inovar-log-limpar").onclick=()=>{window.__inovarLogLinhas=[];document.getElementById("inovar-log-texto").textContent=""};
+  document.getElementById("inovar-log-copiar").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(window.__inovarLogLinhas.join("\n"))};
+  window.inovarLog("log iniciado em "+location.pathname);
+ };
+ if(document.body)montar();else document.addEventListener("DOMContentLoaded",montar);
+ window.addEventListener("error",e=>window.inovarLog("ERRO JS: "+(e.message||"desconhecido")));
+ window.addEventListener("unhandledrejection",e=>window.inovarLog("ERRO promessa: "+((e.reason&&e.reason.message)||e.reason||"desconhecido")));
+ const fetchOriginal=window.fetch.bind(window);
+ window.fetch=async function(url,opcoes){
+  const u=String(url&&url.url||url); const metodo=(opcoes&&opcoes.method)||"GET";
+  const alvo=u.includes("/rest/v1/")?u.split("/rest/v1/")[1].split("?")[0]:u.includes("/auth/v1/")?"auth/"+u.split("/auth/v1/")[1].split("?")[0]:"";
+  try{
+   const r=await fetchOriginal(url,opcoes);
+   if(alvo){let qtd="";const cr=r.headers.get("content-range");if(cr&&cr.includes("/"))qtd=" total="+cr.split("/")[1];window.inovarLog(metodo+" "+alvo+" -> "+r.status+qtd)}
+   return r;
+  }catch(err){if(alvo)window.inovarLog("ERRO rede "+metodo+" "+alvo+": "+err.message);throw err}
+ };
 })();
 </script>
 <!-- inovar-redefinir-senha:fim -->

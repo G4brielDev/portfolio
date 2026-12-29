@@ -117,7 +117,7 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
     <input id="senha" type="password" placeholder="Sua senha" autocomplete="current-password">
     <p class="erro" id="login-erro">Informe e-mail e senha para entrar.</p>
     <button class="btn" type="submit">Entrar</button>
-    <p class="sub" style="margin-top:14px">Login do prestador de serviço. Você vê só as suas ordens de serviço. Sem a chave do Supabase neste aparelho, entra o modo demonstração com dados de exemplo.</p>
+    <p class="sub" style="margin-top:14px">Login do prestador de serviço. Você vê só as suas ordens de serviço. Você vê só as suas ordens de serviço reais.</p>
   </form>
 </div>
 
@@ -131,7 +131,6 @@ canvas.assin{width:100%;height:170px;border:1px dashed #9db8a4;border-radius:10p
     <div id="tela-lista">
       <h2>Minhas ORs do dia</h2>
       <p class="desc">Ordens de Repasse enviadas para você. Toque em Abrir OR para ver cliente, endereço, horário, pragas e produtos, confirmar e fechar o serviço.</p>
-      <div class="aviso" id="sync-aviso"></div>
       <div class="kpis" id="kpis-profissional"></div>
       <div class="dash-grade" id="dashboard-profissional"></div>
       <div class="filtros">
@@ -265,17 +264,11 @@ const erroQuantidade=(q,p)=>{if(!q||q<=0)return"Informe a quantidade usada de "+
 const empresa={nome:"Inovar Ambiental Ltda",fantasia:"Inovar Saúde Ambiental",endereco:"Rua Polinésia, 23, Jardim Primavera, Camaragibe/PE",tel:"(81) 3484-5887",email:"contato@inovarambientalpe.com.br"};
 const statusNome={aberta:"Aberta",confirmada:"Confirmada",fechada:"Fechada"};
 
-const seed={
- profissional:{nome:"",email:""},
- ordens:[
-  {id:"or-app-1",numero:1,cliente:{nome:"Restaurante Sabor da Casa (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0003",email:"contato@restaurante-exemplo.com.br",endereco:"Recife/PE"},contratoRotulo:"Contrato · Dedetização mensal com certificado",pragas:"Barata, Escorpião, Formigas Doceiras, Rato Camundongo (Catita)",data:emDias(0),hora:"08:00",horaFim:"08:30",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Revisão mensal para controle e desinfestação nas dependências do restaurante (exemplo).",obs:"Aplicação fora do horário de almoço.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Gel mata-baratas 30g",quantidade:2,unidade:"un",aplicacao:"Aplicação em pontos"}]},
-  {id:"or-app-2",numero:2,cliente:{nome:"Condomínio Parque das Águas (exemplo)",tipo:"PJ",doc:"CNPJ de exemplo",tel:"(81) 90000-0001",email:"contato@condominio-exemplo.com.br",endereco:"Camaragibe/PE"},contratoRotulo:"Contrato · Controle de pragas mensal e limpeza semestral de reservatório",pragas:"Barata, Formigas Doceiras, Mosca, Rato Camundongo (Catita)",data:emDias(0),hora:"09:00",horaFim:"10:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"confirmada",descricao:"Controle integrado de pragas nas áreas comuns (exemplo).",obs:"Portaria pede agendamento com 48h de antecedência.",garantia:emDias(30),infestacao:"Baixo",area:"Interna e externa",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Inseticida líquido concentrado 1L",quantidade:0.5,unidade:"L",aplicacao:"Pulverização"}]},
-  {id:"or-app-3",numero:3,cliente:{nome:"Maria do Carmo Silva (exemplo)",tipo:"PF",doc:"CPF de exemplo",tel:"(81) 90000-0002",email:"maria@exemplo.com.br",endereco:"São Lourenço da Mata/PE"},contratoRotulo:"Serviço avulso · Tratamento de cupins, serviço único",pragas:"Cupim",data:emDias(0),hora:"14:00",horaFim:"15:00",emissao:emDias(-1),equipe:"Equipe Terra (exemplo)",status:"aberta",descricao:"Tratamento de cupins no telhado (exemplo).",obs:"Levar escada.",garantia:emDias(30),infestacao:"Médio",area:"Interna",higiene:"Bom",ocorrencia:"",naoconf:"",medidas:"",riscos:"",aplicador:"",resp:"",registroResp:"",fotos:[],assinaturaAplicador:"",assinaturaCliente:"",produtos:[{nome:"Cupinicida concentrado 1L",quantidade:0.5,unidade:"L",aplicacao:"Injeção e pulverização"}]}
- ]
-};
+const seed={profissional:{nome:"",email:""},ordens:[]};
 let db;
 try{db=JSON.parse(localStorage.getItem("inovar-app-profissional"))||structuredClone(seed)}catch(e){db=structuredClone(seed)}
-if(!Array.isArray(db.ordens)||!db.ordens.length)db.ordens=structuredClone(seed.ordens);
+if(!Array.isArray(db.ordens))db.ordens=[];
+db.ordens=db.ordens.filter(o=>!/\(exemplo\)|exemplo\.com/i.test(JSON.stringify(o)));
 if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;(db.ordens||[]).forEach(o=>(o.produtos||[]).forEach(pr=>{if(/líquido concentrado|cupinicida concentrado/i.test(pr.nome||"")&&(!pr.unidade||pr.unidade==="un"))pr.unidade="L"}))}
 const salvar=()=>{localStorage.setItem("inovar-app-profissional",JSON.stringify(db));if(typeof publicarEspelhoSync==="function")publicarEspelhoSync()};
 
@@ -344,7 +337,7 @@ async function supabaseAuthLogin(email,senha){
  const dados=await r.json().catch(()=>({}));
  if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
  salvarSessaoSupabase(dados);
- try{perfilSupabase=await lerPerfilSupabase(dados.user,email)}
+ try{perfilSupabase=await lerPerfilSupabase(dados.user,email);window.inovarLog&&inovarLog("login aceito, perfil="+(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil)||"nao lido"))}
  catch(e){const erro=new Error("Seu login foi aceito, mas não foi possível ler seu perfil de acesso agora. Sua sessão foi mantida. Tente de novo em instantes.");erro.sessaoMantida=true;throw erro}
  return {sessao:sessaoSupabase,perfil:perfilSupabase,papel:papelDoPerfil(perfilSupabase)};
 }
@@ -402,7 +395,7 @@ async function restaurarSessaoSupabase(){
   if(s.expires_at&&Number(s.expires_at)*1000<Date.now()+60000&&s.refresh_token){
    if(!(await renovarSessaoSupabase())){mostrarAvisoSessao("Sua sessão expirou. Entre de novo com e-mail e senha.");return false}
   }
-  perfilSupabase=await lerPerfilSupabase(sessaoSupabase.user);
+  perfilSupabase=await lerPerfilSupabase(sessaoSupabase.user);window.inovarLog&&inovarLog("sessao restaurada, perfil="+(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil)||"nao lido"));
  }catch(e){
   if(!sessaoSupabase){mostrarAvisoSessao("Sua sessão expirou. Entre de novo com e-mail e senha.");return false}
   mostrarAvisoSessao("Sua sessão foi mantida, mas não foi possível ler seu perfil de acesso agora. Tente de novo em instantes.","tentar");
@@ -489,9 +482,6 @@ function graficoBarras(titulo,descricao,itens){
 }
 
 function render(){
- $("#sync-aviso").textContent=SUPABASE_CONFIG.ativado
-  ?"Conectado ao Supabase. As ORs vêm do CRM e confirmar ou fechar aqui atualiza o site."
-  :"Prévia ligada ao CRM no mesmo navegador: OR, status, fotos, assinaturas e produtos conversam aqui. Em aparelhos diferentes, a conversa depende do Supabase crm-inovar-ambiental ativo. A baixa de estoque acontece no CRM ao salvar a OR.";
  $("#filtro-status").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button type="button" data-filtro="${v}" class="${filtroStatus===v?"sel":""}">${n}</button>`).join("");
  const de=$("#filtro-data").value||"", ate=$("#filtro-data-ate").value||"";
  const dentroData=o=>(!de||o.data>=de)&&(!ate||o.data<=ate);
@@ -1049,6 +1039,39 @@ render=function(){aplicarEspelhoSync();renderBaseSync()};
       abrir("email","Este link expirou ou já foi usado. Peça um novo e-mail para definir a senha.");
     }
   }
+})();
+
+/* Caixa de log de diagnostico em tempo real. Sem senha, token ou chave. */
+window.__inovarLogLinhas=[];
+window.inovarLog=function(msg){
+ const linha=new Date().toLocaleTimeString("pt-BR")+" "+String(msg).replace(/sb_publishable_[A-Za-z0-9_-]+/g,"[chave]").replace(/eyJ[A-Za-z0-9_.-]+/g,"[token]");
+ window.__inovarLogLinhas.push(linha); if(window.__inovarLogLinhas.length>400)window.__inovarLogLinhas.shift();
+ const pre=document.getElementById("inovar-log-texto"); if(pre){pre.textContent=window.__inovarLogLinhas.join("\n");pre.scrollTop=pre.scrollHeight}
+};
+(function(){
+ const montar=()=>{
+  if(document.getElementById("inovar-log"))return;
+  const d=document.createElement("details");d.id="inovar-log";
+  d.style.cssText="position:fixed;right:10px;bottom:10px;z-index:9999;width:min(430px,92vw);background:#0b2e1a;color:#d9f2e2;border-radius:10px;padding:8px 10px;font:12px/1.45 monospace;box-shadow:0 6px 24px rgba(0,0,0,.35)";
+  d.innerHTML='<summary style="cursor:pointer;font-weight:bold">Log de diagnostico</summary><div style="display:flex;gap:6px;margin:6px 0"><button type="button" id="inovar-log-limpar">Limpar</button><button type="button" id="inovar-log-copiar">Copiar log</button></div><pre id="inovar-log-texto" style="white-space:pre-wrap;word-break:break-word;max-height:42vh;overflow:auto;margin:0"></pre>';
+  document.body.appendChild(d);
+  document.getElementById("inovar-log-limpar").onclick=()=>{window.__inovarLogLinhas=[];document.getElementById("inovar-log-texto").textContent=""};
+  document.getElementById("inovar-log-copiar").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(window.__inovarLogLinhas.join("\n"))};
+  window.inovarLog("log iniciado em "+location.pathname);
+ };
+ if(document.body)montar();else document.addEventListener("DOMContentLoaded",montar);
+ window.addEventListener("error",e=>window.inovarLog("ERRO JS: "+(e.message||"desconhecido")));
+ window.addEventListener("unhandledrejection",e=>window.inovarLog("ERRO promessa: "+((e.reason&&e.reason.message)||e.reason||"desconhecido")));
+ const fetchOriginal=window.fetch.bind(window);
+ window.fetch=async function(url,opcoes){
+  const u=String(url&&url.url||url); const metodo=(opcoes&&opcoes.method)||"GET";
+  const alvo=u.includes("/rest/v1/")?u.split("/rest/v1/")[1].split("?")[0]:u.includes("/auth/v1/")?"auth/"+u.split("/auth/v1/")[1].split("?")[0]:"";
+  try{
+   const r=await fetchOriginal(url,opcoes);
+   if(alvo){let qtd="";const cr=r.headers.get("content-range");if(cr&&cr.includes("/"))qtd=" total="+cr.split("/")[1];window.inovarLog(metodo+" "+alvo+" -> "+r.status+qtd)}
+   return r;
+  }catch(err){if(alvo)window.inovarLog("ERRO rede "+metodo+" "+alvo+": "+err.message);throw err}
+ };
 })();
 </script>
 <!-- inovar-redefinir-senha:fim -->
