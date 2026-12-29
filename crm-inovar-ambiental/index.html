@@ -2265,5 +2265,167 @@ if(formAcesso)formAcesso.addEventListener("submit",async e=>{
 });
 
 </script>
+<!-- inovar-redefinir-senha:inicio -->
+<style>
+#redefinir-senha{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#123d1f,#1e5c2e 55%,#2e7d32);overflow:auto}
+#redefinir-senha .rs-card{background:#fff;border-radius:16px;padding:32px 28px;width:100%;max-width:400px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#redefinir-senha img{width:190px;display:block;margin:0 auto 8px}
+#redefinir-senha h1{font-size:19px;text-align:center;color:#1e5c2e;letter-spacing:.4px;margin:0}
+#redefinir-senha p.sub{text-align:center;color:#5b6b5f;font-size:13px;margin:6px 0 14px;line-height:1.5}
+#redefinir-senha label{display:block;font-size:13px;font-weight:600;color:#24402c;margin:12px 0 5px}
+#redefinir-senha input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9d6cc;border-radius:10px;font-size:15px}
+#redefinir-senha .rs-btn{width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+#redefinir-senha .rs-btn:disabled{opacity:.6;cursor:wait}
+#redefinir-senha .rs-msg{display:none;margin:14px 0 0;padding:11px 12px;border-radius:10px;font-size:13px;line-height:1.5}
+#redefinir-senha .rs-msg.erro{display:block;background:#fdecea;color:#8f1d14}
+#redefinir-senha .rs-msg.ok{display:block;background:#e7f4e9;color:#175c26}
+#redefinir-senha .rs-voltar{display:block;width:100%;margin-top:12px;background:none;border:0;color:#1e5c2e;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
+#login .esqueci-senha{display:block;margin:12px auto 0;background:none;border:0;color:#1e5c2e;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
+#login .login-sucesso{display:none;margin:12px 0 0;padding:11px 12px;border-radius:10px;background:#e7f4e9;color:#175c26;font-size:13px;line-height:1.5;text-align:center}
+</style>
+<div id="redefinir-senha" role="dialog" aria-modal="true" aria-labelledby="rs-titulo">
+  <form class="rs-card" id="rs-form" novalidate>
+    <img id="rs-logo" alt="Inovar Ambiental">
+    <h1 id="rs-titulo">DEFINIR NOVA SENHA</h1>
+    <p class="sub" id="rs-sub">Crie a senha de acesso da sua conta Inovar Saúde Ambiental.</p>
+    <div id="rs-campos-senha">
+      <label for="rs-nova">Nova senha</label>
+      <input id="rs-nova" type="password" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
+      <label for="rs-confirma">Confirmar senha</label>
+      <input id="rs-confirma" type="password" autocomplete="new-password" placeholder="Repita a nova senha">
+    </div>
+    <div id="rs-campos-email" style="display:none">
+      <label for="rs-email">E-mail da conta</label>
+      <input id="rs-email" type="email" autocomplete="username" placeholder="seu e-mail de acesso">
+    </div>
+    <p class="rs-msg" id="rs-msg"></p>
+    <button class="rs-btn" id="rs-salvar" type="submit">Salvar nova senha</button>
+    <button class="rs-voltar" id="rs-voltar" type="button">Voltar para o login</button>
+  </form>
+</div>
+<script>
+(function(){
+  var params=new URLSearchParams((location.hash||"").replace(/^#/,""));
+  var query=new URLSearchParams(location.search||"");
+  var tipo=params.get("type")||query.get("type")||"";
+  var token=params.get("access_token")||"";
+  var erroLink=params.get("error_description")||params.get("error")||query.get("error_description")||query.get("error")||"";
+  var ehRetorno=["recovery","invite","signup"].indexOf(tipo)>-1||!!erroLink;
+  var tela=document.getElementById("redefinir-senha");
+  var form=document.getElementById("rs-form");
+  var msg=document.getElementById("rs-msg");
+  var btn=document.getElementById("rs-salvar");
+  var modo="senha";
+  var logoLogin=document.querySelector("#login img");
+  if(logoLogin)document.getElementById("rs-logo").src=logoLogin.src;
+
+  function mostrarMsg(texto,classe){msg.textContent=texto;msg.className="rs-msg "+classe;}
+  function limparUrl(){try{history.replaceState(null,"",location.pathname)}catch(e){}}
+  function abrir(modoNovo,aviso){
+    modo=modoNovo;
+    document.getElementById("rs-campos-senha").style.display=modo==="senha"?"block":"none";
+    document.getElementById("rs-campos-email").style.display=modo==="email"?"block":"none";
+    document.getElementById("rs-titulo").textContent=modo==="senha"?"DEFINIR NOVA SENHA":"RECUPERAR ACESSO";
+    document.getElementById("rs-sub").textContent=modo==="senha"
+      ?"Crie a senha de acesso da sua conta Inovar Saúde Ambiental."
+      :"Informe o e-mail da conta para receber um novo link de definição de senha.";
+    btn.textContent=modo==="senha"?"Salvar nova senha":"Enviar novo e-mail";
+    msg.className="rs-msg";msg.textContent="";
+    if(aviso)mostrarMsg(aviso,"erro");
+    tela.style.display="flex";
+    var foco=document.getElementById(modo==="senha"?"rs-nova":"rs-email");
+    if(foco)setTimeout(function(){foco.focus()},50);
+  }
+  function fechar(){tela.style.display="none";}
+  function voltarLogin(sucesso,email){
+    limparUrl();fechar();
+    var login=document.getElementById("login");if(login)login.style.display="flex";
+    var app=document.getElementById("app");if(app)app.style.display="none";
+    if(email){var campo=document.getElementById("email");if(campo)campo.value=email;}
+    if(sucesso){
+      var formLogin=document.getElementById("form-login");
+      var caixa=document.getElementById("login-sucesso");
+      if(formLogin&&!caixa){caixa=document.createElement("p");caixa.id="login-sucesso";caixa.className="login-sucesso";formLogin.appendChild(caixa);}
+      if(caixa){caixa.textContent=sucesso;caixa.style.display="block";}
+      var erro=document.getElementById("login-erro");if(erro)erro.style.display="none";
+      var senha=document.getElementById("senha");if(senha)senha.focus();
+    }
+  }
+  function configOk(){return typeof SUPABASE_CONFIG!=="undefined"&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey;}
+
+  document.getElementById("rs-voltar").addEventListener("click",function(){voltarLogin();});
+
+  var formLogin=document.getElementById("form-login");
+  if(formLogin&&!document.getElementById("esqueci-senha")){
+    var link=document.createElement("button");
+    link.type="button";link.id="esqueci-senha";link.className="esqueci-senha";
+    link.textContent="Esqueci minha senha";
+    link.addEventListener("click",function(){
+      var campo=document.getElementById("email");
+      abrir("email");
+      if(campo&&campo.value)document.getElementById("rs-email").value=campo.value.trim();
+    });
+    formLogin.appendChild(link);
+  }
+
+  form.addEventListener("submit",async function(e){
+    e.preventDefault();
+    if(!configOk()){mostrarMsg("Serviço de acesso indisponível no momento. Tente de novo em instantes.","erro");return;}
+    if(modo==="email"){
+      var email=document.getElementById("rs-email").value.trim();
+      if(!email||email.indexOf("@")<1){mostrarMsg("Informe o e-mail da conta para receber o novo link.","erro");return;}
+      btn.disabled=true;btn.textContent="Enviando...";
+      try{
+        var r=await fetch(SUPABASE_CONFIG.url+"/auth/v1/recover",{method:"POST",
+          headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json"},
+          body:JSON.stringify({email:email,redirect_to:location.origin+location.pathname})});
+        var dados=await r.json().catch(function(){return{};});
+        if(!r.ok)throw new Error(dados.msg||dados.error_description||dados.message||"Não foi possível enviar o e-mail agora.");
+        mostrarMsg("E-mail enviado para "+email+". Abra a mensagem e clique no link para definir a nova senha. Se não chegar, confira a caixa de spam.","ok");
+        btn.textContent="E-mail enviado";
+      }catch(err){
+        var texto=String(err&&err.message||"");
+        mostrarMsg(/rate limit/i.test(texto)
+          ?"Muitos e-mails enviados em pouco tempo. Aguarde alguns minutos e peça de novo."
+          :(texto||"Não foi possível enviar o e-mail agora. Tente de novo em instantes."),"erro");
+        btn.disabled=false;btn.textContent="Enviar novo e-mail";
+      }
+      return;
+    }
+    var nova=document.getElementById("rs-nova").value;
+    var confirma=document.getElementById("rs-confirma").value;
+    if(nova.length<8){mostrarMsg("A senha precisa ter pelo menos 8 caracteres.","erro");return;}
+    if(nova!==confirma){mostrarMsg("As senhas não conferem. Digite a mesma senha nos dois campos.","erro");return;}
+    if(!token){abrir("email","Este link expirou ou já foi usado. Peça um novo e-mail para definir a senha.");return;}
+    btn.disabled=true;btn.textContent="Salvando...";
+    try{
+      var resp=await fetch(SUPABASE_CONFIG.url+"/auth/v1/user",{method:"PUT",
+        headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify({password:nova})});
+      var usuario=await resp.json().catch(function(){return{};});
+      if(!resp.ok)throw new Error(usuario.msg||usuario.error_description||usuario.message||"Não foi possível salvar a senha.");
+      token="";
+      voltarLogin("Senha definida com sucesso. Entre com seu e-mail e a nova senha.",usuario.email||"");
+    }catch(err){
+      var t=String(err&&err.message||"");
+      if(/expired|invalid|jwt|token/i.test(t)){
+        abrir("email","Este link expirou ou já foi usado. Peça um novo e-mail para definir a senha.");
+      }else{
+        mostrarMsg(t||"Não foi possível salvar a senha. Tente de novo em instantes.","erro");
+      }
+      btn.disabled=false;btn.textContent="Salvar nova senha";
+    }
+  });
+
+  if(ehRetorno){
+    if(token&&(tipo==="recovery"||tipo==="invite"||tipo==="signup")){
+      abrir("senha");
+    }else{
+      abrir("email","Este link expirou ou já foi usado. Peça um novo e-mail para definir a senha.");
+    }
+  }
+})();
+</script>
+<!-- inovar-redefinir-senha:fim -->
 </body>
 </html>
