@@ -203,6 +203,24 @@ html.retorno-email body{background:#1e5c2e}
         <textarea id="or-descricao" rows="3" placeholder="Descreva o serviço realizado: locais tratados, método e produtos aplicados"></textarea>
         <label for="or-obs">Observação de serviço</label>
         <textarea id="or-obs" rows="2" placeholder="Ex.: manter o local fechado por 2 horas após a aplicação"></textarea>
+        <h3 style="margin-top:18px">Infestação e garantia, para a ficha e o comprovante</h3>
+        <div id="or-pragas-detalhe"></div>
+        <div class="grade">
+          <div><label for="or-garantia">Fim da garantia</label><input id="or-garantia" type="date"></div>
+          <div><label for="or-higiene">Nível de higiene</label><select id="or-higiene"><option value="">A preencher</option><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
+        </div>
+        <label for="or-ocorrencia">Ocorrência de pragas</label>
+        <textarea id="or-ocorrencia" rows="2" placeholder="Pragas encontradas e locais"></textarea>
+        <label for="or-naoconf">Não conformidades</label>
+        <textarea id="or-naoconf" rows="2" placeholder="Ex.: frestas, acúmulo de material, vazamento"></textarea>
+        <label for="or-medidas">Medidas corretivas</label>
+        <textarea id="or-medidas" rows="2" placeholder="O que foi feito e o que o cliente deve corrigir"></textarea>
+        <label for="or-riscos">Riscos de áreas vizinhas</label>
+        <textarea id="or-riscos" rows="2" placeholder="Ex.: terreno baldio, obra ao lado"></textarea>
+        <div class="grade">
+          <div><label for="or-resp">Responsável técnico</label><input id="or-resp"></div>
+          <div><label for="or-registro-resp">Registro do responsável</label><input id="or-registro-resp"></div>
+        </div>
         <label for="or-foto">Fotos do serviço</label>
         <input id="or-foto" type="file" accept="image/*" multiple>
         <p class="meta" style="margin-top:6px">Adicione várias fotos pela câmera ou pela galeria. Para colocar mais, toque de novo no campo acima. Todas entram no documento, cada uma com carimbo escrito na foto: dia, horário e localização de onde foi tirada.</p>
@@ -344,7 +362,12 @@ async function carregarDadosSupabase(){
   window.inovarLog&&inovarLog("pagina ordens do profissional: "+ordens.length+" OR(s), teto de 200");
   db.ordens=ordens.map(o=>({id:o.id,numero:o.id_ipragas||o.numero||"",cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",endereco:o.endereco||""},
    data:(o.data||"").slice(0,10),hora:o.hora||"",status:o.status||"aberta",descricao:o.descricao||"",obs:o.observacao||o.obs||"",
-   pragas:o.pragas||"",fotos:o.fotos||[],produtos:o.produtos||[]}));
+   pragas:o.pragas||o.tipo_servico||"",equipe:o.equipe||"",emissao:(o.emissao||"").slice(0,10),horaFim:o.hora_fim||"",
+   garantia:(o.garantia||"").slice(0,10),infestacao:o.infestacao||"",area:o.area||"",localizacao:o.localizacao||"",
+   ocorrencia:o.ocorrencia||"",higiene:o.higiene||"",naoconf:o.nao_conformidades||"",medidas:o.medidas_corretivas||"",
+   riscos:o.riscos||"",aplicador:o.aplicador||"",resp:o.responsavel_tecnico||"",registroResp:o.registro_responsavel||"",
+   ferramentas:o.ferramentas||"",pragasDetalhe:Array.isArray(o.pragas_detalhe)?o.pragas_detalhe:[],
+   fotos:o.fotos||[],produtos:o.produtos||[]}));
   salvar();
  }
 }
@@ -593,6 +616,17 @@ function abrirOrdem(indice){
  </div></div>`;
  $("#or-descricao").value=o.descricao||"";
  $("#or-obs").value=o.obs||"";
+ $("#or-garantia").value=o.garantia||"";
+ $("#or-higiene").value=o.higiene||"";
+ $("#or-ocorrencia").value=o.ocorrencia||"";
+ $("#or-naoconf").value=o.naoconf||"";
+ $("#or-medidas").value=o.medidas||"";
+ $("#or-riscos").value=o.riscos||"";
+ $("#or-resp").value=o.resp||"";
+ $("#or-registro-resp").value=o.registroResp||"";
+ const pragasOrdem=String(o.pragas||"").split(",").map(x=>x.trim()).filter(Boolean);
+ $("#or-pragas-detalhe").innerHTML=pragasOrdem.length?pragasOrdem.map(pr=>{const det=(o.pragasDetalhe||[]).find(x=>x.praga===pr)||{};return `<div class="grade"><div><label>${esc(pr)}, grau</label><select data-det-grau="${esc(pr)}"><option value="" ${!det.grau?"selected":""}>A preencher</option>${["Baixa","Média","Alta","Sem infestação aparente"].map(v=>`<option ${det.grau===v?"selected":""}>${v}</option>`).join("")}</select></div><div><label>Área</label><select data-det-area="${esc(pr)}"><option value="" ${!det.area?"selected":""}>A preencher</option>${["Interna","Externa","Interna e externa"].map(v=>`<option ${det.area===v?"selected":""}>${v}</option>`).join("")}</select></div><div><label>Localização</label><input data-det-loc="${esc(pr)}" value="${esc(det.localizacao||"")}" placeholder="Onde foi encontrada"></div><div><label>Fim da garantia</label><input data-det-garantia="${esc(pr)}" type="date" value="${esc(det.garantia||"")}"></div></div>`}).join("")
+  :`<p class="meta">Sem pragas nesta OR. O escritório cadastra as pragas no CRM.</p>`;
  renderFotosOrdem(o);
  desenharAssinaturaSalva("aplicador",o.assinaturaAplicador);
  desenharAssinaturaSalva("cliente",o.assinaturaCliente);
@@ -609,6 +643,17 @@ function recolherExecucao(){
  const o=db.ordens[ordemAtual];if(!o)return;
  o.descricao=$("#or-descricao").value;
  o.obs=$("#or-obs").value;
+ o.garantia=$("#or-garantia").value;
+ o.higiene=$("#or-higiene").value;
+ o.ocorrencia=$("#or-ocorrencia").value;
+ o.naoconf=$("#or-naoconf").value;
+ o.medidas=$("#or-medidas").value;
+ o.riscos=$("#or-riscos").value;
+ o.resp=$("#or-resp").value;
+ o.registroResp=$("#or-registro-resp").value;
+ o.pragasDetalhe=$$("#or-pragas-detalhe [data-det-grau]").map(sel=>{const pr=sel.dataset.detGrau;const q=a=>document.querySelector(`#or-pragas-detalhe [data-det-${a}="${CSS.escape(pr)}"]`);return {praga:pr,grau:sel.value,area:q("area")?q("area").value:"",localizacao:q("loc")?q("loc").value:"",garantia:q("garantia")?q("garantia").value:""}}).filter(x=>x.grau||x.area||x.localizacao||x.garantia);
+ const primeiro=o.pragasDetalhe[0]||{};
+ o.infestacao=primeiro.grau||o.infestacao||"";o.area=primeiro.area||o.area||"";o.localizacao=primeiro.localizacao||o.localizacao||"";
  o.aplicador=o.aplicador||db.profissional.nome||"";
 }
 $("#or-salvar").addEventListener("click",async()=>{
@@ -749,8 +794,8 @@ function htmlDocumento(o,tipo){
  <tr><td><b>${empresa.nome}</b><br>Endereço: ${empresa.endereco}<br>Fone: ${empresa.tel}<br>E-mail: ${empresa.email}</td>
  <td><b>${esc(c.nome)}</b>${c.doc?"<br>"+esc(c.doc):""}<br>Endereço: ${esc(c.endereco||"A preencher")}<br>Fone: ${esc(c.tel||"A preencher")}${c.email?"<br>E-mail: "+esc(c.email):""}</td>
  <td>Data de execução do serviço:<br><b>${fmtData(o.data)}</b><br>Hora:<br><b>${esc(o.hora||"A preencher")}${o.horaFim?" às "+esc(o.horaFim):""}</b><br>Equipe:<br><b>${esc(o.equipe||"A preencher")}</b></td></tr></table></div>`;
- const tabelaPragas=`<h3>Pragas Controladas</h3><div class="rolagem"><table><tr><th>Pragas</th><th>Infestação</th><th>Área</th><th>Fim da Garantia</th></tr>
- ${pragasLista.length?pragasLista.map(pr=>`<tr><td>${esc(pr)}</td><td>${esc(o.infestacao||"A preencher")}</td><td>${esc(o.area||"A preencher")}</td><td>${garantia}</td></tr>`).join(""):`<tr><td colspan="4">Pragas a preencher.</td></tr>`}</table></div>`;
+ const tabelaPragas=`<h3>Pragas Controladas</h3><div class="rolagem"><table><tr><th>Pragas</th><th>Infestação, grau Baixa, Média ou Alta</th><th>Área Interna ou Externa</th><th>Localização da infestação</th><th>Fim da Garantia</th></tr>
+ ${pragasLista.length?pragasLista.map(pr=>{const det=(o.pragasDetalhe||[]).find(x=>x.praga===pr)||{};return `<tr><td>${esc(pr)}</td><td>${esc(det.grau||o.infestacao||"A preencher")}</td><td>${esc(det.area||o.area||"A preencher")}</td><td>${esc(det.localizacao||o.localizacao||"A preencher")}</td><td>${det.garantia?fmtData(det.garantia):garantia}</td></tr>`}).join(""):`<tr><td colspan="5">Pragas a preencher.</td></tr>`}</table></div>`;
  const descricao=o.descricao?`<h3>Descrição do Serviço</h3><p>${esc(o.descricao)}</p>`:"";
  const obs=o.obs?`<h3>Observação de serviço</h3><p>${esc(o.obs)}</p>`:"";
  const fotosOrdem=Array.isArray(o.fotos)&&o.fotos.length?o.fotos:(o.foto?[o.foto]:[]);
@@ -915,8 +960,13 @@ async function sincronizarOrdemCompleta(o){
  const resultado=await atualizarOrdemNoSupabase(o.id,{
   status:o.status,descricao:o.descricao,obs:o.obs,fotos:o.fotos||[],
   assinatura_aplicador:o.assinaturaAplicador||"",assinatura_cliente:o.assinaturaCliente||"",
-  aplicador:o.aplicador||"",atualizado_em:new Date().toISOString()
+  aplicador:o.aplicador||"",garantia:o.garantia||null,infestacao:o.infestacao||"",area:o.area||"",
+  localizacao:o.localizacao||"",ocorrencia:o.ocorrencia||"",higiene:o.higiene||"",
+  nao_conformidades:o.naoconf||"",medidas_corretivas:o.medidas||"",riscos:o.riscos||"",
+  responsavel_tecnico:o.resp||"",registro_responsavel:o.registroResp||"",ferramentas:o.ferramentas||"",
+  pragas_detalhe:o.pragasDetalhe||[],atualizado_em:new Date().toISOString()
  });
+ window.inovarLog&&inovarLog("sync OR "+o.numero+" salva com campos do documento");
  await supabaseRest("os_produtos?ordem_id=eq."+encodeURIComponent(o.id),{method:"DELETE"});
  if((o.produtos||[]).length){
   await supabaseRest("os_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(o.produtos.map(pr=>({

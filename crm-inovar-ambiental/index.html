@@ -375,6 +375,7 @@ html.retorno-email body{background:#1e5c2e}
           <div><label>Nível de infestação</label><select id="doc-infestacao"><option>Baixo</option><option>Médio</option><option>Alto</option><option>Sem infestação aparente</option></select></div>
           <div><label>Área tratada</label><select id="doc-area"><option>Interna</option><option>Externa</option><option>Interna e externa</option></select></div>
           <div><label>Fim da garantia</label><input id="doc-garantia" type="date"></div>
+          <div><label>Localização da infestação</label><input id="doc-localizacao" placeholder="Ex.: cozinha, depósito"></div>
           <div><label>Nível de higiene</label><select id="doc-higiene"><option>Bom</option><option>Regular</option><option>Ruim</option></select></div>
         </div>
         <label>Ocorrência de pragas</label><textarea id="doc-ocorrencia" rows="2" placeholder="Pragas encontradas e locais"></textarea>
@@ -759,16 +760,17 @@ const mapProduto=p=>({id:p.id,nome:p.nome||"",tipo:p.tipo||p.categoria||p.grupo_
 const mapContrato=c=>({id:c.id,numero:c.id_ipragas,contratoCodigo:c.contrato_codigo||"",
  cliente:c.cliente_nome||"",tipo:"contrato",servico:c.tipo_servico||c.reservatorio||"",inicio:(c.data||"").slice(0,10),
  renovacao:"",valor:"",equipe:c.equipe||"",statusReal:c.status||"",origem:c.origem||""});
-const mapOrdemContrato=c=>({id:"contrato-"+c.id,numero:c.id_ipragas||"",contratoId:c.id,
+const camposDocOrdem=r=>({garantia:(r.garantia||"").slice(0,10),infestacao:r.infestacao||"",area:r.area||"",localizacao:r.localizacao||"",ocorrencia:r.ocorrencia||"",higiene:r.higiene||"",naoconf:r.nao_conformidades||"",medidas:r.medidas_corretivas||"",riscos:r.riscos||"",aplicador:r.aplicador||"",resp:r.responsavel_tecnico||"",registroResp:r.registro_responsavel||"",ferramentas:r.ferramentas||"",pragasDetalhe:Array.isArray(r.pragas_detalhe)?r.pragas_detalhe:[]});
+const mapOrdemContrato=c=>({id:"contrato-"+c.id,idServidor:c.id,tabelaServidor:"contratos_os",tipoCadastro:"contrato",numero:c.id_ipragas||"",contratoId:c.id,
  cliente:c.cliente_nome||"",contratoRotulo:"Contrato · "+(c.tipo_servico||c.reservatorio||"Pragas"),
  pragas:c.tipo_servico||c.reservatorio||"",data:(c.data||"").slice(0,10),hora:c.hora||"",horaFim:"",
  emissao:(c.data_emissao||"").slice(0,10),equipe:c.equipe||"",status:/fechad|conclu/i.test(c.status||"")?"fechada":/confirm/i.test(c.status||"")?"confirmada":"aberta",
- descricao:"",obs:"",valor:"",produtos:[],fotos:[]});
-const mapOrdemAvulsa=o=>({id:o.id,numero:o.id_ipragas||o.numero||"",contratoId:"",
+ descricao:c.descricao||"",obs:c.obs||"",valor:"",produtos:[],fotos:[],...camposDocOrdem(c)});
+const mapOrdemAvulsa=o=>({id:o.id,idServidor:o.id,tabelaServidor:"ordens_servico",tipoCadastro:"avulso",numero:o.id_ipragas||o.numero||"",contratoId:"",
  cliente:o.cliente_nome||"",contratoRotulo:o.origem==="caixa-dagua"?"Serviço avulso · Caixa d'água":"Serviço avulso · Pragas",
  pragas:o.tipo_servico||o.reservatorio||"",data:(o.data||"").slice(0,10),hora:o.hora||"",horaFim:"",
  emissao:"",equipe:o.equipe||"",status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
- descricao:o.descricao||"",obs:o.observacao||"",valor:o.valor,produtos:o.produtos||[],fotos:o.fotos||[]});
+ descricao:o.descricao||"",obs:o.obs||o.observacao||"",valor:o.valor,produtos:o.produtos||[],fotos:o.fotos||[],...camposDocOrdem(o)});
 const mapVencido=v=>({id:v.id,numero:v.id_ipragas,cliente:v.cliente_nome||"",
  descricao:v.descricao||"",telefone:v.telefone||"",email:v.email||"",garantia:(v.garantia_final||"").slice(0,10),valor:v.valor});
 
@@ -1439,11 +1441,15 @@ const formularios={
    <label>Cadastro da OR</label>
    <input value="${tipoCadastro==="contrato"?"Ordem de Repasse de contrato":tipoCadastro==="avulso"?"Ordem de Repasse de serviço avulso":"Ordem de Repasse de contrato ou serviço avulso"}" readonly>
    <label>${tipoCadastro==="contrato"?"Contrato vinculado":tipoCadastro==="avulso"?"Serviço avulso vinculado":"Contrato ou serviço avulso vinculado"}</label>
-   <select name="contratoId" required>${contratosOpcoes.length?contratosOpcoes.map(c=>`<option value="${esc(c.id)}" ${c.id===contratoSel?"selected":""}>${esc(c.cliente)} · ${esc(rotuloContrato(c))}</option>`).join(""):`<option value="">Nenhum registro deste tipo cadastrado ainda</option>`}</select>
+   <select name="contratoId" required>${(o&&o.cliente&&!contratosOpcoes.some(c=>c.id===contratoSel)?`<option value="${esc(contratoSel||o.id)}" selected>${esc(o.cliente)} · ${esc(o.contratoRotulo||"registro migrado")}</option>`:"")}${contratosOpcoes.length?contratosOpcoes.map(c=>`<option value="${esc(c.id)}" ${c.id===contratoSel?"selected":""}>${esc(c.cliente)} · ${esc(rotuloContrato(c))}</option>`).join(""):(o&&o.cliente?"":`<option value="">Nenhum registro deste tipo cadastrado ainda</option>`)}</select>
    <p class="meta" style="margin-top:6px">O cliente da OR vem deste registro. Para enviar por e-mail, o cliente precisa ter e-mail cadastrado em Clientes.</p>
    <label>Tipo de serviço, pragas controladas</label>
    <div>${pragasLista.map(pr=>`<label style="display:inline-flex;align-items:center;gap:6px;margin:6px 12px 0 0;font-weight:500;color:var(--texto)"><input type="checkbox" name="praga" value="${esc(pr)}" ${pragasAtuais.includes(pr)?"checked":""} style="width:18px;height:18px;accent-color:var(--verde)">${esc(pr)}</label>`).join("")}</div>
    <label>Outra praga ou complemento</label><input name="pragasExtra" value="${esc(pragasAtuais.filter(x=>x&&!pragasLista.includes(x)).join(", "))}" placeholder="Ex.: aranha, traça">
+   <details style="margin-top:14px" open><summary style="font-weight:700;color:var(--verde);cursor:pointer">Infestação por praga, para a ficha técnica e o comprovante</summary>
+   <p class="meta" style="margin:6px 0">Preencha só as pragas desta OR. O que ficar em branco continua "A preencher" no documento, sem inventar.</p>
+   ${[...new Set([...pragasLista,...pragasAtuais.filter(Boolean)])].map(pr=>{const det=((o&&o.pragasDetalhe)||[]).find(x=>x.praga===pr)||{};return `<div class="grade" style="align-items:end"><div><label>${esc(pr)}, grau</label><select name="det_grau_${esc(pr)}"><option value="" ${!det.grau?"selected":""}>A preencher</option>${["Baixa","Média","Alta","Sem infestação aparente"].map(v=>`<option ${det.grau===v?"selected":""}>${v}</option>`).join("")}</select></div><div><label>Área</label><select name="det_area_${esc(pr)}"><option value="" ${!det.area?"selected":""}>A preencher</option>${["Interna","Externa","Interna e externa"].map(v=>`<option ${det.area===v?"selected":""}>${v}</option>`).join("")}</select></div><div><label>Localização</label><input name="det_loc_${esc(pr)}" value="${esc(det.localizacao||"")}" placeholder="Onde foi encontrada"></div><div><label>Fim da garantia</label><input name="det_garantia_${esc(pr)}" type="date" value="${esc(det.garantia||"")}"></div></div>`}).join("")}
+   </details>
    ${secaoProdutosChamado(o,"Adicionar produtos do estoque a esta OR")}
    <div class="grade">
     <div><label>Data do serviço</label><input name="data" type="date" required value="${esc(o&&o.data||iso(hoje))}"></div>
@@ -1453,9 +1459,10 @@ const formularios={
     <div><label>Data de emissão</label><input name="emissao" type="date" value="${esc(o&&o.emissao||iso(hoje))}"></div>
     <div><label>Equipe</label><input name="equipe" placeholder="Ex.: Equipe Terra" value="${esc(o&&o.equipe||"")}"></div>
     <div><label>Fim da garantia</label><input name="garantia" type="date" value="${esc(o&&o.garantia||"")}"></div>
-    <div><label>Nível de infestação</label><select name="infestacao">${["Baixo","Médio","Alto","Sem infestação aparente"].map(v=>`<option ${o&&o.infestacao===v?"selected":""}>${v}</option>`).join("")}</select></div>
-    <div><label>Área tratada</label><select name="area">${["Interna","Externa","Interna e externa"].map(v=>`<option ${o&&o.area===v?"selected":""}>${v}</option>`).join("")}</select></div>
-    <div><label>Nível de higiene</label><select name="higiene">${["Bom","Regular","Ruim"].map(v=>`<option ${o&&o.higiene===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label>Nível de infestação</label><select name="infestacao"><option value="" ${!o||!o.infestacao?"selected":""}>A preencher</option>${["Baixa","Média","Alta","Baixo","Médio","Alto","Sem infestação aparente"].map(v=>`<option ${o&&o.infestacao===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label>Área tratada</label><select name="area"><option value="" ${!o||!o.area?"selected":""}>A preencher</option>${["Interna","Externa","Interna e externa"].map(v=>`<option ${o&&o.area===v?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div><label>Localização da infestação</label><input name="localizacao" placeholder="Ex.: cozinha, depósito, área externa" value="${esc(o&&o.localizacao||"")}"></div>
+    <div><label>Nível de higiene</label><select name="higiene"><option value="" ${!o||!o.higiene?"selected":""}>A preencher</option>${["Bom","Regular","Ruim"].map(v=>`<option ${o&&o.higiene===v?"selected":""}>${v}</option>`).join("")}</select></div>
    </div>
    <label>Descrição do serviço</label><textarea name="descricao" rows="3" placeholder="Revisão mensal para controle e desinfestação nas dependências do cliente">${esc(o&&o.descricao||"")}</textarea>
    <label>Observação de serviço</label><textarea name="obs" rows="2">${esc(o&&o.obs||"")}</textarea>
@@ -1482,14 +1489,16 @@ const formularios={
    <label>Campo livre do cadastro</label><textarea name="campoLivre" rows="2" placeholder="Qualquer outro dado do cadastro atual que precise ficar registrado nesta OR">${esc(o&&o.campoLivre||"")}</textarea></details>`;
   },
   salvar:(d,form,indice)=>{
-   if(!db.contratos.length){alert("Cadastre um contrato ou serviço avulso antes de criar a OR.");return false}
-   const contrato=db.contratos.find(c=>c.id===d.contratoId);if(!contrato){alert("Escolha o contrato ou serviço avulso vinculado.");return false}
    const anterior=indice===null||indice===undefined?null:db.ordens[indice];
+   if(!db.contratos.length&&!anterior){alert("Cadastre um contrato ou serviço avulso antes de criar a OR.");return false}
+   const contrato=db.contratos.find(c=>c.id===d.contratoId)||(anterior?{id:anterior.contratoId||anterior.id,cliente:anterior.cliente,tipo:anterior.tipoCadastro||""}:null);
+   if(!contrato){alert("Escolha o contrato ou serviço avulso vinculado.");return false}
    const produtos=lerProdutosChamado(form,anterior);if(produtos===null)return false;
    const pragas=[...form.querySelectorAll('input[name="praga"]:checked')].map(x=>x.value);
    if(d.pragasExtra&&d.pragasExtra.trim())pragas.push(d.pragasExtra.trim());
    baixarEstoqueChamado(anterior,produtos);
-   const registro={...(anterior||{}),contratoId:contrato.id,tipoCadastro:contrato.tipo,cliente:contrato.cliente,contratoRotulo:rotuloContrato(contrato),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,higiene:d.higiene,ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,localExecucao:d.localExecucao,contatoLocal:d.contatoLocal,telefoneContato:d.telefoneContato,prioridade:d.prioridade,recorrencia:d.recorrencia,proximaVisita:d.proximaVisita,valorServico:d.valorServico,formaPagamento:d.formaPagamento,ferramentas:d.ferramentas,campoLivre:d.campoLivre,produtos};
+   const registro={...(anterior||{}),contratoId:contrato.id,tipoCadastro:contrato.tipo,cliente:contrato.cliente,contratoRotulo:contrato.cliente&&db.contratos.some(c=>c.id===contrato.id)?rotuloContrato(contrato):((anterior&&anterior.contratoRotulo)||rotuloContrato(contrato)),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,localizacao:d.localizacao||"",higiene:d.higiene,
+    pragasDetalhe:pragas.map(pr=>({praga:pr,grau:d["det_grau_"+pr]||"",area:d["det_area_"+pr]||"",localizacao:d["det_loc_"+pr]||"",garantia:d["det_garantia_"+pr]||""})).filter(x=>x.grau||x.area||x.localizacao||x.garantia),ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,localExecucao:d.localExecucao,contatoLocal:d.contatoLocal,telefoneContato:d.telefoneContato,prioridade:d.prioridade,recorrencia:d.recorrencia,proximaVisita:d.proximaVisita,valorServico:d.valorServico,formaPagamento:d.formaPagamento,ferramentas:d.ferramentas,campoLivre:d.campoLivre,produtos};
    registro.__suja=1;
    if(anterior)db.ordens[indice]=registro;
    else{registro.id="or-"+Date.now();registro.numero=Math.max(0,...(db.ordens||[]).map(o=>+o.numero||0))+1;db.ordens.unshift(registro)}
@@ -1575,7 +1584,7 @@ function htmlDocumento(d){
  <tr><td>${dadosEmpresa}</td><td>${dadosCliente}</td><td>${agendamento}</td></tr></table></div>`;
  const tabelaPragas=`<h3>Pragas Controladas</h3><div class="rolagem"><table>
  <tr><th>Pragas</th><th>Infestação, grau Baixa, Média ou Alta</th><th>Área Interna ou Externa</th><th>Localização da infestação</th><th>Fim da Garantia</th></tr>
- ${pragasLista.length?pragasLista.map(pr=>`<tr><td>${esc(pr)}</td><td>${esc(d.infestacao||"A preencher")}</td><td>${esc(d.area||"A preencher")}</td><td>${esc(d.ocorrencia||"")}</td><td>${garantiaTxt}</td></tr>`).join(""):`<tr><td colspan="5">Pragas a preencher.</td></tr>`}
+ ${pragasLista.length?pragasLista.map(pr=>{const det=(d.pragasDetalhe||[]).find(x=>x.praga===pr)||{};return `<tr><td>${esc(pr)}</td><td>${esc(det.grau||d.infestacao||"A preencher")}</td><td>${esc(det.area||d.area||"A preencher")}</td><td>${esc(det.localizacao||d.localizacao||"A preencher")}</td><td>${det.garantia?fmtData(det.garantia):garantiaTxt}</td></tr>`}).join(""):`<tr><td colspan="5">Pragas a preencher.</td></tr>`}
  </table></div>`;
  const blocoDescricao=d.descricao?`<h3>Descrição do Serviço</h3><p>${esc(d.descricao)}</p>`:"";
  const blocoObs=d.obs?`<h3>Descrição do Serviço e observações de ida</h3><p>${esc(d.obs)}</p>`:"";
@@ -1683,6 +1692,8 @@ function gerarDoc(){
   garantia:$("#doc-garantia").value,
   infestacao:$("#doc-infestacao").value,
   area:$("#doc-area").value,
+  localizacao:$("#doc-localizacao").value,
+  pragasDetalhe:(db.ordens[+$("#doc-or").value]||{}).pragasDetalhe||[],
   higiene:$("#doc-higiene").value,
   ocorrencia:$("#doc-ocorrencia").value,
   naoconf:$("#doc-naoconf").value,
@@ -1702,7 +1713,7 @@ function dadosDocumentoOrdem(o,tipo){
  const cadastro=clientePorNome(o.cliente);
  const cliente={...cadastro,nome:cadastro.nome||o.cliente||""};
  window.inovarLog&&inovarLog("documento "+tipo+" da OR "+o.numero+": cliente="+(cliente.nome?"preenchido":"vazio")+" endereco="+(cliente.endereco?"cadastro":"a preencher")+" telefone="+(cliente.tel?"cadastro":"a preencher")+" email="+(cliente.email?"cadastro":"sem cadastro"));
- return{tipo,cliente,numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[])};
+ return{tipo,cliente,numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,localizacao:o.localizacao,pragasDetalhe:o.pragasDetalhe||[],higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[])};
 }
 function abrirOrdem(indice){
  const o=(db.ordens||[])[indice];if(!o)return;
@@ -1949,6 +1960,7 @@ function aplicarOrdemNoDoc(){
  if(ordem.garantia)$("#doc-garantia").value=ordem.garantia;
  if(ordem.infestacao)$("#doc-infestacao").value=ordem.infestacao;
  if(ordem.area)$("#doc-area").value=ordem.area;
+ $("#doc-localizacao").value=ordem.localizacao||"";
  if(ordem.higiene)$("#doc-higiene").value=ordem.higiene;
  $("#doc-ocorrencia").value=ordem.ocorrencia||"";
  $("#doc-naoconf").value=ordem.naoconf||"";
@@ -2349,7 +2361,7 @@ function publicarEspelhoSync(origem){
   localStorage.setItem(SYNC_ESPELHO,JSON.stringify(espelho));
   syncUltimoAplicado=espelho.quando;
   enfileirarSync("ordens_e_estoque",origem);
-  sincronizarComSupabase().catch(err=>console.warn("Sincronizacao Supabase pendente",err));
+  sincronizarComSupabase().catch(err=>{console.warn("Sincronizacao Supabase pendente",err);window.inovarLog&&inovarLog("ERRO sync OR: "+err.message+" (confira se o SQL dos campos do documento ja rodou)")});
  }catch(e){console.warn(e)}
 }
 function aplicarEspelhoSync(){
@@ -2397,16 +2409,26 @@ function aplicarEspelhoSync(){
 const __estoqueSincronizado={};
 async function sincronizarComSupabase(){
  if(!supabaseAtivo())return null;
- const sujas=(db.ordens||[]).filter(o=>o.__suja&&!String(o.id).startsWith("contrato-"));
+ const sujas=(db.ordens||[]).filter(o=>o.__suja);
  const produtosMudados=(db.produtos||[]).filter(pr=>pr.id&&__estoqueSincronizado[pr.id]!==undefined&&__estoqueSincronizado[pr.id]!==pr.estoque);
  if(!sujas.length&&!produtosMudados.length)return true;
  window.inovarLog&&inovarLog("sync: enviando so o que mudou, "+sujas.length+" OR(s) e "+produtosMudados.length+" produto(s)");
  for(const ordem of sujas){
+  const camposDoc={garantia:ordem.garantia||null,infestacao:ordem.infestacao||"",area:ordem.area||"",localizacao:ordem.localizacao||"",
+   ocorrencia:ordem.ocorrencia||"",higiene:ordem.higiene||"",nao_conformidades:ordem.naoconf||"",medidas_corretivas:ordem.medidas||"",
+   riscos:ordem.riscos||"",aplicador:ordem.aplicador||"",responsavel_tecnico:ordem.resp||"",registro_responsavel:ordem.registroResp||"",
+   ferramentas:ordem.ferramentas||"",pragas_detalhe:ordem.pragasDetalhe||[],descricao:ordem.descricao||"",obs:ordem.obs||"",
+   hora_fim:ordem.horaFim||"",atualizado_em:new Date().toISOString()};
+  if(ordem.tabelaServidor&&ordem.idServidor){
+   await supabaseRest(ordem.tabelaServidor+"?id=eq."+encodeURIComponent(ordem.idServidor),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:ordem.status,data:ordem.data||null,hora:ordem.hora||"",equipe:ordem.equipe||"",...camposDoc})});
+   window.inovarLog&&inovarLog("sync OR "+ordem.numero+" salva em "+ordem.tabelaServidor+" com campos do documento");
+   continue;
+  }
   await supabaseRest("ordens_servico?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
-   id:ordem.id,numero:ordem.numero,status:ordem.status,data:ordem.data,hora:ordem.hora,hora_fim:ordem.horaFim,
-   pragas:ordem.pragas,descricao:ordem.descricao,obs:ordem.obs,fotos:ordem.fotos||[],
+   id:ordem.id,numero:ordem.numero,status:ordem.status,data:ordem.data,hora:ordem.hora,
+   pragas:ordem.pragas,fotos:ordem.fotos||[],
    assinatura_aplicador:ordem.assinaturaAplicador||"",assinatura_cliente:ordem.assinaturaCliente||"",
-   aplicador:ordem.aplicador||"",atualizado_em:new Date().toISOString()
+   ...camposDoc
   })});
   await supabaseRest("os_produtos?ordem_id=eq."+encodeURIComponent(ordem.id),{method:"DELETE"});
   if((ordem.produtos||[]).length){
