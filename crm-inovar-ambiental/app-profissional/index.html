@@ -339,8 +339,9 @@ async function carregarDadosSupabase(){
  const prof=Array.isArray(profs)&&profs[0]?profs[0]:null;
  if(!prof)return;
  window.__inovarProfissionalId=prof.id;
- const ordens=await supabaseRestAuth("ordens_servico?select=*&profissional_id=eq."+encodeURIComponent(prof.id)+"&order=data.asc,hora.asc&limit=500").catch(()=>null);
+ const ordens=await supabaseRestAuth("ordens_servico?select=*&profissional_id=eq."+encodeURIComponent(prof.id)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
  if(Array.isArray(ordens)){
+  window.inovarLog&&inovarLog("pagina ordens do profissional: "+ordens.length+" OR(s), teto de 200");
   db.ordens=ordens.map(o=>({id:o.id,numero:o.id_ipragas||o.numero||"",cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",endereco:o.endereco||""},
    data:(o.data||"").slice(0,10),hora:o.hora||"",status:o.status||"aberta",descricao:o.descricao||"",obs:o.observacao||o.obs||"",
    pragas:o.pragas||"",fotos:o.fotos||[],produtos:o.produtos||[]}));
@@ -551,7 +552,7 @@ function render(){
  ]);
  const lista=db.ordens.map((o,i)=>[o,i]).filter(([o])=>dentroData(o)&&(filtroStatus==="todos"||o.status===filtroStatus))
   .sort((a,b)=>String(a[0].data||"").localeCompare(String(b[0].data||""))||String(a[0].hora||"").localeCompare(String(b[0].hora||"")));
- $("#lista-ors").innerHTML=lista.length?lista.map(([o,i])=>cardOrdem(o,i)).join("")
+ $("#lista-ors").innerHTML=lista.length?(lista.length>200?`<div class="vazio">Mostrando 200 de ${lista.length} ORs. Use o filtro de data.</div>`:"")+lista.slice(0,200).map(([o,i])=>cardOrdem(o,i)).join("")
   :`<div class="vazio">Nenhuma OR para você neste filtro de data e status.<br>Quando o escritório enviar uma OR pelo CRM, ela aparece aqui.</div>`;
 }
 ["filtro-data","filtro-data-ate"].forEach(id=>$("#"+id).addEventListener("change",render));

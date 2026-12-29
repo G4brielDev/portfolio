@@ -563,7 +563,7 @@ if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;const liquidos=["insetici
 db.produtos.forEach((p,i)=>{if(!p.id)p.id="produto-"+(i+1)+"-"+String(p.nome||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-")});
 db.chamados.forEach(c=>{if(!Array.isArray(c.produtos))c.produtos=[]});
 (db.entradas||[]).forEach(e=>{if(!e.produtoId){const pr=db.produtos.find(x=>x.nome===e.produto);if(pr)e.produtoId=pr.id}});
-const salvar=()=>{try{localStorage.setItem("inovar-crm",JSON.stringify(db))}catch(e){try{const leve={...db,clientes:[],contratos:[],ordens:[],servicosVencidos:[],contasReais:[]};localStorage.setItem("inovar-crm",JSON.stringify(leve));window.inovarLog&&inovarLog("salvamento local leve: dados migrados recarregam do banco")}catch(e2){window.inovarLog&&inovarLog("ERRO salvamento local: "+e2.message)}}if(typeof publicarEspelhoSync==="function")publicarEspelhoSync("crm")};
+const salvar=()=>{try{const leve={...db,clientes:[],contratos:[],ordens:[],servicosVencidos:[],contasReais:[]};localStorage.setItem("inovar-crm",JSON.stringify(leve))}catch(e){window.inovarLog&&inovarLog("ERRO salvamento local: "+e.message)}if(typeof publicarEspelhoSync==="function")publicarEspelhoSync("crm")};
 const semAcento=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let periodo={de:"",ate:"",status:"todos"}; /* filtro padrao Tudo ao abrir */
@@ -690,11 +690,14 @@ const abas=[
  ["whatsapp","WhatsApp","M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"]
 ];
 $("#menu").innerHTML=abas.map(([id,nome,p])=>`<button data-aba="${id}">${icone(p)}${nome}</button>`).join("");
-function abrirAba(id){window.inovarLog&&inovarLog("aba: "+id);
+let abaAtiva="inicio";
+function abrirAba(id){window.inovarLog&&inovarLog("aba: "+id);abaAtiva=id;
  $$("section").forEach(s=>s.classList.toggle("ativa",s.id==="sec-"+id));
  $$("#menu button").forEach(b=>b.classList.toggle("ativo",b.dataset.aba===id));
  window.scrollTo({top:0});
+ render();
  if(id==="acessos"&&typeof renderAcessos==="function")renderAcessos();
+ if(typeof garantirListaDaAba==="function")garantirListaDaAba(id);
 }
 $("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");if(b)abrirAba(b.dataset.aba)});
 
@@ -708,18 +711,131 @@ $("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");i
 try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONFIG.anonKey=k;SUPABASE_CONFIG.ativado=true}}catch(e){}
 let sessaoSupabase=null,perfilSupabase=null;
 
-async function buscarTudo(tabela,ordem){
- const tudo=[];let inicio=0;
- while(true){
-  const lote=await supabaseRestAuth(tabela+"?select=*&order="+ordem+"&limit=1000&offset="+inicio).catch(()=>null);
-  if(!Array.isArray(lote))break;
-  tudo.push(...lote);
-  if(lote.length<1000)break;
-  inicio+=1000;
+/* ===== Performance: dashboard so com contagens e resumo leve;
+   listas grandes carregam sob demanda, paginadas no servidor (200 por
+   pagina, busca no servidor), com cache na sessao. Nada de baixar nem
+   renderizar dezenas de milhares de registros de uma vez. ===== */
+const TAM_PAGINA=200;
+window.__listas={};const __cacheListas=new Map();
+async function sbPagina(caminho,jaRenovou){
+ const token=sessaoSupabase&&sessaoSupabase.access_token;
+ const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),Prefer:"count=exact"}});
+ if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
+  if(await renovarSessaoSupabase())return sbPagina(caminho,true);
  }
- window.inovarLog&&inovarLog("carregado "+tabela+": "+tudo.length+" registro(s)");
- return tudo;
+ if(!r.ok){const erro=new Error("Supabase respondeu "+r.status);erro.status=r.status;throw erro}
+ const cr=r.headers.get("content-range")||"";const total=parseInt(cr.split("/")[1],10);
+ const rows=await r.json().catch(()=>[]);
+ return {rows:Array.isArray(rows)?rows:[],total:isNaN(total)?null:total};
 }
+function regexBusca(termo){
+ const classes={a:"[aáàâã]",e:"[eéèê]",i:"[iíì]",o:"[oóòôõ]",u:"[uúù]",c:"[cç]"};
+ return semAcento(termo).trim().split(/\s+/).filter(Boolean)
+  .map(parte=>[...parte].map(ch=>classes[ch]||ch.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join(""))
+  .join(".*");
+}
+const filtroBusca=(campos,termo)=>{const rx=regexBusca(termo);if(!rx)return"";
+ return campos.length===1?campos[0]+"=imatch."+encodeURIComponent(rx)
+  :"or=("+campos.map(c=>c+".imatch."+encodeURIComponent(rx)).join(",")+")"};
+const filtroPeriodoServidor=campo=>{const f=[];
+ if(periodo.de)f.push(campo+"=gte."+periodo.de);
+ if(periodo.ate)f.push(campo+"=lte."+periodo.ate);
+ return f};
+function filtroStatusServidor(){
+ const st=filtroOrdem!=="todos"?filtroOrdem:(periodo.status==="feito"?"fechada":periodo.status==="pendente"?"pendente":"todos");
+ if(st==="fechada")return["or=(status.ilike.*fechad*,status.ilike.*conclu*)"];
+ if(st==="confirmada")return["status=ilike.*confirm*"];
+ if(st==="aberta")return["status=not.ilike.*fechad*","status=not.ilike.*confirm*","status=not.ilike.*conclu*"];
+ if(st==="pendente")return["status=not.ilike.*fechad*","status=not.ilike.*conclu*"];
+ return[];
+}
+const mapCliente=c=>({id:c.id,idIpragas:c.id_ipragas||"",nome:c.nome||c.cliente||"",tipo:c.tipo||"PJ",
+ doc:c.doc||c.documento||c.cpf_cnpj||"",tel:c.tel||c.telefone||"",email:c.email||"",
+ endereco:c.endereco||"",ocorrencia:c.ocorrencia||c.observacoes||"",criadoEm:(c.criado_em||"").slice(0,10)});
+const mapProduto=p=>({id:p.id,nome:p.nome||"",tipo:p.tipo||p.categoria||p.grupo_quimico||"",
+ aplicacao:p.aplicacao||p.modo_aplicacao||"",validade:(p.validade||"").slice(0,10),
+ estoque:Number(p.estoque||0),minimo:Number(p.minimo||p.estoque_minimo||0),unidade:p.unidade||"un",
+ principioAtivo:p.principio_ativo||"",grupoQuimico:p.grupo_quimico||"",concentracao:p.ativo||p.concentracao||""});
+const mapContrato=c=>({id:c.id,numero:c.id_ipragas,contratoCodigo:c.contrato_codigo||"",
+ cliente:c.cliente_nome||"",tipo:"contrato",servico:c.tipo_servico||c.reservatorio||"",inicio:(c.data||"").slice(0,10),
+ renovacao:"",valor:"",equipe:c.equipe||"",statusReal:c.status||"",origem:c.origem||""});
+const mapOrdemContrato=c=>({id:"contrato-"+c.id,numero:c.id_ipragas||"",contratoId:c.id,
+ cliente:c.cliente_nome||"",contratoRotulo:"Contrato · "+(c.tipo_servico||c.reservatorio||"Pragas"),
+ pragas:c.tipo_servico||c.reservatorio||"",data:(c.data||"").slice(0,10),hora:c.hora||"",horaFim:"",
+ emissao:(c.data_emissao||"").slice(0,10),equipe:c.equipe||"",status:/fechad|conclu/i.test(c.status||"")?"fechada":/confirm/i.test(c.status||"")?"confirmada":"aberta",
+ descricao:"",obs:"",valor:"",produtos:[],fotos:[]});
+const mapOrdemAvulsa=o=>({id:o.id,numero:o.id_ipragas||o.numero||"",contratoId:"",
+ cliente:o.cliente_nome||"",contratoRotulo:o.origem==="caixa-dagua"?"Serviço avulso · Caixa d'água":"Serviço avulso · Pragas",
+ pragas:o.tipo_servico||o.reservatorio||"",data:(o.data||"").slice(0,10),hora:o.hora||"",horaFim:"",
+ emissao:"",equipe:o.equipe||"",status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
+ descricao:o.descricao||"",obs:o.observacao||"",valor:o.valor,produtos:o.produtos||[],fotos:o.fotos||[]});
+const mapVencido=v=>({id:v.id,numero:v.id_ipragas,cliente:v.cliente_nome||"",
+ descricao:v.descricao||"",telefone:v.telefone||"",email:v.email||"",garantia:(v.garantia_final||"").slice(0,10),valor:v.valor});
+
+const LISTAS={
+ clientes:{container:"#lista-clientes",rotulo:"clientes",aplicar:rows=>{db.clientes=rows},
+  consulta:()=>{const f=[filtroBusca(["nome"],$("#busca-cliente").value||""),...filtroPeriodoServidor("criado_em")].filter(Boolean);
+   return [{tabela:"clientes",caminho:"clientes?select=*&order=nome.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapCliente}]}},
+ contratos:{container:"#lista-contratos",rotulo:"contratos",aplicar:rows=>{db.contratos=rows},
+  consulta:()=>{const f=[filtroBusca(["cliente_nome","tipo_servico"],$("#busca-contrato").value||""),...filtroPeriodoServidor("data")].filter(Boolean);
+   return [{tabela:"contratos_os",caminho:"contratos_os?select=*&order=data.desc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapContrato}]}},
+ ordens:{container:"#lista-ordens",rotulo:"ordens",aplicar:rows=>{db.ordens=rows},
+  consulta:()=>{const termo=$("#busca-or").value||"";
+   const f=[...filtroPeriodoServidor("data"),...filtroStatusServidor()];
+   const busca=/^\d+$/.test(termo.trim())?"id_ipragas=eq."+termo.trim():filtroBusca(["cliente_nome","tipo_servico","equipe"],termo);
+   if(busca)f.push(busca);
+   const q=f.length?"&"+f.join("&"):"";
+   return [{tabela:"ordens_servico",caminho:"ordens_servico?select=*&order=data.desc&limit="+TAM_PAGINA+q,map:mapOrdemAvulsa},
+           {tabela:"contratos_os",caminho:"contratos_os?select=*&order=data.desc&limit="+TAM_PAGINA+q,map:mapOrdemContrato}]}},
+ vencidos:{container:"#lista-vencidos",rotulo:"serviços vencidos",aplicar:rows=>{db.servicosVencidos=rows},
+  consulta:()=>{const f=[filtroBusca(["cliente_nome","descricao"],$("#busca-vencido").value||""),...filtroPeriodoServidor("garantia_final")].filter(Boolean);
+   return [{tabela:"servicos_vencidos",caminho:"servicos_vencidos?select=*&order=garantia_final.desc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapVencido}]}}
+};
+function chaveCacheLista(chave){
+ const busca={clientes:"#busca-cliente",contratos:"#busca-contrato",ordens:"#busca-or",vencidos:"#busca-vencido"}[chave];
+ return [chave,$(busca)?$(busca).value:"",periodo.de,periodo.ate,periodo.status,filtroOrdem].join("|");
+}
+async function garantirLista(chave,forcar){
+ const cfg=LISTAS[chave];if(!cfg)return;
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
+ const ck=chaveCacheLista(chave);
+ if(!forcar&&__cacheListas.has(ck)){
+  const c=__cacheListas.get(ck);cfg.aplicar(c.rows);window.__listas[chave]={total:c.total};
+  window.inovarLog&&inovarLog("cache "+chave+": "+c.rows.length+" de "+c.total+" (sem baixar de novo)");
+  render();return;
+ }
+ const caixa=$(cfg.container);
+ if(caixa)caixa.innerHTML=`<div class="vazio">Carregando ${cfg.rotulo} do servidor...</div>`;
+ const t0=performance.now();
+ try{
+  const partes=await Promise.all(cfg.consulta().map(async q=>{
+   const {rows,total}=await sbPagina(q.caminho);
+   window.inovarLog&&inovarLog("pagina "+q.tabela+": "+rows.length+" de "+total);
+   return {rows:rows.map(q.map),total:total==null?rows.length:total};
+  }));
+  let rows=partes.flatMap(p=>p.rows);
+  if(partes.length>1)rows=rows.sort((a,b)=>String(b.data).localeCompare(String(a.data))).slice(0,TAM_PAGINA);
+  const total=partes.reduce((t,p)=>t+p.total,0);
+  __cacheListas.set(ck,{rows,total});
+  cfg.aplicar(rows);window.__listas[chave]={total};
+  window.inovarLog&&inovarLog("lista "+chave+" pronta: "+rows.length+" de "+total+" em "+Math.round(performance.now()-t0)+"ms");
+  render();
+ }catch(e){
+  window.inovarLog&&inovarLog("ERRO lista "+chave+": "+e.message);
+  if(caixa)caixa.innerHTML=`<div class="vazio">Não foi possível carregar ${cfg.rotulo} agora. Confira a conexão.<br><button type="button" data-tentar-lista="${chave}" style="margin-top:10px">Tentar de novo</button></div>`;
+ }
+}
+function garantirListaDaAba(aba){
+ const mapa={clientes:"clientes",contratos:"contratos",ordens:"ordens",servicos:"vencidos"};
+ if(mapa[aba])garantirLista(mapa[aba]);
+ else if(aba==="documentos"){garantirLista("ordens");garantirLista("clientes")}
+ else if(aba==="whatsapp")garantirLista("clientes");
+}
+function recarregarAbaAtual(){render();garantirListaDaAba(abaAtiva)}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-tentar-lista]");
+ if(t)garantirLista(t.dataset.tentarLista,true);
+});
 async function contarReal(tabela,filtro){
  try{
   const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+tabela+"?select=id"+(filtro?"&"+filtro:""),
@@ -731,42 +847,27 @@ async function contarReal(tabela,filtro){
 }
 window.__contagensReais={};
 async function carregarDadosSupabase(){
- const [clientes,produtos,contratosOs,ordens,servicosVencidos,contas]=await Promise.all([
-  buscarTudo("clientes","nome.asc"),buscarTudo("produtos","nome.asc"),
-  buscarTudo("contratos_os","data.desc"),buscarTudo("ordens_servico","data.desc"),
-  buscarTudo("servicos_vencidos","garantia_final.desc"),buscarTudo("contas_receber","vencimento.asc")]);
- if(clientes.length)db.clientes=clientes.map(c=>({id:c.id,idIpragas:c.id_ipragas||"",nome:c.nome||c.cliente||"",tipo:c.tipo||"PJ",
-  doc:c.doc||c.documento||c.cpf_cnpj||"",tel:c.tel||c.telefone||"",email:c.email||"",
-  endereco:c.endereco||"",ocorrencia:c.ocorrencia||c.observacoes||"",criadoEm:(c.criado_em||"").slice(0,10)}));
- if(produtos.length)db.produtos=produtos.map(p=>({id:p.id,nome:p.nome||"",tipo:p.tipo||p.categoria||p.grupo_quimico||"",
-  aplicacao:p.aplicacao||p.modo_aplicacao||"",validade:(p.validade||"").slice(0,10),
-  estoque:Number(p.estoque||0),minimo:Number(p.minimo||p.estoque_minimo||0),unidade:p.unidade||"un",
-  principioAtivo:p.principio_ativo||"",grupoQuimico:p.grupo_quimico||"",concentracao:p.ativo||p.concentracao||""}));
- if(contratosOs.length)db.contratos=contratosOs.map(c=>({id:c.id,numero:c.id_ipragas,contratoCodigo:c.contrato_codigo||"",
-  cliente:c.cliente_nome||"",tipo:"contrato",servico:c.tipo_servico||c.reservatorio||"",inicio:(c.data||"").slice(0,10),
-  renovacao:"",valor:"",equipe:c.equipe||"",statusReal:c.status||"",origem:c.origem||""}));
- const ordensContrato=contratosOs.map(c=>({id:"contrato-"+c.id,numero:c.id_ipragas||"",contratoId:c.id,
-  cliente:c.cliente_nome||"",contratoRotulo:"Contrato · "+(c.tipo_servico||c.reservatorio||"Pragas"),
-  pragas:c.tipo_servico||c.reservatorio||"",data:(c.data||"").slice(0,10),hora:c.hora||"",horaFim:"",
-  emissao:(c.data_emissao||"").slice(0,10),equipe:c.equipe||"",status:/fechad|conclu/i.test(c.status||"")?"fechada":/confirm/i.test(c.status||"")?"confirmada":"aberta",
-  descricao:"",obs:"",valor:"",produtos:[],fotos:[]}));
- if(ordens.length||ordensContrato.length)db.ordens=[...ordens.map(o=>({id:o.id,numero:o.id_ipragas||o.numero||"",contratoId:"",
-  cliente:o.cliente_nome||"",contratoRotulo:o.origem==="caixa-dagua"?"Serviço avulso · Caixa d'água":"Serviço avulso · Pragas",
-  pragas:o.tipo_servico||o.reservatorio||"",data:(o.data||"").slice(0,10),hora:o.hora||"",horaFim:"",
-  emissao:"",equipe:o.equipe||"",status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
-  descricao:o.descricao||"",obs:o.observacao||"",valor:o.valor,produtos:o.produtos||[],fotos:o.fotos||[]})),...ordensContrato]
-  .sort((a,b)=>String(b.data).localeCompare(String(a.data)));
- window.inovarLog&&inovarLog("ordens na aba: "+db.ordens.length+" (avulsas "+ordens.length+" + contratos "+ordensContrato.length+")");
- if(servicosVencidos.length)db.servicosVencidos=servicosVencidos.map(v=>({id:v.id,numero:v.id_ipragas,cliente:v.cliente_nome||"",
-  descricao:v.descricao||"",telefone:v.telefone||"",email:v.email||"",garantia:(v.garantia_final||"").slice(0,10),valor:v.valor}));
- if(contas.length)db.contasReais=contas.map(c=>({id:c.id,cliente:c.cliente||c.cliente_nome||"",tipo:c.tipo||"avulso",
-  categoria:c.categoria||"",descricao:c.descricao||"",valor:Number(c.valor||0),vencimento:(c.vencimento||"").slice(0,10),
-  status:/pago/i.test(c.status||"")?"pago":"pendente",dataPagamento:(c.data_pagamento||"").slice(0,10)}));
- const [nClientes,nProdutos,nContratos,nOrdens,nVencidos,nReceitas,nContas]=await Promise.all([
+ const t0=performance.now();
+ const [nClientes,nProdutos,nContratos,nOrdens,nVencidos,nReceitas,nContas,produtos]=await Promise.all([
   contarReal("clientes"),contarReal("produtos"),contarReal("contratos_os"),contarReal("ordens_servico"),
-  contarReal("servicos_vencidos"),contarReal("contas_receber","categoria=eq.Receita"),contarReal("contas_receber")]);
+  contarReal("servicos_vencidos"),contarReal("contas_receber","categoria=eq.Receita"),contarReal("contas_receber"),
+  sbPagina("produtos?select=*&order=nome.asc&limit=500").then(p=>p.rows).catch(()=>[])]);
  window.__contagensReais={clientes:nClientes,produtos:nProdutos,contratos:nContratos,ordens:nOrdens,servicosVencidos:nVencidos,receitas:nReceitas,contas:nContas};
- window.inovarLog&&inovarLog("dashboard real: clientes="+nClientes+" produtos="+nProdutos+" contratos_os="+nContratos+" ordens="+nOrdens+" servicos_vencidos="+nVencidos+" receitas="+nReceitas);
+ if(produtos.length){db.produtos=produtos.map(mapProduto);if(typeof __estoqueSincronizado!=="undefined")db.produtos.forEach(pr=>__estoqueSincronizado[pr.id]=pr.estoque)}
+ window.inovarLog&&inovarLog("dashboard real: clientes="+nClientes+" produtos="+nProdutos+" contratos_os="+nContratos+" ordens="+nOrdens+" servicos_vencidos="+nVencidos+" receitas="+nReceitas+" (so contagens, sem baixar listas)");
+ /* Resumo financeiro leve: so as colunas dos graficos, em cache na sessao. */
+ try{
+  const leves=[];let inicio=0;
+  while(true){
+   const {rows}=await sbPagina("contas_receber?select=valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio);
+   leves.push(...rows);if(rows.length<1000)break;inicio+=1000;
+  }
+  db.contasReais=leves.map(c=>({cliente:"",tipo:c.tipo||"avulso",categoria:c.categoria||"",descricao:"",
+   valor:Number(c.valor||0),vencimento:(c.vencimento||"").slice(0,10),
+   status:/pago/i.test(c.status||"")?"pago":"pendente",dataPagamento:(c.data_pagamento||"").slice(0,10)}));
+  window.inovarLog&&inovarLog("resumo financeiro leve: "+leves.length+" conta(s), so colunas dos graficos");
+ }catch(e){window.inovarLog&&inovarLog("ERRO resumo financeiro: "+e.message)}
+ window.inovarLog&&inovarLog("dashboard pronto em "+Math.round(performance.now()-t0)+"ms");
  salvar();
 }
 
@@ -1024,6 +1125,7 @@ const cardChamado=(c,i)=>`<div class="card"><h3>${esc(c.titulo)} <span class="ta
  <div class="acoes">${Object.keys(statusNome).map(s=>`<button data-status="${i}:${s}" class="${c.status===s?"sel":""}">${statusNome[s]}</button>`).join("")}<button data-editar-chamado="${i}">Editar</button><button type="button" class="perigo" data-excluir="chamado:${i}">Excluir</button><button data-doc-chamado="${i}">Gerar documento</button></div></div>`;
 
 function render(){
+ const aba=abaAtiva;
  const pend=db.chamados.filter(c=>c.status==="pendente"&&dentroPeriodo(c.data)).length;
  const ocorr=db.chamados.filter(c=>c.status==="ocorrencia"&&dentroPeriodo(c.data)).length;
  const venc=db.produtos.filter(p=>diasAte(p.validade)<=45&&dentroPeriodo(p.validade)).length;
@@ -1042,13 +1144,13 @@ function render(){
  db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{const v=validadeInfo(p);if(v.classe!=="ok")alertas.push(`<b>${esc(p.nome)}:</b> <span class="validade ${v.classe}">${v.texto}</span>`)});
  db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{if(p.estoque<=p.minimo)alertas.push(`<b>${esc(p.nome)}:</b> estoque em ${fmtQtd(p.estoque,p.unidade)}, mínimo de ${fmtQtd(p.minimo,p.unidade)}.`)});
  $("#alertas").innerHTML=alertas.length?`<div class="aviso"><b>Atenção:</b><br>${alertas.join("<br>")}</div>`:"";
- renderDashboard();
+ if(aba==="inicio")renderDashboard();
  const pendentes=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(c.status==="pendente"||c.status==="ocorrencia")&&dentroPeriodo(c.data)&&dentroStatus(c.status));
- $("#inicio-chamados").innerHTML=pendentes.length?pendentes.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado pendente. Tudo em dia.</div>`;
+ if(aba==="inicio")$("#inicio-chamados").innerHTML=pendentes.length?pendentes.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado pendente. Tudo em dia.</div>`;
 
  const bc=semAcento($("#busca-cliente").value||"");
  const clientes=db.clientes.map((c,i)=>[c,i]).filter(([c])=>semAcento(c.nome).includes(bc)&&dentroPeriodo(c.criadoEm));
- $("#lista-clientes").innerHTML=clientes.length?(clientes.length>200?`<div class="vazio">Mostrando 200 de ${clientes.length} clientes. Use a busca para encontrar.</div>`:"")+clientes.slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
+ if(aba==="clientes")$("#lista-clientes").innerHTML=clientes.length?((window.__listas.clientes&&window.__listas.clientes.total>clientes.length)?`<div class="vazio">Mostrando ${clientes.length} de ${window.__listas.clientes.total} clientes. Use a busca para encontrar.</div>`:"")+clientes.slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
   <p class="meta">${esc(c.doc)} · ${esc(c.tel)}${c.email?" · "+esc(c.email):" · sem e-mail cadastrado"}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p>
   <div class="acoes"><button type="button" data-editar-cliente="${i}">Editar</button><button type="button" class="perigo" data-excluir-cliente="${i}">Excluir</button></div></div>`).join("")
   :`<div class="vazio">Nenhum cliente encontrado.</div>`;
@@ -1056,49 +1158,49 @@ function render(){
  $("#filtro-chamados").innerHTML=["todos",...Object.keys(statusNome)].map(s=>`<button class="btn sec peq" data-filtro-chamado="${s}" style="${filtroChamado===s?"background:var(--verde);color:#fff":""}">${s==="todos"?"Todos":statusNome[s]}</button>`).join("");
  const bch=($("#busca-chamado").value||"").toLowerCase();
  const chamados=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(filtroChamado==="todos"||c.status===filtroChamado)&&(c.titulo+" "+c.cliente).toLowerCase().includes(bch)&&dentroPeriodo(c.data)&&dentroStatus(c.status));
- $("#lista-chamados").innerHTML=chamados.length?chamados.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado neste filtro.</div>`;
+ if(aba==="chamados")$("#lista-chamados").innerHTML=chamados.length?chamados.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado neste filtro.</div>`;
 
  const bp=semAcento($("#busca-produto").value||"");
  const produtos=db.produtos.map((p,i)=>[p,i]).sort((a,b)=>diasAte(a[0].validade)-diasAte(b[0].validade)).filter(([p])=>semAcento(p.nome).includes(bp)&&dentroPeriodo(p.validade)&&dentroStatus(statusProduto(p)));
- $("#lista-produtos").innerHTML=produtos.length?produtos.map(([p,i])=>{const v=validadeInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
+ if(aba==="produtos")$("#lista-produtos").innerHTML=produtos.length?produtos.map(([p,i])=>{const v=validadeInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <p class="meta">Tipo: ${esc(p.tipo)} · Modo de aplicação: ${esc(p.aplicacao)}${p.principioAtivo?"<br>Princípio ativo: "+esc(p.principioAtivo)+(p.concentracao?" ("+esc(p.concentracao)+")":""):""}${p.grupoQuimico?" · Grupo químico: "+esc(p.grupoQuimico):""}${p.registro?"<br>Registro Ministério da Saúde: "+esc(p.registro):""}${p.classeToxicologica?" · "+esc(p.classeToxicologica):""}${p.fornecedor?"<br>Fornecedor: "+esc(p.fornecedor):""}${fmtValor(p.valor)?" · Valor por unidade: "+fmtValor(p.valor)+" / "+unidadeRotulo(p.unidade):""}<br>
   <span class="validade ${v.classe}">${v.texto}</span><br>Estoque: ${fmtQtd(p.estoque,p.unidade)}</p>${botoesEditarExcluir("produto",i)}</div>`}).join("")
   :`<div class="vazio">Nenhum produto neste filtro. ${periodo.status!=="todos"?"O filtro de status está em "+periodo.status+", por isso produtos fora desse status ficam escondidos. Volte o filtro para Todos para ver os "+db.produtos.length+" produtos.":""}</div>`;
 
  const estoqueFiltrado=db.produtos.map((p,i)=>[p,i]).filter(([p])=>dentroPeriodo(p.validade)&&dentroStatus(statusProduto(p)));
- $("#lista-estoque").innerHTML=estoqueFiltrado.length?estoqueFiltrado.map(([p,i])=>{const v=validadeInfo(p),n=nivelInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
+ if(aba==="estoque")$("#lista-estoque").innerHTML=estoqueFiltrado.length?estoqueFiltrado.map(([p,i])=>{const v=validadeInfo(p),n=nivelInfo(p);return`<div class="card"><h3>${esc(p.nome)}</h3>
   <div class="barra"><i class="${n.classe}" style="width:${n.pct}%"></i></div>
   <p class="meta">${fmtQtd(p.estoque,p.unidade)} em estoque, mínimo de ${fmtQtd(p.minimo,p.unidade)}.${n.aviso}${p.fornecedor?"<br>Fornecedor: "+esc(p.fornecedor):""}${fmtValor(p.valor)?" · Valor por unidade: "+fmtValor(p.valor)+" / "+unidadeRotulo(p.unidade):""}<br><span class="validade ${v.classe}">${v.texto}</span></p>${botoesEditarExcluir("produto",i)}</div>`}).join(""):`<div class="vazio">Nenhum produto com validade neste período.</div>`;
  const entradasFiltradas=(db.entradas||[]).map((e,i)=>[e,i]).filter(([e])=>dentroPeriodo(e.data));
- $("#lista-entradas").innerHTML=entradasFiltradas.length?entradasFiltradas.map(([e,i])=>`<div class="card"><h3>${esc(e.produto)}</h3><p class="meta">Entrada de ${fmtQtd(e.qtd,e.unidade)} em ${fmtData(e.data)}${e.validade?" · validade do lote "+fmtData(e.validade):""}</p>${botoesEditarExcluir("entrada",i)}</div>`).join(""):`<div class="vazio">Nenhuma entrada neste período.</div>`;
+ if(aba==="estoque")$("#lista-entradas").innerHTML=entradasFiltradas.length?entradasFiltradas.map(([e,i])=>`<div class="card"><h3>${esc(e.produto)}</h3><p class="meta">Entrada de ${fmtQtd(e.qtd,e.unidade)} em ${fmtData(e.data)}${e.validade?" · validade do lote "+fmtData(e.validade):""}</p>${botoesEditarExcluir("entrada",i)}</div>`).join(""):`<div class="vazio">Nenhuma entrada neste período.</div>`;
  const fornecedoresFiltrados=db.fornecedores.map((f,i)=>[f,i]).filter(([f])=>dentroPeriodo(f.criadoEm));
- $("#lista-fornecedores").innerHTML=fornecedoresFiltrados.length?fornecedoresFiltrados.map(([f,i])=>`<div class="card"><h3>${esc(f.nome)}</h3><p class="meta">${esc(f.tel)}${f.obs?"<br>"+esc(f.obs):""}</p>${botoesEditarExcluir("fornecedor",i)}</div>`).join(""):`<div class="vazio">Nenhum fornecedor neste período.</div>`;
+ if(aba==="estoque")$("#lista-fornecedores").innerHTML=fornecedoresFiltrados.length?fornecedoresFiltrados.map(([f,i])=>`<div class="card"><h3>${esc(f.nome)}</h3><p class="meta">${esc(f.tel)}${f.obs?"<br>"+esc(f.obs):""}</p>${botoesEditarExcluir("fornecedor",i)}</div>`).join(""):`<div class="vazio">Nenhum fornecedor neste período.</div>`;
 
  $("#filtro-contratos").innerHTML=[["todos","Todos"],["contrato","Só contratos"],["avulso","Só serviços avulsos"]].map(([v,n])=>`<button class="btn sec peq" data-filtro-contrato="${v}" style="${filtroContrato===v?"background:var(--verde);color:#fff":""}">${n}</button>`).join("");
  const bct=semAcento($("#busca-contrato").value||"");
  const contratos=db.contratos.map((c,i)=>[c,i]).filter(([c])=>(filtroContrato==="todos"||c.tipo===filtroContrato)&&semAcento(c.cliente+" "+c.servico).includes(bct)&&dentroPeriodo(c.inicio));
- $("#lista-contratos").innerHTML=contratos.length?(contratos.length>200?`<div class="vazio">Mostrando 200 de ${contratos.length} ordens de contrato. Use a busca para encontrar.</div>`:"")+contratos.slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.cliente)} <span class="tag ${c.tipo}">${c.tipo==="contrato"?"Contrato":"Serviço avulso"}</span></h3>
-  <p class="meta">${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}${c.renovacao?" · Renovação: "+fmtData(c.renovacao):""} · Valor: ${esc(c.valor)}<br>ORs vinculadas: ${(db.ordens||[]).filter(o=>o.contratoId===c.id).length}</p>
+ if(aba==="contratos")$("#lista-contratos").innerHTML=contratos.length?((window.__listas.contratos&&window.__listas.contratos.total>contratos.length)?`<div class="vazio">Mostrando ${contratos.length} de ${window.__listas.contratos.total} ordens de contrato. Use a busca para encontrar.</div>`:"")+contratos.slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.cliente)} <span class="tag ${c.tipo}">${c.tipo==="contrato"?"Contrato":"Serviço avulso"}</span></h3>
+  <p class="meta">${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}${c.renovacao?" · Renovação: "+fmtData(c.renovacao):""} · Valor: ${esc(c.valor)}${c.equipe?"<br>Equipe: "+esc(c.equipe):""}${c.statusReal?" · Status: "+esc(c.statusReal):""}</p>
   <div class="acoes"><button type="button" data-or-nova-contrato="${i}">Nova OR deste registro</button><button type="button" data-or-ver-contrato="${i}">Ver ORs</button><button type="button" data-editar="contrato:${i}">Editar</button><button type="button" class="perigo" data-excluir="contrato:${i}">Excluir</button></div></div>`).join("")
   :`<div class="vazio">Nenhum registro neste filtro.</div>`;
 
  $("#filtro-ordens").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button class="btn sec peq" data-filtro-or="${v}" style="${filtroOrdem===v?"background:var(--verde);color:#fff":""}">${n}</button>`).join("");
  const bor=semAcento($("#busca-or").value||"");
  const ordens=(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>(filtroOrdem==="todos"||o.status===filtroOrdem)&&dentroStatus(o.status)&&semAcento(String(o.numero)+" "+o.cliente+" "+(o.contratoRotulo||"")+" "+(o.pragas||"")+" "+(o.equipe||"")).includes(bor)&&dentroPeriodo(o.data));
- $("#lista-ordens").innerHTML=ordens.length?(ordens.length>200?`<div class="vazio">Mostrando 200 de ${ordens.length} ordens. Use a busca para encontrar.</div>`:"")+ordens.slice(0,200).map(([o,i])=>cardOrdem(o,i)).join(""):`<div class="vazio">Nenhuma Ordem de Repasse neste filtro.</div>`;
+ if(aba==="ordens")$("#lista-ordens").innerHTML=ordens.length?((window.__listas.ordens&&window.__listas.ordens.total>ordens.length)?`<div class="vazio">Mostrando ${ordens.length} de ${window.__listas.ordens.total} ordens. Use a busca para encontrar.</div>`:"")+ordens.slice(0,200).map(([o,i])=>cardOrdem(o,i)).join(""):`<div class="vazio">Nenhuma Ordem de Repasse neste filtro.</div>`;
 }
 document.addEventListener("click",e=>{
  const st=e.target.closest("[data-status]");
  if(st){const[i,s]=st.dataset.status.split(":");db.chamados[+i].status=s;salvar();render();return}
  const fc=e.target.closest("[data-filtro-chamado]");if(fc){filtroChamado=fc.dataset.filtroChamado;render();return}
  const ft=e.target.closest("[data-filtro-contrato]");if(ft){filtroContrato=ft.dataset.filtroContrato;render();return}
- const fo=e.target.closest("[data-filtro-or]");if(fo){filtroOrdem=fo.dataset.filtroOr;render();return}
- const os=e.target.closest("[data-or-status]");if(os){const[i,st]=os.dataset.orStatus.split(":");const ordem=db.ordens[+i];if(ordem){ordem.status=st;salvar();render();if($("#modal-or").open)abrirOrdem(+i)}return}
+ const fo=e.target.closest("[data-filtro-or]");if(fo){filtroOrdem=fo.dataset.filtroOr;garantirLista("ordens");return}
+ const os=e.target.closest("[data-or-status]");if(os){const[i,st]=os.dataset.orStatus.split(":");const ordem=db.ordens[+i];if(ordem){ordem.status=st;ordem.__suja=1;salvar();render();if($("#modal-or").open)abrirOrdem(+i)}return}
  const ov=e.target.closest("[data-or-ver]");if(ov){abrirOrdem(+ov.dataset.orVer);return}
  const oe=e.target.closest("[data-or-email]");if(oe){enviarOrdemEmail(+oe.dataset.orEmail);return}
  const onc=e.target.closest("[data-or-nova-contrato]");if(onc){abrirModalOrdem(null,+onc.dataset.orNovaContrato);return}
  const ont=e.target.closest("[data-or-novo-tipo]");if(ont){tipoOrdemPreselecionado=ont.dataset.orNovoTipo;abrirModal("ordem");return}
- const ovc=e.target.closest("[data-or-ver-contrato]");if(ovc){const c=db.contratos[+ovc.dataset.orVerContrato];filtroOrdem="todos";periodo={de:"",ate:"",status:"todos"};salvarPeriodo();$("#busca-or").value=c?c.cliente:"";abrirAba("ordens");render();window.inovarLog&&inovarLog("busca ORs do cliente: "+(db.ordens||[]).filter(o=>semAcento(o.cliente)===semAcento(c?c.cliente:"")).length+" ordem(ns) encontrada(s) de "+(db.ordens||[]).length);return}
+ const ovc=e.target.closest("[data-or-ver-contrato]");if(ovc){const c=db.contratos[+ovc.dataset.orVerContrato];filtroOrdem="todos";periodo={de:"",ate:"",status:"todos"};salvarPeriodo();$("#busca-or").value=c?c.cliente:"";abrirAba("ordens");window.inovarLog&&inovarLog("busca ORs do cliente no servidor: "+(c?c.cliente:""));return}
  const ed=e.target.closest("[data-editar-chamado]");if(ed){abrirModal("chamado",+ed.dataset.editarChamado);return}
  const dc=e.target.closest("[data-doc-chamado]");if(dc){const i=+dc.dataset.docChamado;abrirAba("documentos");prepararDocs();$("#doc-chamado").value=String(i);aplicarChamadoNoDoc();gerarDoc();return}
  const ec=e.target.closest("[data-editar-cliente]");if(ec){abrirModal("cliente",+ec.dataset.editarCliente);return}
@@ -1107,7 +1209,10 @@ document.addEventListener("click",e=>{
  const xg=e.target.closest("[data-excluir]");if(xg){const[t,i]=xg.dataset.excluir.split(":");pedirExclusao(t,+i);return}
  const nv=e.target.closest("[data-novo]");if(nv)abrirModal(nv.dataset.novo);
 });
-["busca-cliente","busca-chamado","busca-produto","busca-contrato","busca-or","busca-vencido"].forEach(id=>$("#"+id).addEventListener("input",render));
+["busca-chamado","busca-produto"].forEach(id=>$("#"+id).addEventListener("input",render));
+[["busca-cliente","clientes"],["busca-contrato","contratos"],["busca-or","ordens"],["busca-vencido","vencidos"]].forEach(([id,chave])=>{
+ let timer=null;$("#"+id).addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>garantirLista(chave),350)});
+});
 
 let exclusaoPendente=null;
 function confirmarExclusao({titulo,texto,botao,acao}){
@@ -1385,6 +1490,7 @@ const formularios={
    if(d.pragasExtra&&d.pragasExtra.trim())pragas.push(d.pragasExtra.trim());
    baixarEstoqueChamado(anterior,produtos);
    const registro={...(anterior||{}),contratoId:contrato.id,tipoCadastro:contrato.tipo,cliente:contrato.cliente,contratoRotulo:rotuloContrato(contrato),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,higiene:d.higiene,ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,localExecucao:d.localExecucao,contatoLocal:d.contatoLocal,telefoneContato:d.telefoneContato,prioridade:d.prioridade,recorrencia:d.recorrencia,proximaVisita:d.proximaVisita,valorServico:d.valorServico,formaPagamento:d.formaPagamento,ferramentas:d.ferramentas,campoLivre:d.campoLivre,produtos};
+   registro.__suja=1;
    if(anterior)db.ordens[indice]=registro;
    else{registro.id="or-"+Date.now();registro.numero=Math.max(0,...(db.ordens||[]).map(o=>+o.numero||0))+1;db.ordens.unshift(registro)}
    contratoPreselecionado=null;tipoOrdemPreselecionado=null;
@@ -1893,7 +1999,7 @@ document.addEventListener("click",e=>{
  if(e.target.id==="doc-whatsapp"){if(!gerarDoc())return;const r=resumoDoc();const tel=(r.cliente.tel||"").replace(/\D/g,"");const numero=tel?(tel.startsWith("55")?tel:"55"+tel):"";window.open("https://wa.me/"+numero+"?text="+encodeURIComponent(r.texto),"_blank")}
 });
 const renderBase=render;
-render=function(){renderBase();prepararDocs()};
+render=function(){renderBase();if(abaAtiva==="documentos")prepararDocs()};
 
 const nomeMes=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 function mesesDoControle(c){
@@ -1947,8 +2053,8 @@ function renderControles(){
  $("#lista-controles").innerHTML=controlesHtml||`<div class="vazio">Nenhum controle de serviço neste filtro de data e status.</div>`;
  const bv=semAcento((($("#busca-vencido")||{}).value||""));
  const vencidos=(db.servicosVencidos||[]).filter(v=>semAcento(String(v.numero||"")+" "+(v.cliente||"")+" "+(v.descricao||"")).includes(bv)&&dentroPeriodo(v.garantia));
- $("#lista-vencidos").innerHTML=vencidos.length?(vencidos.length>200?`<div class="vazio">Mostrando 200 de ${vencidos.length} serviços vencidos. Use a busca para encontrar.</div>`:"")+vencidos.slice(0,200).map(v=>`<div class="card"><h3>${esc(v.cliente)} <span class="tag atrasado">Garantia vencida</span></h3><p class="meta">Nº ${esc(v.numero)} · ${esc(v.descricao)}<br>Garantia final: ${fmtData(v.garantia)}${v.valor!=null&&v.valor!==""?" · Valor: R$ "+Number(v.valor).toLocaleString("pt-BR",{minimumFractionDigits:2}):""}</p></div>`).join("")
-  :`<div class="vazio">Nenhum serviço vencido neste filtro. Total migrado: ${(db.servicosVencidos||[]).length}.</div>`;
+ $("#lista-vencidos").innerHTML=vencidos.length?((window.__listas.vencidos&&window.__listas.vencidos.total>vencidos.length)?`<div class="vazio">Mostrando ${vencidos.length} de ${window.__listas.vencidos.total} serviços vencidos. Use a busca para encontrar.</div>`:"")+vencidos.slice(0,200).map(v=>`<div class="card"><h3>${esc(v.cliente)} <span class="tag atrasado">Garantia vencida</span></h3><p class="meta">Nº ${esc(v.numero)} · ${esc(v.descricao)}<br>Garantia final: ${fmtData(v.garantia)}${v.valor!=null&&v.valor!==""?" · Valor: R$ "+Number(v.valor).toLocaleString("pt-BR",{minimumFractionDigits:2}):""}</p></div>`).join("")
+  :`<div class="vazio">Nenhum serviço vencido neste filtro. Total migrado: ${(window.__listas.vencidos&&window.__listas.vencidos.total)||(db.servicosVencidos||[]).length}.</div>`;
 }
 document.addEventListener("click",e=>{
  const cs=e.target.closest("[data-controle-status]");if(cs){filtroControleStatus=cs.dataset.controleStatus;render();return}
@@ -1978,7 +2084,7 @@ formularios.controle={titulo:"Novo controle de serviço",html:(c={})=>`
   db.controles[indice]={...anterior,...d,feitos:anterior.feitos||{}};return true;
  }};
 const renderBase2=render;
-render=function(){renderBase2();renderControles()};
+render=function(){renderBase2();if(abaAtiva==="servicos")renderControles()};
 
 const digitosTel=v=>String(v||"").replace(/\D/g,"");
 function fmtTel(v){
@@ -2175,15 +2281,15 @@ document.addEventListener("click",e=>{
   else if(tipo==="7")periodo={de:emDias(-6),ate:iso(hoje),status:periodo.status||"todos"};
   else if(tipo==="30")periodo={de:emDias(-29),ate:iso(hoje),status:periodo.status||"todos"};
   else if(tipo==="mes")periodo={de:iso(hoje).slice(0,8)+"01",ate:iso(hoje),status:periodo.status||"todos"};
-  salvarPeriodo();render();return;
+  salvarPeriodo();recarregarAbaAtual();return;
  }
- if(e.target.id==="periodo-limpar"){periodo={de:"",ate:"",status:"todos"};salvarPeriodo();render();return}
+ if(e.target.id==="periodo-limpar"){periodo={de:"",ate:"",status:"todos"};salvarPeriodo();recarregarAbaAtual();return}
 });
 ["periodo-de","periodo-ate","periodo-status"].forEach(id=>{
  $("#"+id).addEventListener("change",()=>{
   periodo={de:$("#periodo-de").value,ate:$("#periodo-ate").value,status:$("#periodo-status").value};
   if(periodo.de&&periodo.ate&&periodo.de>periodo.ate)[periodo.de,periodo.ate]=[periodo.ate,periodo.de];
-  salvarPeriodo();render();
+  salvarPeriodo();recarregarAbaAtual();
  });
 });
 $("#rel-cliente").addEventListener("change",renderWhatsApp);
@@ -2203,7 +2309,7 @@ formularios.whatsapp={titulo:"Editar número de WhatsApp",html:(w={})=>`
   return true;
  }};
 const renderBase3=render;
-render=function(){renderBase3();renderWhatsApp()};
+render=function(){renderBase3();if(abaAtiva==="whatsapp")renderWhatsApp()};
 
 /*
   LIGACAO CRM, APP DO PROFISSIONAL E APP DO FINANCEIRO
@@ -2239,7 +2345,7 @@ function publicarEspelhoSync(origem){
   const espelho={origem,quando:Date.now(),projeto:SUPABASE_CONFIG.projeto,
    ordens:(db.ordens||[]).map(ordemParaEspelho),
    produtos:(db.produtos||[]).map(p=>({id:p.id,nome:p.nome,estoque:p.estoque,minimo:p.minimo,unidade:p.unidade,validade:p.validade})),
-   contratos:(db.contratos||[]).map(c=>({...c}))};
+   contratos:[]};
   localStorage.setItem(SYNC_ESPELHO,JSON.stringify(espelho));
   syncUltimoAplicado=espelho.quando;
   enfileirarSync("ordens_e_estoque",origem);
@@ -2283,14 +2389,19 @@ function aplicarEspelhoSync(){
  });
  if(mudou){
   syncPublicando=true;
-  localStorage.setItem("inovar-crm",JSON.stringify(db));
+  localStorage.setItem("inovar-crm",JSON.stringify({...db,clientes:[],contratos:[],ordens:[],servicosVencidos:[],contasReais:[]}));
   syncPublicando=false;
  }
  return mudou;
 }
+const __estoqueSincronizado={};
 async function sincronizarComSupabase(){
  if(!supabaseAtivo())return null;
- for(const ordem of (db.ordens||[])){
+ const sujas=(db.ordens||[]).filter(o=>o.__suja&&!String(o.id).startsWith("contrato-"));
+ const produtosMudados=(db.produtos||[]).filter(pr=>pr.id&&__estoqueSincronizado[pr.id]!==undefined&&__estoqueSincronizado[pr.id]!==pr.estoque);
+ if(!sujas.length&&!produtosMudados.length)return true;
+ window.inovarLog&&inovarLog("sync: enviando so o que mudou, "+sujas.length+" OR(s) e "+produtosMudados.length+" produto(s)");
+ for(const ordem of sujas){
   await supabaseRest("ordens_servico?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({
    id:ordem.id,numero:ordem.numero,status:ordem.status,data:ordem.data,hora:ordem.hora,hora_fim:ordem.horaFim,
    pragas:ordem.pragas,descricao:ordem.descricao,obs:ordem.obs,fotos:ordem.fotos||[],
@@ -2304,13 +2415,15 @@ async function sincronizarComSupabase(){
    })))});
   }
  }
- for(const produto of (db.produtos||[])){
-  if(produto.id)await supabaseRest("produtos?id=eq."+encodeURIComponent(produto.id),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({estoque:produto.estoque,atualizado_em:new Date().toISOString()})});
+ for(const ordem of sujas)delete ordem.__suja;
+ for(const produto of produtosMudados){
+  await supabaseRest("produtos?id=eq."+encodeURIComponent(produto.id),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({estoque:produto.estoque,atualizado_em:new Date().toISOString()})});
+  __estoqueSincronizado[produto.id]=produto.estoque;
  }
  localStorage.removeItem(SYNC_FILA);
  return true;
 }
-function atualizarStatusSync(){window.inovarLog&&inovarLog("sync: "+(supabaseAtivo()?"banco ativo":"banco inativo"))}
+let __syncStatusLog="";function atualizarStatusSync(){const st=supabaseAtivo()?"banco ativo":"banco inativo";if(st!==__syncStatusLog){__syncStatusLog=st;window.inovarLog&&inovarLog("sync: "+st)}}
 window.addEventListener("storage",e=>{
  if(e.key===SYNC_ESPELHO&&aplicarEspelhoSync())render();
 });

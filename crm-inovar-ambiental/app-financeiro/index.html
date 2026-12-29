@@ -343,7 +343,8 @@ function importarContratosDoCrm(){
 importarContratosDoCrm();
 
 const salvar=(contaAlterada)=>{
- try{localStorage.setItem("inovar-financeiro",JSON.stringify(db))}catch(e){try{localStorage.setItem("inovar-financeiro",JSON.stringify({...db,contas:[]}));window.inovarLog&&inovarLog("salvamento local leve: contas recarregam do banco")}catch(e2){}}
+ try{localStorage.setItem("inovar-financeiro",JSON.stringify({...db,contas:[],resumoContas:[]}))}catch(e){}
+ if(contaAlterada&&typeof __cacheContas!=="undefined")__cacheContas.clear();
  if(contaAlterada)sincronizarContaSupabase(contaAlterada).catch(err=>console.warn(err));
 };
 
@@ -360,18 +361,80 @@ try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONF
 let sessaoSupabase=null,perfilSupabase=null;
 function supabaseAtivo(){return !!(SUPABASE_CONFIG.ativado&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey)}
 
-async function carregarDadosSupabase(){
- let contas=[];let inicio=0;
- while(true){const lote=await supabaseRestAuth("contas_receber?select=*&order=vencimento.asc&limit=1000&offset="+inicio).catch(()=>null);
-  if(!Array.isArray(lote))break;contas.push(...lote);if(lote.length<1000)break;inicio+=1000}
- window.inovarLog&&inovarLog("carregado contas_receber: "+contas.length+" registro(s)");
- if(contas.length){
-  db.contas=contas.map(c=>({id:c.id,cliente:c.cliente||c.cliente_nome||"",tipo:c.tipo||"avulso",
-   descricao:c.descricao||"",valor:Number(c.valor||0),vencimento:(c.vencimento||"").slice(0,10),
-   status:/pago/i.test(c.status||"")?"pago":"pendente",categoria:c.categoria||"",dataPagamento:(c.data_pagamento||"").slice(0,10),
-   formaPagamento:c.forma_pagamento||"",obs:c.obs||c.observacao||""}));
-  salvar();
+/* Performance: resumo leve em cache para KPIs e graficos; lista de contas
+   paginada no servidor, 200 por pagina, busca e filtros no servidor. */
+const TAM_PAGINA=200;const __cacheContas=new Map();window.__totalContas=null;
+async function sbPagina(caminho,jaRenovou){
+ const token=sessaoSupabase&&sessaoSupabase.access_token;
+ const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),Prefer:"count=exact"}});
+ if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
+  if(await renovarSessaoSupabase())return sbPagina(caminho,true);
  }
+ if(!r.ok){const erro=new Error("Supabase respondeu "+r.status);erro.status=r.status;throw erro}
+ const cr=r.headers.get("content-range")||"";const total=parseInt(cr.split("/")[1],10);
+ const rows=await r.json().catch(()=>[]);
+ return {rows:Array.isArray(rows)?rows:[],total:isNaN(total)?null:total};
+}
+const semAcentoFin=s=>String(s??"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function regexBuscaFin(termo){
+ const classes={a:"[aáàâã]",e:"[eéèê]",i:"[iíì]",o:"[oóòôõ]",u:"[uúù]",c:"[cç]"};
+ return semAcentoFin(termo).trim().split(/\s+/).filter(Boolean)
+  .map(parte=>[...parte].map(ch=>classes[ch]||ch.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("")).join(".*");
+}
+const mapConta=c=>({id:c.id,cliente:c.cliente||c.cliente_nome||"",tipo:c.tipo||"avulso",
+ descricao:c.descricao||"",valor:Number(c.valor||0),vencimento:(c.vencimento||"").slice(0,10),
+ status:/pago/i.test(c.status||"")?"pago":"pendente",categoria:c.categoria||"",dataPagamento:(c.data_pagamento||"").slice(0,10),
+ formaPagamento:c.forma_pagamento||"",obs:c.obs||c.observacao||""});
+function consultaContas(){
+ const f=[];const busca=$("#busca").value||"",de=$("#filtro-de").value,ate=$("#filtro-ate").value;
+ const status=$("#filtro-status").value,tipo=$("#filtro-tipo").value;
+ const rx=regexBuscaFin(busca);
+ if(rx)f.push("or=(cliente.imatch."+encodeURIComponent(rx)+",descricao.imatch."+encodeURIComponent(rx)+")");
+ if(de)f.push("vencimento=gte."+de);
+ if(ate)f.push("vencimento=lte."+ate);
+ if(status==="pago")f.push("status=ilike.*pago*");
+ if(status==="pendente")f.push("status=not.ilike.*pago*","vencimento=gte."+iso(hoje));
+ if(status==="vencido")f.push("status=not.ilike.*pago*","vencimento=lt."+iso(hoje));
+ if(tipo!=="todos")f.push("tipo=eq."+tipo);
+ return "contas_receber?select=*&order=vencimento.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):"");
+}
+async function garantirPaginaContas(forcar){
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
+ const ck=[$("#busca").value,$("#filtro-de").value,$("#filtro-ate").value,$("#filtro-status").value,$("#filtro-tipo").value].join("|");
+ if(!forcar&&__cacheContas.has(ck)){
+  const c=__cacheContas.get(ck);db.contas=c.rows;window.__totalContas=c.total;
+  window.inovarLog&&inovarLog("cache contas: "+c.rows.length+" de "+c.total+" (sem baixar de novo)");
+  render();return;
+ }
+ const caixa=$("#lista-contas");
+ if(caixa)caixa.innerHTML=`<div class="vazio">Carregando contas do servidor...</div>`;
+ const t0=performance.now();
+ try{
+  const {rows,total}=await sbPagina(consultaContas());
+  db.contas=rows.map(mapConta);window.__totalContas=total;
+  __cacheContas.set(ck,{rows:db.contas,total});
+  window.inovarLog&&inovarLog("pagina contas_receber: "+rows.length+" de "+total+" em "+Math.round(performance.now()-t0)+"ms");
+  render();
+ }catch(e){
+  window.inovarLog&&inovarLog("ERRO contas: "+e.message);
+  if(caixa)caixa.innerHTML=`<div class="vazio">Não foi possível carregar as contas agora. Confira a conexão.<br><button type="button" id="tentar-contas" style="margin-top:10px">Tentar de novo</button></div>`;
+  const b=$("#tentar-contas");if(b)b.onclick=()=>garantirPaginaContas(true);
+ }
+}
+async function carregarDadosSupabase(){
+ const t0=performance.now();
+ try{
+  const leves=[];let inicio=0;
+  while(true){
+   const {rows}=await sbPagina("contas_receber?select=cliente,valor,status,tipo,vencimento,data_pagamento,categoria&order=vencimento.asc&limit=1000&offset="+inicio);
+   leves.push(...rows);if(rows.length<1000)break;inicio+=1000;
+  }
+  db.resumoContas=leves.map(mapConta);
+  window.inovarLog&&inovarLog("resumo financeiro leve: "+leves.length+" conta(s), so colunas dos graficos");
+ }catch(e){window.inovarLog&&inovarLog("ERRO resumo financeiro: "+e.message)}
+ await garantirPaginaContas(true);
+ window.inovarLog&&inovarLog("financeiro pronto em "+Math.round(performance.now()-t0)+"ms");
+ salvar();
 }
 
 function normalizarPapel(p){p=String(p||"").toLowerCase();
@@ -531,12 +594,13 @@ $("#form-login").addEventListener("submit",async e=>{
 });
 $("#sair").addEventListener("click",async ()=>{if(typeof supabaseSair==="function")await supabaseSair();$("#app").style.display="none";$("#login").style.display="flex"});
 
-function contasFiltradas(){
- const busca=($("#busca").value||"").toLowerCase();
+function contasFiltradas(){return contasFiltradasDe(db.contas)}
+function contasFiltradasDe(fonte){
+ const busca=semAcentoFin($("#busca").value||"");
  const de=$("#filtro-de").value, ate=$("#filtro-ate").value;
  const status=$("#filtro-status").value, tipo=$("#filtro-tipo").value;
- return db.contas.map((c,i)=>[c,i]).filter(([c])=>{
-  if(busca&&!(c.cliente+" "+c.descricao).toLowerCase().includes(busca))return false;
+ return (fonte||[]).map((c,i)=>[c,i]).filter(([c])=>{
+  if(busca&&!semAcentoFin(c.cliente+" "+c.descricao).includes(busca))return false;
   if(de&&c.vencimento<de)return false;
   if(ate&&c.vencimento>ate)return false;
   if(status!=="todos"&&statusReal(c)!==status)return false;
@@ -586,7 +650,7 @@ function renderGraficosFinanceiro(lista){
 }
 
 function render(){
- const lista=contasFiltradas();
+ const lista=(db.resumoContas&&db.resumoContas.length?contasFiltradasDe(db.resumoContas):contasFiltradas());
  const soma=(arr)=>arr.reduce((total,[c])=>total+(+c.valor||0),0);
  const pendentes=lista.filter(([c])=>statusReal(c)==="pendente");
  const vencidas=lista.filter(([c])=>statusReal(c)==="vencido");
@@ -598,8 +662,8 @@ function render(){
   <div class="kpi"><b>${lista.length}</b><span>Contas no filtro</span></div>`;
  renderGraficosFinanceiro(lista);
  const mesAtual=iso(hoje).slice(0,7);
- const doMes=db.contas.filter(c=>String(c.vencimento||"").startsWith(mesAtual));
- const recebidoMes=db.contas.filter(c=>c.status==="pago"&&String(c.dataPagamento||c.vencimento||"").startsWith(mesAtual));
+ const fonteMes=(db.resumoContas&&db.resumoContas.length?db.resumoContas:db.contas);const doMes=fonteMes.filter(c=>String(c.vencimento||"").startsWith(mesAtual));
+ const recebidoMes=fonteMes.filter(c=>c.status==="pago"&&String(c.dataPagamento||c.vencimento||"").startsWith(mesAtual));
  const pendenteMes=doMes.filter(c=>statusReal(c)!=="pago");
  $("#resumo-mes").innerHTML=`Mês atual: <b>${fmtValor(recebidoMes.reduce((t,c)=>t+(+c.valor||0),0))}</b> recebido em ${recebidoMes.length} conta(s), <b>${fmtValor(pendenteMes.reduce((t,c)=>t+(+c.valor||0),0))}</b> ainda pendente ou vencido em ${pendenteMes.length} conta(s) com vencimento neste mês.`;
 
@@ -611,13 +675,13 @@ function render(){
   else porCliente[c.cliente].pendente+=(+c.valor||0);
  });
  const clientes=Object.entries(porCliente).sort((a,b)=>(b[1].recebido+b[1].pendente)-(a[1].recebido+a[1].pendente));
- $("#valores-cliente").innerHTML=clientes.length?clientes.map(([nome,v])=>`
+ $("#valores-cliente").innerHTML=clientes.length?(clientes.length>50?`<p class="meta" style="margin-top:10px">Mostrando os 50 maiores de ${clientes.length} clientes no filtro.</p>`:"")+clientes.slice(0,50).map(([nome,v])=>`
   <div class="cliente-linha">
    <div><b>${esc(nome)}</b><p class="meta">${v.contas} conta(s) no filtro</p></div>
    <div style="text-align:right"><b>${fmtValor(v.recebido+v.pendente)}</b><p class="meta">Recebido ${fmtValor(v.recebido)}<br>Pendente ${fmtValor(v.pendente)}</p></div>
   </div>`).join(""):`<p class="meta" style="margin-top:10px">Nenhum cliente neste filtro.</p>`;
 
- $("#lista-contas").innerHTML=lista.length?lista.map(([c,i])=>{
+ const pagina=contasFiltradas();$("#lista-contas").innerHTML=pagina.length?(window.__totalContas>pagina.length?`<div class="vazio">Mostrando ${pagina.length} de ${window.__totalContas} contas no filtro. Use a busca ou o período para encontrar.</div>`:"")+pagina.map(([c,i])=>{
   const st=statusReal(c);
   return `<article class="card">
    <div class="linha-conta">
@@ -643,9 +707,11 @@ function render(){
  }).join(""):`<div class="vazio">Nenhuma conta a receber neste filtro.<br>Troque o período ou cadastre uma nova conta.</div>`;
 }
 
+let __timerContas=null;
+const recarregarContas=()=>{clearTimeout(__timerContas);__timerContas=setTimeout(()=>garantirPaginaContas(),350)};
 ["busca","filtro-de","filtro-ate","filtro-status","filtro-tipo"].forEach(id=>{
- $("#"+id).addEventListener("input",render);
- $("#"+id).addEventListener("change",render);
+ $("#"+id).addEventListener("input",recarregarContas);
+ $("#"+id).addEventListener("change",recarregarContas);
 });
 $("#presets").addEventListener("click",e=>{
  const b=e.target.closest("[data-preset]");if(!b)return;
@@ -655,7 +721,7 @@ $("#presets").addEventListener("click",e=>{
  if(presetAtual==="mes"){$("#filtro-de").value=iso(hoje).slice(0,8)+"01";const fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);$("#filtro-ate").value=iso(fim);$("#filtro-status").value="todos"}
  if(presetAtual==="30"){$("#filtro-de").value=iso(hoje);$("#filtro-ate").value=emDias(30);$("#filtro-status").value="todos"}
  if(presetAtual==="vencidos"){$("#filtro-de").value="";$("#filtro-ate").value=emDias(-1);$("#filtro-status").value="vencido"}
- render();
+ garantirPaginaContas();
 });
 
 function abrirConta(indice){
