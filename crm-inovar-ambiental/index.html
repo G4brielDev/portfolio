@@ -743,39 +743,107 @@ function normalizarPapel(p){p=String(p||"").toLowerCase();
  if(["financeiro","financas"].includes(p))return "financeiro";
  if(["profissional","prestador","prestador de servico","tecnico","campo","rua"].includes(p))return "profissional";
  return p}
+const PAPEL_APP="admin",NOME_APP="CRM";
+function salvarSessaoSupabase(dados){
+ sessaoSupabase={access_token:dados.access_token,refresh_token:dados.refresh_token||(sessaoSupabase&&sessaoSupabase.refresh_token)||"",user:dados.user||(sessaoSupabase&&sessaoSupabase.user)||null,expires_at:dados.expires_at||(dados.expires_in?Math.floor(Date.now()/1000)+Number(dados.expires_in):0)};
+ try{localStorage.setItem("inovar-supabase-sessao",JSON.stringify(sessaoSupabase))}catch(e){}
+}
+function limparSessaoLocalSupabase(){
+ sessaoSupabase=null;perfilSupabase=null;window.__inovarPapel=null;
+ try{localStorage.removeItem("inovar-supabase-sessao")}catch(e){}
+}
+async function lerPerfilSupabase(user,email){
+ let erroPerfil=null;
+ const filtros=[];
+ if(user&&user.id){filtros.push("id=eq."+encodeURIComponent(user.id));filtros.push("user_id=eq."+encodeURIComponent(user.id))}
+ const em=((user&&user.email)||email||"").toLowerCase();
+ if(em)filtros.push("email=eq."+encodeURIComponent(em));
+ for(const filtro of filtros){
+  try{const perfis=await supabaseRestAuth("profiles?select=*&"+filtro);
+   if(Array.isArray(perfis)&&perfis[0])return perfis[0];
+   erroPerfil=null;
+  }catch(e){erroPerfil=e}
+ }
+ if(erroPerfil)throw erroPerfil;
+ return null;
+}
+function papelDoPerfil(perfil){return normalizarPapel(perfil&&(perfil.papel||perfil.perfil||perfil.tipo||perfil.role))}
 async function supabaseAuthLogin(email,senha){
  const r=await fetch(SUPABASE_CONFIG.url+"/auth/v1/token?grant_type=password",{method:"POST",
   headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json"},
   body:JSON.stringify({email,password:senha})});
  const dados=await r.json().catch(()=>({}));
  if(!r.ok||!dados.access_token)throw new Error(dados.error_description||dados.msg||"E-mail ou senha incorretos.");
- sessaoSupabase=dados;
- try{localStorage.setItem("inovar-supabase-sessao",JSON.stringify({access_token:dados.access_token,refresh_token:dados.refresh_token,user:dados.user}))}catch(e){}
- let perfis=null,erroPerfil=null;
- for(const filtro of ["id=eq."+encodeURIComponent(dados.user.id),"user_id=eq."+encodeURIComponent(dados.user.id),"email=eq."+encodeURIComponent((dados.user.email||email||"").toLowerCase())]){
-  try{perfis=await supabaseRestAuth("profiles?select=*&"+filtro);erroPerfil=null;if(Array.isArray(perfis)&&perfis[0])break}catch(e){erroPerfil=e}
- }
- if(erroPerfil&&!(Array.isArray(perfis)&&perfis[0]))throw new Error("Seu login foi aceito, mas não foi possível ler seu perfil de acesso agora. Tente de novo em instantes.");
- perfilSupabase=Array.isArray(perfis)&&perfis[0]?perfis[0]:null;
- return {sessao:dados,perfil:perfilSupabase,papel:normalizarPapel(perfilSupabase&&(perfilSupabase.papel||perfilSupabase.perfil||perfilSupabase.tipo||perfilSupabase.role))};
+ salvarSessaoSupabase(dados);
+ try{perfilSupabase=await lerPerfilSupabase(dados.user,email)}
+ catch(e){const erro=new Error("Seu login foi aceito, mas não foi possível ler seu perfil de acesso agora. Sua sessão foi mantida. Tente de novo em instantes.");erro.sessaoMantida=true;throw erro}
+ return {sessao:sessaoSupabase,perfil:perfilSupabase,papel:papelDoPerfil(perfilSupabase)};
 }
-async function supabaseRestAuth(caminho,opcoes={}){
+async function renovarSessaoSupabase(){
+ if(!sessaoSupabase||!sessaoSupabase.refresh_token)return false;
+ const r=await fetch(SUPABASE_CONFIG.url+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+  headers:{apikey:SUPABASE_CONFIG.anonKey,"Content-Type":"application/json"},
+  body:JSON.stringify({refresh_token:sessaoSupabase.refresh_token})});
+ const dados=await r.json().catch(()=>({}));
+ if(r.status===400||r.status===401){limparSessaoLocalSupabase();return false}
+ if(!r.ok||!dados.access_token){const erro=new Error("Não foi possível renovar sua sessão agora.");erro.status=r.status;throw erro}
+ salvarSessaoSupabase(dados);return true;
+}
+async function supabaseRestAuth(caminho,opcoes={},jaRenovou=false){
  const token=sessaoSupabase&&sessaoSupabase.access_token;
  const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...opcoes,
   headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),"Content-Type":"application/json",...(opcoes.headers||{})}});
- if(!r.ok)throw new Error("Supabase respondeu "+r.status);
+ if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
+  if(await renovarSessaoSupabase())return supabaseRestAuth(caminho,opcoes,true);
+ }
+ if(!r.ok){const erro=new Error("Supabase respondeu "+r.status);erro.status=r.status;throw erro}
  const txt=await r.text();return txt?JSON.parse(txt):null;
 }
 async function supabaseSair(){
  try{if(sessaoSupabase)await fetch(SUPABASE_CONFIG.url+"/auth/v1/logout",{method:"POST",headers:{apikey:SUPABASE_CONFIG.anonKey,Authorization:"Bearer "+sessaoSupabase.access_token}})}catch(e){}
- sessaoSupabase=null;perfilSupabase=null;
- try{localStorage.removeItem("inovar-supabase-sessao")}catch(e){}
+ limparSessaoLocalSupabase();
 }
-function restaurarSessaoSupabase(){
- try{const s=JSON.parse(localStorage.getItem("inovar-supabase-sessao")||"null");
-  if(s&&s.access_token){sessaoSupabase=s;return true}}catch(e){}
- return false;
+function mostrarAvisoSessao(mensagem,acao){
+ const erro=$("#login-erro");erro.textContent=mensagem;erro.style.display="block";
+ let botao=$("#sessao-acao");
+ if(!botao){botao=document.createElement("button");botao.id="sessao-acao";botao.type="button";botao.className="btn sec";botao.style.marginTop="10px";erro.after(botao)}
+ if(acao==="tentar"){botao.textContent="Tentar de novo";botao.style.display="inline-block";botao.onclick=()=>restaurarSessaoSupabase()}
+ else if(acao==="outro"){botao.textContent="Usar outro login";botao.style.display="inline-block";botao.onclick=()=>{limparSessaoLocalSupabase();botao.style.display="none";erro.style.display="none";$("#senha").value=""}}
+ else botao.style.display="none";
 }
+async function entrarNoApp(papel){
+ window.__inovarPapel=papel;
+ $("#login").style.display="none";$("#app").style.display="block";abrirAba("inicio");render();
+ if(typeof carregarDadosSupabase==="function")carregarDadosSupabase().then(()=>render()).catch(()=>{});
+}
+async function restaurarSessaoSupabase(){
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey))return false;
+ if(/(?:^|[#&])type=(recovery|invite)(?:&|$)/.test(location.hash||""))return false;
+ let s=null;
+ try{s=JSON.parse(localStorage.getItem("inovar-supabase-sessao")||"null")}catch(e){}
+ if(!s)return false;
+ if(!s.access_token||!s.user||!s.user.id){limparSessaoLocalSupabase();return false}
+ sessaoSupabase=s;
+ try{
+  if(s.expires_at&&Number(s.expires_at)*1000<Date.now()+60000&&s.refresh_token){
+   if(!(await renovarSessaoSupabase())){mostrarAvisoSessao("Sua sessão expirou. Entre de novo com e-mail e senha.");return false}
+  }
+  perfilSupabase=await lerPerfilSupabase(sessaoSupabase.user);
+ }catch(e){
+  if(!sessaoSupabase){mostrarAvisoSessao("Sua sessão expirou. Entre de novo com e-mail e senha.");return false}
+  mostrarAvisoSessao("Sua sessão foi mantida, mas não foi possível ler seu perfil de acesso agora. Tente de novo em instantes.","tentar");
+  return false;
+ }
+ if(!perfilSupabase){mostrarAvisoSessao("Seu login foi aceito, mas o perfil de acesso não foi encontrado. Fale com o ADM para cadastrar seu acesso.","outro");return false}
+ if(perfilSupabase.ativo===false){mostrarAvisoSessao("Este acesso está desativado. Fale com o ADM.","outro");return false}
+ const papel=papelDoPerfil(perfilSupabase);
+ if(papel!==PAPEL_APP){mostrarAvisoSessao("Este login não tem acesso ao "+NOME_APP+". Entre com o login do perfil certo. Sua sessão foi mantida para o aplicativo do seu perfil.","outro");return false}
+ const email=(sessaoSupabase.user&&sessaoSupabase.user.email)||perfilSupabase.email||"";
+ if(email)$("#email").value=email;
+ await entrarNoApp(papel);
+ return true;
+}
+window.addEventListener("load",()=>{restaurarSessaoSupabase().catch(()=>{})});
 
 $("#form-login").addEventListener("submit",async e=>{
  e.preventDefault();
@@ -783,16 +851,15 @@ $("#form-login").addEventListener("submit",async e=>{
  if(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey){
   try{
    const r=await supabaseAuthLogin($("#email").value.trim(),$("#senha").value);
-   if(r.papel!=="admin"){
-    await supabaseSair();
-    $("#login-erro").textContent=!r.perfil?"Seu login foi aceito, mas o perfil de acesso não foi encontrado. Fale com o ADM para cadastrar seu acesso.":"Este login não tem acesso ao CRM. Entre com o login do perfil certo.";
-    $("#login-erro").style.display="block";return;
+   if(r.papel!=="admin"||(r.perfil&&r.perfil.ativo===false)){
+    mostrarAvisoSessao((r.perfil&&r.perfil.ativo===false)?"Este acesso está desativado. Fale com o ADM.":!r.perfil?"Seu login foi aceito, mas o perfil de acesso não foi encontrado. Fale com o ADM para cadastrar seu acesso.":"Este login não tem acesso ao "+NOME_APP+". Entre com o login do perfil certo. Sua sessão foi mantida para o aplicativo do seu perfil.","outro");return;
    }
    window.__inovarPapel=r.papel;
    if(typeof carregarDadosSupabase==="function")await carregarDadosSupabase().catch(()=>{});
   }catch(err){
-   $("#login-erro").textContent=err.message||"Não foi possível entrar. Confira e-mail e senha.";
-   $("#login-erro").style.display="block";return;
+   if(err.sessaoMantida)mostrarAvisoSessao(err.message,"tentar");
+   else{$("#login-erro").textContent=err.message||"Não foi possível entrar. Confira e-mail e senha.";$("#login-erro").style.display="block"}
+   return;
   }
  }else{window.__inovarPapel="admin-demo"}
 
