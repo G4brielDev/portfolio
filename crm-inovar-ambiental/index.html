@@ -215,6 +215,84 @@ html.retorno-email body{background:#1e5c2e}
 #carregando-acesso p{font-size:15px;font-weight:600;letter-spacing:.3px}
 #carregando-acesso .ca-spinner{width:34px;height:34px;margin:18px auto 0;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:ca-girar .8s linear infinite}
 @keyframes ca-girar{to{transform:rotate(360deg)}}
+
+/* Estados visiveis: filtro, aba, documento e paginacao ativos em verde
+   com texto branco, foco de teclado e hover discreto. */
+button{cursor:pointer}
+button:hover{filter:brightness(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+ outline:3px solid var(--verde2,#43a047);outline-offset:2px}
+.presets button.sel,.periodo .presets button.sel,.acoes button.sel,
+button.sel[data-filtro-chamado],button.sel[data-filtro-contrato],button.sel[data-filtro-or],
+button.sel[data-controle-status],button.sel[data-aud-pagina],button.sel[data-doc],button.sel[data-or-doc]{
+ background:var(--verde);color:#fff;border-color:var(--verde);font-weight:700}
+.presets button:hover,.acoes button:hover{border-color:var(--verde2,#43a047)}
+button:disabled{opacity:.55;cursor:not-allowed}
+
+nav button.ativo{background:var(--verde);color:#fff}
+nav button:hover{background:var(--verde-claro);color:var(--verde)}
+nav button.ativo:hover{background:var(--verde);color:#fff}
+#menu-toggle{display:none;background:transparent;border:1px solid rgba(255,255,255,.6);color:#fff;
+ border-radius:8px;padding:8px 12px;font-weight:600;align-items:center;gap:7px}
+#menu-toggle svg{width:17px;height:17px}
+@media(min-width:900px){
+ #menu-toggle{display:inline-flex}
+ #app{padding-left:224px;transition:padding-left .18s ease}
+ #app.menu-recolhido{padding-left:68px}
+ nav#menu{position:fixed;left:0;top:64px;bottom:0;width:224px;flex-direction:column;
+  align-items:stretch;overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--borda);
+  border-bottom:0;padding:12px 10px;gap:4px;transition:width .18s ease}
+ nav#menu button{justify-content:flex-start;padding:11px 12px;width:100%;text-align:left}
+ #app.menu-recolhido nav#menu{width:68px;padding:12px 8px}
+ #app.menu-recolhido nav#menu button{justify-content:center;padding:11px 0}
+ #app.menu-recolhido nav#menu button span{display:none}
+ main{max-width:1180px}
+}
+@media(max-width:899px){
+ nav#menu{overflow-x:auto}
+ nav#menu button{flex:none}
+}
+
+/* Experiencia: caminho, busca global, toast, esqueleto, status e mobile. */
+#caminho-tela{font-size:13px;color:var(--muted);margin:0 0 10px}
+#caminho-tela b{color:var(--verde)}
+#busca-global-caixa{position:relative;margin:0 0 14px}
+#busca-global{width:100%;padding:13px 14px;border:1px solid var(--borda);border-radius:12px;font-size:15px;background:#fff}
+#busca-global-resultados{margin-top:8px}
+#busca-global-resultados:empty{display:none}
+.busca-grupo{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:12px 0 6px}
+.busca-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;
+ background:#fff;border:1px solid var(--borda);border-radius:10px;padding:11px 13px;margin:0 0 6px;color:var(--texto)}
+.busca-item span{font-size:12px;color:var(--muted)}
+.busca-item.ativo,.busca-item:hover{border-color:var(--verde);background:var(--verde-claro)}
+.atalhos-dica{font-size:12px;color:var(--muted);margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:80;display:flex;gap:12px;
+ align-items:center;background:#173d22;color:#fff;border-radius:12px;padding:13px 16px;font-size:14px;
+ box-shadow:0 12px 32px rgba(10,30,16,.35);opacity:0;pointer-events:none;transition:.18s;max-width:min(94vw,560px)}
+#toast.visivel{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:#fff;color:var(--verde);border:0;border-radius:8px;padding:8px 12px;font-weight:700}
+.esqueleto{height:74px;border-radius:12px;margin:0 0 10px;
+ background:linear-gradient(100deg,#e8efe9 40%,#f6faf6 50%,#e8efe9 60%);background-size:200% 100%;
+ animation:esqueleto-pulso 1.2s infinite}
+@keyframes esqueleto-pulso{to{background-position:-200% 0}}
+.tag.aberta{background:#e3ecfa;color:#1d4e89}
+.tag.confirmada{background:#fdf0d5;color:#8a5a00}
+.tag.fechada,.tag.pago,.tag.finalizado{background:var(--verde-claro);color:var(--verde)}
+.tag.pendente{background:#fdf0d5;color:#8a5a00}
+.tag.vencida,.tag.vencido,.tag.atrasado,.tag.ocorrencia{background:#fbe3e1;color:var(--vermelho)}
+.kpi[data-kpi-acao]{cursor:pointer}
+.kpi[data-kpi-acao]:hover{border-color:var(--verde2)}
+.valor-direita,.data-direita{text-align:right;font-variant-numeric:tabular-nums}
+.ordenacao{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.ordenacao button{border:1px solid var(--borda);background:#fff;border-radius:8px;padding:8px 12px;font-weight:600;color:var(--muted)}
+.ordenacao button.sel{background:var(--verde);color:#fff;border-color:var(--verde)}
+.total-lista{font-size:13px;color:var(--muted);margin:0 0 10px}
+@media(max-width:700px){
+ button,.btn{min-height:44px}
+ .acoes button,.acoes a.btn{flex:1 1 auto;text-align:center}
+ #modal-or-docs{position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid var(--borda)}
+ #toast{bottom:14px;width:94vw}
+}
 </style>
 <script>
 /* Decide a primeira tela antes da pintura: com sessao salva mostra so o
@@ -264,10 +342,17 @@ html.retorno-email body{background:#1e5c2e}
   <header>
     <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAEAAeQDASIAAhEBAxEB/8QAHQABAAIDAQEBAQAAAAAAAAAAAAcIBQYJAgQDAf/EAFkQAAEDAgMDBA0FCwoFBAEFAAEAAgMEBQYHEQgSIRMWMUEiN1FWYXF1kpWis9HSFDJTVIEVGCMzQnJ0gpGhshc2OFJzhJSxtMEJJGLC00NVY4PhJSc0RKP/xAAbAQEAAwEBAQEAAAAAAAAAAAAAAgMEBQEGB//EADcRAAIBAwIDBgQFAwQDAAAAAAABAgMEERIxEyFRBRQyQVKxYXGBoSIzwdHwNEKRBhUk4SNDkv/aAAwDAQACEQMRAD8Al6mghFPGBDGAGAABo7i/TkYvomeaEg/ER/mj/Je18W28nJPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlg8cjF9EzzQnIxfRM80L2iZYPHIxfRM80JyMX0TPNC9omWDxyMX0TPNCcjF9EzzQvaJlgxN1pKWSoaX00LjuAalgPWUX7XL8e383/cotEXyJI+2D8RH+aP8l7XiD8RH+aP8l7Wd7kQiIvAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREBj7l+Pb+b/uUS5fj2/m/wC5RaI7EkfbB+Ij/NH+S9rxB+Ij/NH+S9qh7kQiIvAEREAREQBF4mligidLNIyONo1c57gAPtKxDsW4Va4tdiWzBw4EfLo+H71JRlLZBJvYzSLH2692W5O3bfd7fWO7kFSyQ/uKyC8aa5MYwERF4AiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAIiIAiIgCIiAx9y/Ht/N/3KJcvx7fzf9yi0R2JI+2D8RH+aP8AJe14g/ER/mj/ACXtUPciEXieWOCF80z2sjjaXPc46BoA1JK0m61ONcSvNPh+NuH7WTuur6th+UTNPDWKPpZ3ey3TxBBGhU4U9fnhHsY5Nqu95tFoY110udJRB3zRNM1hd4gTqfsWsy5q4CjeWfd5riOndp5SP27uhWIpMmsPvl+U3q5XW7VTzvSySzbokd1noLvWKyMmUmA3Rlgs72kj5zaqTX+LRaFG1Xik38l+5YlSW7Z99tzHwRcJDHBiKkY4DU8vvQj9rwAtDxzm/UT1os2Cad01Q+QRCqdFvF7idAIm9ep04uHX0dax2ZOUFDZrFNdrDWVszonMb8klYJHSF72tAaWgHpcOGh1WeyNwbV4au9zF+tvJ3Hko3U02oewRneDg1w4B2oAPXpp1HjqjTtYQdWL1fBlijSitS5nx2fKe+X+Vtzx5f6t8rtdKaKXfewHjpvnVreP5LQR0cVu9tyzwPQaGKwwSuA0Lp3ul1+xxI/ctwRYql3Wn54XRciqVWb8zBHB2EyNObNn/AMFHr/ks1BFHBCyGFjY442hrGNGgaANAAO4vaKiU5S3ZW23uERFEBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREBj7l+Pb+b/uUS5fj2/m/7lFojsSRvWE8L0d0wraLnNUTskq6GGd7WaboL2BxA1HRxWT5kW/63Ver7l9eXXa+w55KpfZNWeX0Xcbf0nQ4MOhq3Mi3/W6r1fcnMi3/AFuq9X3LaUTuNv6Tzgw6GrcyLf8AW6r1fcvzqcH2mmp5KiouE0MMTS+SSRzWtY0DUkkjQADrW1VE0NPTyVFRKyKGJpfJI9wa1jQNSST0ABU52iM5ajGVXLh3Ds0kGHYXaSPGrXVrgfnHrDAehvX0nqArqWttTWXEyXlajaw1SXPyRMmXF1w5j3Et+oLE6tfbbS2ICuc5oFQ95f8ANbu8G9gdCTqe4FvnMi3/AFuq9X3KDthiRu9i+IuG8RRuA7o/D6/5hWaSlZ0JQTcRYYrUFUkubz7mrcyLf9bqvV9ycyLf9bqvV9y2lFZ3G39Jr4MOhq3Mi3/W6r1fcnMi3/W6r1fctpRO42/pHBh0NW5kW/63Ver7k5kW/wCt1Xq+5bSidxt/SODDoatzIt/1uq9X3JzIt/1uq9X3LaUTuNv6RwYdDVuZFv8ArdV6vuTmRb/rdV6vuW0oncbf0jgw6GrcyLf9bqvV9ycyLf8AW6r1fctpRO42/pHBh0NW5kW/63Ver7k5kW/63Ver7ltKJ3G39I4MOhq3Mi3/AFuq9X3JzIt/1uq9X3LaUTuNv6RwYdDVuZFv+t1Xq+5OZFv+t1Xq+5bSidxt/SODDoatzIt/1uq9X3JzIt/1uq9X3LaUTuNv6RwYdDVuZFv+t1Xq+5OZFv8ArdV6vuW0oncbf0jgw6GrcyLf9bqvV9ycyLf9bqvV9y2lE7jb+kcGHQ1bmRb/AK3Ver7k5kW/63Ver7ltKJ3G39I4MOhq3Mi3/W6r1fcnMi3/AFuq9X3LaUTuNv6RwYdDVuZFv+t1Xq+5OZFv+t1Xq+5bSidxt/SODDoatzIt/wBbqvV9ycyLf9bqvV9y2lE7jb+kcGHQ1bmRb/rdV6vuTmRb/rdV6vuW0oncbf0jgw6GrcyLf9bqvV9ycyLf9bqvV9y2lE7jb+kcGHQ1bmRb/rdV6vuTmRb/AK3Ver7ltKJ3G39I4MOhq3Mi3/W6r1fcnMi3/W6r1fctpRO42/pHBh0NW5kW/wCt1Xq+5OZFv+t1Xq+5bSidxt/SODDoatzIt/1uq9X3JzIt/wBbqvV9y2lE7jb+kcGHQ1bmRb/rdV6vuTmRb/rdV6vuW0oncbf0jgw6GrcyLf8AW6r1fcnMi3/W6r1fctpRO42/pHBh0NW5kW/63Ver7k5kW/63Ver7ltKJ3G39I4MOhq3Mi3/W6r1fcnMi3/W6r1fctpRO42/pHBh0K7Z13GXB+Kqa2ULGVEctCycum13gS+RunDTh2IRfFtT9sGg8lR+1mRS7nQ9J7wodCeMuu19hzyVS+yas8sDl12vsOeSqX2TVnlpLAiKGNqPMp2EMNNw/aKgsvd1jI32HR1NB0Of4HO4tb+seoKM5KKyymvWjQpuctkRrtSZtuvFbPgjDlSRbKd+7cKiN3/8AJkB/Fg/1Gnp7pHcHGvq3nI8YPkx2ymxu5kdsqaWaBs75CxsErm6NeXfkkDXR35Li08NNVI2cmVV0wfhCoxtl9ja43e2U2j6mlrZWVe7Frpvxv0LSG6jUEdHHU6LJCk7h5bwfMOjUvs13L6dEfHsX3RtJmXXW2R+ja+3PDB3Xse1w9XfVwFzVp808dU1RHUUd5io54wQyamoKeGQajQ9kyMHo4a6qYcg7Dmvm2Ki73XMzFFssFLIad0kFwlbJUSaAljAHBugBGrjr0gAHjpup27pxw2dPs+rwoKklllyUWt4BwhTYOt0tFTXm/XblXBzpbtXuqX6gacNdA3Xr0AXyZkYcxbfqeA4Ux1UYXnha7eDaGKojmJ003t8ajTQjgevoKY5nX1NRzjmbeio5mjj7aDy5xF9xsRYrmaXt36ephpoHQ1DP6zHGMdHWCAR1jiNcJhnaNzRt1/oq26YhfdaGKYOqKOSnhaJo/wApurWAg6a6HXgdOnoVnCbWUZHfwjLTJNF/kWJwfiK04sw1Q4hslS2poa2MSRvHSOotcOpwOoI6iCssqjammsoIi+DEFLca21S01puptVY7Tk6oU7ZtzQgnsHcDqOH2oes+9FBeYeHNoa1UE9xwnmZBe+TBeaGSy0kE2ncYdxwefAS37T01nnz7zkhnkhnxhVxSxuLXsfRwNc1wOhBHJ8CD1KyNNy2Zjq3kaTxKL+37nQxFVrKGi2jseWmC+VmPzYLRUN3qeWooYZJpm9T2xBg7E8dC5w14EAggqw+BbPfLJY/keIcUz4lrTIXmslpI6fQEAbgYzhoCCeJJ7Lp0AUZRx5l1Kq6nPS0jPIiKJcEUaZw51YOy1aaW4TvuF4c3eZbqQgyAacDIeiMdHTxPSAVEuHMXbQWchNZhcUGDsOl5Dax0fzxrxDXua50hHHixrW6jQkKag2slE7iEZaVzfRFpUVfxkFjepjdJc89cVy1TiSDG6UMbr1AGbo17mniC1jEuWm0JgiF9xwhmRc8TwxN1NPJO8zaD+rDMXsPiDtT0AFNKfmRdapHm4P7Fp0VRcvNq28UFd9zMxbI2ZjH8nJV0cXJTxOB0O/EToTrrrpu6dwq02FMRWTFVjp73h+4w3CgqBqyWI9fW0g8WuHW0gEdYXkoOO5OlcQq+FmURFDuPcxc2MLyVtSzKJtxtVO55ZVUl3bK50YJ0cY2sLxw0J4cNengV4lknOagssmJFUf78Ou7wqb0m7/xp9+HXd4VN6Td/41PhSM/fqHX3LcIoDwRnJmrjO2sueH8m+XoHu0ZUzXhsEb+OhLTIxu+B3W69BHSFOlskq5rbSzV9Kykq3wsdPAyXlWxSEAuYH6DeAOo10GumugUHFrcvp1Y1OcfY+hEUO5i5j5p4Skr6tmUjblZ6Z7tyspbsJXOjBID3RtYXt4aE8NBr08NUSyezqKCyyYkVR/vw67vCpvSbv/GtnwNtCZgY3lkZhbKJ9ybE7dklZc9yJju46R8YaD4CVLhyRQryjJ4T+zLIosfhyoutXY6Spvluittxkj3qiliqBM2J39UPAAd+z9vSsgoGlPIRFVzbdzHuVoqrLg/D12q7fVAGvrZaSd8UgB1ZGzeaQdD2biPAw9xSjHU8FdaqqUHJlo0WmZJYybjzLKzYjeW/KpoeSrGtGgbOzsZOHUCRvAdxwW5rxrHInGSkk0ERF4SCIovzMwhmvdLvVXLBWZ8dop3saILZPbYzHG4NAP4bRziHHU8WkjXuaBepZIzk4rKWSUEVBMfZiZ7YIxNUYfxFiy5U1bDo7sTG5kjD817CG8Wn9o6CAQQPhwJjzN3GOMLbhqgzCu0FVcJuSjkmq3hjToTqd0E9APQFZwnjOTF/uEdWnS8nQlFXi15EZnENdc8/MUMP5UdPPUu/Y5048H5K/ly2esaGLet+eGJxKNeFQ6Yhx6uImGnX1FR0x6l/Fqej7osQipJmA3aIyfd8trMX3a4WsyAMuAqTWwAngGvbMCWHo4EbpJ4ErZ8rNrCp+WR0GYlugNO8houVBGQ6PwyRcd4dPFuhH9Ur3hvGVzK1ewUtM00/iW0Rfhb6ykuFDBX0FTFVUtRG2WGaJ4cyRjhqHNI4EEda/dVmwIiIAiIgK07U/bBoPJUftZkTan7YNB5Kj9rMiAnjLrtfYc8lUvsmrPLA5ddr7Dnkql9k1Z5AfDf7rRWOyVt4uMvJUlFA6eZ3WGtGp07p7g6yue+P8T12McXXDEVwceVq5S5keuoijHBjB4ANB+/rVlts/Fb7fhW34UpZd2W6SGapAPHkYyNAfAX6H9Qqpiw3M8vSfMdtXLnUVJbL3ClnZ4rJauHGmEJaiQUl3w3WBsW92ImDNA4DiAd0u46dQUTDTUa9HWpYyFt0tqzopLfUgPjqbfVGN+nYzQvpXvY8eAt0Pg6OkKqi8TTOfZNqvFrrj/JXxdB9kei+R5AYc1aGvn+UTP0696ok0Pmhq58Lohs819HR5UYFs50ZLW2iSeIa/OLHNLx4/wAJr9hXbrPkd3s7CqNvp+pJyL8qyoipKSWqnduxxML3HwALWcu77JdaWpp6p+9URSF41PSxx1/cdR4tFy6t9SpXMLeT/FNPH0/f9DsOSTSMVn5l5S5j5e1lo5NgudO01FsmPDcnA4NJ/qu+afHr0gLnHNHJDK+GaN8cjHFr2OGhaRwII6iuripXUZQ0+Ps5s1rbTVT6avoHyVduY0gRvnlfv7r9QdGnUjhppva9A0PSpSxnJzr+hrcXHdmubLub8uXeI/uPeJnOwzcpR8o11PySQ8BM0dzoDh1gA8S0A30glinhjngkZLFI0PY9jgWuaRqCCOkELlVX0lTQV1RQ1sElPVU0ropopG6Oje0kOaR1EEEK0Gx5nMKV8GXWKq3SB7tyzVUzvmOP/wDXc49RPzNes7vW0CVWGeaK7K50vhz+hbhERZzrhU42ksv6CfadwzSw027R4plpnVjWHd1fy3JzEdGhLA1x0OupJ6TxuOoCz1oxNtIZSSOfoHTzcAOuMtd+/VTpvDMt3BSgs9V7k9xMZFG2ONjWMYA1rWjQNA6AAvSIoGoKBdqTO8YDpXYWw1Kx+JaqLekm01bQRu6HHqMhHFo6h2R6QDKWa2MKTAeALriiqDXmkh/AROJ/DTO7GNnDjoXEanqGp6lzWv12uF9vVZebrUvqq6smdNPK/pc4nU+IdwdAHBW0oZ5swXty6a0x3ZLGzXljU5q45qLtiGWpns1BKJ7jNI8ufWSuOoi3zxJdoS49OncLgVfWkp4KSlipaWGOCnhYI4oo2hrWNA0DQBwAA6lpWQ+DY8C5W2exmJrKwwioriBxdUSAOfr3dODR4Ghbyo1JamXWtBUofF7hERQNJXHbAyepr5Y6nH2HaNsd5oY9+4RRNA+VwDpeQOl7Bx16S0EcdGhVtyTzQveWWJ46+ikkntczwLhQF3YTs6yB0B4HQ77DqCQuj72te0tc0OaRoQRqCFzg2gcGtwLmveLHTxGOgdIKmh7nIyDeAHgad5n6qvpS1LSzlXtN05KrDkdDMJ3+1Ypw5RYgslU2qt9bEJIZG/sLSOpwIII6iCFlFTXYezDltuJ5sv7hOTQ3MOnoN48I6hrdXNHcD2NJ8bBpxcrlKqcdLwbresq0FIo7tm5cU+E8aQYntFNyVsvpe6VjG9hDVDi8DuB4O8B3Q/TgFAa6ObRODBjnKW8WqGn5avgj+WUAABdy8YJDW+Fw3mfrrnGtFKWUci9pcOplbM6n4dp6Ojw/bqS3RsjooaWKOnYwANbGGANA06tNF960DZ2v7cSZLYYuAeXSx0TaSbU8d+H8ESfHua/at/WZrDO5CSlFNBDxGhRYjGt8gwzhC74hqdDFbqOWpLSfnFrSQ3xk6D7V4et4WWUJq8CDGe0fecHYbbyFHJe6ppkazVlNAyRxe4acN1oBDe72I14q/GEsPWnCuHaKwWOkZS0FHHuRRt6T1lxPW4nUk9ZJKr9sM4Wl+498zCubDJXXWodTU8zwN4xtO9K4HuOkOh8MassraksvBjsqSjHXjm/YIiKo2n5VdRDSUs1VUyNighY6SR7jwa0DUk+IBc2s3rlecVYpq8fXCjmit9+q5/udI/ofHCWsDRx/JaWA+HVXM2r7/V0GWrMM2nV13xVWR2mlYCASHkb/ANhGjP8A7Atc2iMrqSDZrpLTaow6bCULKmN7WgGVrWkVDj+cHOkPharab08+pz7yLqpxX9qz/PoR7sHYy+R4hu2B6qXSK4M+W0YJ4cswaSNHhczQ+KNXDXL3L/EdThHG1nxLSF3KW+rZMWt6XsB7Nn6zS5v2rp3bqymuNvprhRytmpqmJs0Mjeh7HAFpHjBCVo4eR2fV1U9L8j90RFUdAIiICo//ABA7bGy54Ru7Ijyk0NVTSPDepjo3MBP/ANj9B41E+yqwPz/wqC3e/DTHTTXogkOqnP8A4gEL3YYwrONNxlbOw93VzGkfwlQrsif0h8Mf3v8A0ky0x/LOLXX/AC181+h0HREWY7R8l5ttDeLTVWq500dVRVcToZ4ZBq17HDQhc081sKPwRmJesLOkfKygqd2GR+m8+JwD43HThqWOaT4V03VAdsaohqM/b02F4eYYaaN+nU7kWHT94V1F88HO7SitCl55JU2EMc1M8dzy/rpjJFTRmvtwP5DS8CVg8G89rgO6XlWqVGNhynmmzqfLG0lkFqnfIeoAuY0fvIV51GqsSLbGTlRWfIIiKs2BERAVp2p+2DQeSo/azIm1P2waDyVH7WZEBPGXXa+w55KpfZNWeWBy67X2HPJVL7JqzyAo9tT3l93zmuke9rFb2RUcXHoDW7zvXe9RatqzgeZM18WOJJ0vNU39krh/stVXJm8ybPhLmTnWlJ9WFZjZ2snOex4VxBA5vy7DlXXWypLjxdTTU8joye6GyS6Adxx7irOrHbEF33LviOwvdry0EVXG3ubjixx//wBGfsVlDGtJmnszHeIxl5/pzX3RUZXJt0l1obXs/fcKnmqZjTPdLGzpMT44eVJ6gAx7zqejRU2XQTAt2hs2SGCKqOBjrlJY4YaaUtBMbTHGX8fsZw6yB3F0O07mnbW7rVXiMef8+ex07WGtSWcbfZpmZzPvwd/+iUr9dCHVLgf2M/3P2LWcF3E2zEdLOXaRvdyUv5ruH7jofsWIke6R7nvcXPcdXOJ1JPdXlfi932xWuL5Xj5NNYXRLZfub5VG5aiwCgHKvsNrzMyNnYsdRQOLRwBO7Dx07vE/tKm7DdYa+w0VWTvOkiG+f+ocHfvBUI5Xf0wMyv0CD+GBftFvVjWpKpHZpP/JoqvLg/j+jPg2t8lnYno5sc4Vo3SXymjHy6lhbq6tiaNN9oHTI0dXS5o0GpABpexzmPa9ji1zTqCDoQe6urqp1thZNm0Vk2YWGKQC3VD9brTRt4U8rj+OA/qOJ49xx16HcNNKfkzHfWv8A7IfUk/ZSzjGO7LzZxDUNGJLfEN2Rx41sI4b/AOeOhw6+Dus6TsuV9gu9ysN6pLzZ6yWjr6OUSwTxnixw8fAjqIPAgkHUFdDsiMz7Zmdg9lxhMcF1pQ2O5UYPGGQjg4A8dx2hLT4COkFRqQxzRbZXXEWiW5ISg3O7+kTlD/b1n8LFOSg3O7+kTlD/AG9Z/CxQhuaLjwfVe6JyREUS8qXt84qeaqwYKgl0Y1jrlVNHWSTHF+zSXh4QoEyVsjcRZs4Ys8jBJDNconTMI13o2O33jzWuW2bXtdJW5/X9jidylbTwRg9QEDHH1nOP2r89kUB20NhcOAI1qzx/RJlqisQODUfEuefXB0HREWU7wREQBVM/4gFjY2pwtiSNjd97JqGZ/WQ0h8Y8XZS/tVs1Xnb2iacp7PMdd9l9jaPEYJyf4Qp03iSM14s0ZFOcLXipw9iW232jJ+UW+qjqYwHaaljg7TXuHTT7V1HpJ46qlhqYTvRTMbIw90Eahcpl02yimkqMp8ITzO3pJLFRPedNNSYGElWVlsYuzZc5I2hc5tpDCHMvN+9W2GLk6Kpk+XUQA0HJSku0Hga7eZ+qujKrVt4YQ+XYStWM6aLWa1zfJapwH/oynsSfA14AH9oVClLEjTfU9dLPQxOwLioOgxBgueQasc25UrSeJB0jl+waRftKtWubWQuLG4LzZsN9ml5OkbUCCsJdo0QyDceT4Gh2942hdJV7VWJZPLCpqpaegUA7bOIZ6fANswZbtZLjiOuZGIW/OfFG4HT7ZDEP2qflWMaZmbZ/EctaMGQfnMMsR/YHCeTxkReDhGG+ehdct6NC3lyJ9y6w3T4QwNZsNUwbu2+kZE5wGm/Jpq9/6zi532rPoigXpJLCCIsbim80uHsNXO/Vp0prfSyVMndIY0u0HhOmiBvHNkPxDn7tXSvd+EtOAqANaDoWurZx0/YNR4HQhTbV08NXSzUtTG2WCZjo5GOHBzSNCD4wVE+yjZKuiy0fiW6jW64prpbvVOI04SHsAPAQN8fnlS6pS3wVUF+HU/Pn/PocxMzsMTYNzAveGJt4/IKtzInO6XxHso3HxsLT9quhsaYtOI8nqe21EpfWWKZ1E/ePExfOiPiDTuD+zUWbe2EjT3uyY2p4zydXGaCrI00EjNXRnu6uaXjxRhatsS4s+4WbDrFM/dpb9TGDQnQCaMF8ZP2b7fG8K+X44ZOZS/49zp8n/EXnREWY7IREQFadv3+ZGG/KT/ZFQdsif0h8Mf3v/STKcdv3+ZGG/KT/AGRVZ8mMRXLCeZdov9ns016raV0vJUMQdvzb8T2EDda48A4ngD0LTBZgcW5ajdJv4HS5FXOTOXOyogM1FkdXwtcOwE8c5cNOnVu6093uKNMebQueFEw09wscOE3S6iNzrRJHJp4OXLgTp3AqlTbN87ynFZ5/4LQZxZlWHLXC8t0uk8ctdIxwoKASASVUgHAAdIYCRvO00APWSAedOILtccR4irbzcZHVFfcKl08pA+c97tdAOocdAOoaBSFlnhpucWMpDjDMmKhuczw1ja4PlqKka67sZcQwdOgaHa9OjdArf5X5HYAwBLHW2+2vuF0jOra+4ESysPdYNA1nT0tAOnSSrE1T+ZklGpeNNcomt7I2VtVgPCM95vkBhvl5DXPhcNHU0DeLIz3HEkucPzQeLVOCIqG8vJ06dNU4qKCIi8JhERAVp2p+2DQeSo/azIm1P2waDyVH7WZEBPGXXa+w55KpfZNWeWBy67X2HPJVL7JqzyAoJn5bHWnOPFFM4H8JXuqRr3JgJf8AvWjqxG2nhN1Lf7bjGnYeRro/klSR0NlYCWH9Zmo/UVd1y6sdM2j4i9pOlcSi+oUrbJ9ZJS53WqFjiG1cFRC/wgQuf/mwKKVJey/29MOaf1qj/TSryn40Rs3i4h817kEq82HZXTZH5eSOABFrDOH/AEtYP9lRlXwyuoJL9kpl5T0oIHyNzXvI+YGnRx/d/kp/6oozrdmVKcFlvTj/AOkdyyWXJLp+p8sNJNJTSVWm7BGdHSO6N49DR3T4F86zGJq+CoqGUNvbuW+k1ZC0flnree6SsOvxm5hTpz0QecefV/D4dOu/wNbwtiVcrJ+VwwYyfxM72DxEB3+6i7AEzI9tXMOkDNDJZqeXUdA3Y6QH9u+pJykDvuHVH8k1J08e63/8KLsLA0m3Pisl7NK2wR6A9PCOl4Dw/gyfEv2P/TsnLs2k36fYvk/w0/n+5YRfjX0lLX0M9DXU8VTS1EbopoZWhzJGOGjmuB4EEEghfsi6prOeu0hlTU5Z4vPyOKWTDteS+3zu7Lc7sLj/AFm9WvSND066atlVju85d4wpsRWd2/udhU0znaMqYieyY7/MHqIBXRLMXB9nx1hGtw3e4t+mqW9hI0DfgkHzZGHqcD+3iDqCQuc+ZuCrxgDGFXhu9RjloTvQzNHYVERJ3ZG+A6HxEEdIWmnPUsM4l1QdCeuG3sdHMB4rs+NcK0WI7HUCakqma6HTfif+VG8dTmngR9o1BBUT51yB+0jlJA0OL2SVTzw6iG/CVWzZvzZqss8V8nWyyy4buDg2vpwN7kz0Cdg/rN6wPnN4cSG6WLzEuNDctp7Kept9VFVQTUVTPFLE7eY+N8b91wcOBB0Kho0yNauFWpLrle5PqIipOgc/tsGifSZ/36RzQ1lVHTTR6dY5CNpPnNcsfssVjKHP7Csz3BodPLDqe7JBIwfvcpQ2+cOSQ4msGLI2OMNVSuoJiB2LXxuL26+Fwkd5irxgu7nD+MLNfRqTbq+Cq0HXycgdp+5a484HArf+O4bfXP6nUhF5ikZLEyWNwex7Q5rh0EHoK9LId8IiIAq5bfNW1mW1ioS4b014EoHdDIZAf4wrGqm23xiBlXjOwYbieT9zqN9TKAeAfM4AA+ENiB8TvGrKazIy3stNFlal1HwTbPuLg2yWbTd+QW6nptO5uRtb1+Jc/dm/CMmMs4LJbzCZKOlmFdWnhoIoiHaHwOduM/X+1dGVOs9kZuzYYUpBYTHmHqXFmDLvhus0EVxpXwbxGu44jsXjwtdo4eELNoqDpNJrDOVN0oaq2XOqttbEYqqkmfBNGelj2OLXD7CCuiuztiznllBYrrLNytZFB8krCSN7louwJOnW4Br/ANYKqe2jhDm7m06808W5RX+EVTSBo0TN0bKB4dd158Mi3DYJxZ8nvN7wVUS6R1cYr6Rp6BIzRsgHhLSw+JhWmf4oZOPat0bh038v2LP5iYjgwjga84lqC3dt9I+ZrXHQPeBoxnjc4tb9qiHYnw7UUmX9xxjcSZLhiSudMZXfOfFG5zQT4S8ynwghfLtp3isrLThrLez9ncMR3Bm83XgWNc1rGu8DpHtOv/xlTphazUmHcNW2w0I0prfSx00XdLWNDdT4TpqVTtH5nQ8df4RX3f8A0ZJERQNIUDbbOKobNllTYe5Z8ct9rGxyiM9mKeMh8hA6+PJjTgDvFTyoIsxbjza0uVx15W14Gt4pIuy1b8sl3g46d0aytPhiH2ShvkouMuOhbvl/Poa3Q7WGCbZQ09ut2EL2yjpYWQwNL4m7rGtAA0Dj0AaL6qba1w7VScnTYLv0z9Nd2N8bjp3dAVZFF7qj0I8Kt6/sVLzwzqw1mHlvccNNwZiuCqk3JqSeakZuxSscCCdHEgEbzToOhxVYrBdKyx3ygvNveGVdBUR1MDiNQHscHN17o1C6oniNCuaWdeGDg7NPEGH2xiOCCrc+mAGgEMnZxgeJrgPGCraUk+RgvqU44m3k6O4Zu9JiDDltvtC7epbhSx1MXd3XtDgD4eKyCgTYhxZ928rJsPVE2/VWKpMbQXau5CTV7D53KNHcDQp7VElh4OpRqcSCl1CIi8LCtO37/MjDflJ/sioN2SGNk2hcLteNQDVO+0UsxH7wpy2/f5kYb8pP9kVB2yJ/SHwx/e/9JMtEPyzjV/6tfNHQdfLdrdQXa3zW66UVPW0c7dyWCeMPY8dwg8CvqRZzsnP3adypjyzxfC+1GR9gugfLRb5LnQOaRvwl3XpqCCeJBGupBJlXZIzvuFddKbL/ABfWPqnTAttddM7WTeA15F5PztQDuk8dex46jSQ9tCwtvGSFZXBm9NaKqGsZoOOhdyTvs0kJP5qonba2qttxprjQzOgqqWZk0Erelj2kOa4eEEArTH8ceZxaubWvmOx1WRYvCN4hxDhW036nG7FcaKKqa3+qHsDtPs10WUWY7KeVlBERD0IiICtO1P2waDyVH7WZE2p+2DQeSo/azIgJ4y67X2HPJVL7JqzywOXXa+w55KpfZNWeQGu5j4ToMbYOrsO3DsW1DNYpdNTDKOLHjxH9o1HWuf2JLNcMPX2tst0gMFZRymKVh7o6x3QRoQesEFdI1Ee0NlHBj22/de0MjhxHSR6RkkNbVMHHk3HqP9V32HhxGevS1rK3OT2pYuvHXDxL7opQpK2Yntjzww/I86MYKpzj4BSylR5cKOrt1dNQ19NLTVUDzHLFK0tcxw6QQegqS9mSn/8A3ArLq9msdqs1ZVOceDW/gyzier55WOkszR85aJ94h80QEr2ZI3l1NsuYbnYzcmmjnpGEHoAqJWk/aGH7dFRNXK2epRddmWhgpvwklquc7Jmt4lurnP6PFK0rV2/KpDs6rKnukzuWTxN46GURFsOC8OzXqubLIwtoYnAyvP5X/SPD/kvxG1tat3VjRpLLZrjFyeEb9l5RGiwtT74IfOTMR4+j9wCgg3GOn2+Pk4eNai3/ACZ2mnA/I+UAPc+aP2juqy7Q1jAAA1rRoAOAAVBsQZh0EO1lNjxspfbKe8sjdKwl29TxtEDnt06QWNLgOsaBfunZ9qrahGjHaKwW3UlTjBfFF+kX40NVTV1HDW0c8dRTTxtkiljcHNe0jUOBHSCF+ysNoUb5/wCVtBmdg99GBDBe6RrpLZVvGm4/rjcRx3HaAHp04HQ6aGSEXqeHlEZwU4uMtjlbe7XcLJd6q03aklpK6klMU8Mg0cxw6R/+RwPSFKOy9cbncs9MEUFRVSVEFAallKx5/FR8jM9zR4Nd46eE6KftrrJ5uLbO/GmHqVzsQW+H/mYYm6mtgb4B0yNHRpxI7Hjo3SveyJ/SHwx/e/8ASTLTqUotnEdCVGvGL2yvc6DoiLKd00XPfAkeYmWtxw+0RiuAFRb5H6aMqGa7vHqDgSwnqDiucNdS1NDWz0VZC+Cpp5HRTRPGjmPadHNI6iCCF1YVdNqfImTFzpcZYPp2/d1jP+do28PlrQODm/8AyADTT8oAdY43Up45M599bOotcd0bxss4xixfk7aXPlDq61Ri3VbS7V2sYAY49Z3mbp17uvTopTXOvIrMu6ZS44mnno55bfORTXagcNyTRrj2QB00kYS7QHuuadNdRf7COJbHiyxwXvD1yguFDONWyRni09bXA8WuHW0gEKNSGlltpXVSCT3RlkRfx7msaXOcGtA1JJ0ACrNZ813uFHabVVXS41DKejpIXTTyvOgYxo1JP2Bcz8ysTVOOMwbxiWWN4fcaouiiPFzYxo2NnDpIYGj7FO21lnRDic/yfYLqfldAZQLhVQauFVIHdjDHp85ocASRrvHTTgDrsey9s/y2mppsbY7ow2ujIkt1slAPIHqllH9fra38ngT2WgbfD8Cyzl3DdzUVOGy3Zvmyllc/L7BLrjdoOTxBeA2Wqa7pp4hrycXgI1Jd4Tpx3QplRFS3l5Z0adNU4qK8giIvCZCm2ZhLnHk/Pc6eEvrbFMK1m6BvGL5so8Qad8/2YVMMr8US4MzBsmJ4gXCgqmvlaOl0R7GRo8JY5w+1dMrlRU1xt1Tb62Js1LVQvhmjd0PY4FrgfGCVzCxzYKjCuMbvhyq3jJbquSn3nDTfa1x3XeJw0P2rRSeU0cntCDhNVEWty9mp809rK84xgmjrLHhWlbTUErOLHPIcxhB6CC41DwfA3TuqzChzY+wlzZyaoayeLdrL283CUnp5NwAiGvc3AHeN5Uxqqb54N1tFqGp7vmERFA0GEx5iGlwngy74krNDFbqV8+6TpvuA7Fg8LnaNHhKjLY7s9RS5VPxHcXyS3LEdfNcKiWT5z+yLAft3XO/XWibdWP4YbVRZeW+o1qah7ay5hh+ZE38VG7wud2enSNxp6HKccjDTOyZwaaRzDH9xaUHcOo3+Sbv/AG729r4dVZjEPmZVNTuMelfc3JERVmoKou3zhcQ3awYxgjO7UROt9S4dG8wl8f2kOk+xoVulEG2Ha6a45C3mafkhJQS09VA6T8l/KtYdD3S2RzR3ddOtTpvEkZ7uGujJFZNj7F5wvnFRUM8oZQ3xhoJdXaASHjEdOs74Df1yr9LlLSzzUtTFU00r4p4XiSORh0cxwOoIPUQV0uyhxlTY9y8tOJYHMEtRCG1Ubf8A0p28JG+cCR3QQetWVo+Zk7Oq5TgzbERFQdMrTt+/zIw35Sf7IqC9kuURbQmF3uBILqlvD/qpZR/upR2/r5TTXPDGHIZGOqKaKerqGjpaHlrY/wBu4/h4lCWQl7psO5x4Xu1ZII6aOvbHLISAGNkBjLjr1AP1PgC0wX4DiXEl3rPRo6TIiLMds1vNK1fdzLXEtoABfV2uojj4a6PMbt06eA6FcxV1de1r2lrmhzSNCCNQQuXmPLJJhrGt6sErHMNvrpadod0lrXkNPiI0P2q+i90crtKPhkXn2Qb4y9ZFWeMyB89tkloZtOoteXMHmPYpdVJ9ifMOkw3i2swleKpkFDeyw0skjtGsqm8A3wb4OmpPS1o61dhV1FiRstKinSXw5BERQNIREQFadqftg0HkqP2syJtT9sGg8lR+1mRATxl12vsOeSqX2TVnlgcuu19hzyVS+yas8gCIiA0fHOVuEMX3+gv13tjZa2jdq7dO62qaAd1kv9YA6eHhp0cFGmL7BnJiHDFdhbDuC8G4Koa+MwVjoK1r5JIiCC0GNgAa4at+aTxPQrBokUovKRRK2g22uWd8eZSiDZHzAdC901+wzHJoDG1s07gT3HHkhp9mq2/KrKfPfKq41E+Hq3CtwpKkt+U0UtVKYpdOhw1Y0tcASNQfGDwVqEVjqye5XGypxeY5TNGwxbbpiGkmfjbBlBY6uGUckaOvE4qG9ZJa1paPAdT4lnMU0mIY8OmlwTJaKK4Nc0Rmvhe6BrNeyGjCDqs6iywtqNObqQgk3u0tzQoJLBBGN8C5/wCK7dLbanMHDluo5mlssVup5YeUB6i/dL9OrQOAOvHVRT96HjHvosPmy/CrmotKqNbFE7SnN5ll/UrvljlVndl7Rm3WPHeHZrbqXNoa2GWWJjidSW9iHN46nRpAJJJBPFTXgmPF0dpczGdRZqi4CU7j7XFIyMx6DTUPJO9rr0cNNFnUXjk3uW06Kp8k2ERFEtChq25GUNm2gKbMmyVkVJbw2aWe3bnRUSRvjcWHoDDvl2nUddOBAEyovU2iE6cZ4z5BEReEwiIgI5zXyYwPmOTU3eiko7oG7rbjROEcxHDQP1Ba8cNOyBIHQQoTptnPNPA14dc8uMeUgJ+dvufTPkA6GuZo+OQcT846a8dO5bJFNTa5FFS2pzeprn8CvdBVbVtLE2mmtuFK5zTumqmdGC7q3iGPaPD80eJfHecq89swWOpMd5h221WmQ9lRWyMuBGnFrmtawOH5z3cVZBE19Eed2T5Sk2vmRplVkjgTLx7Ky3UDrhdm8Rca7SSVh0I/BjQNj6SNWjXQ6ElSWiKLbe5dCEYLEVgIiLwkEREAVZtoLIW+Y4zhob/ZIoGWqvZAy7TGZrHxFrtxz2tPzjyYbpoOlqsyilGTi8oqq0o1Y6ZH50sENLTRU1PG2OGFgjjY3oa0DQAfYv0RFEtCjXMifOequdVasB27DVBQOjaIrvX1TnyalvZFsQaQ1zXdG8Hgga9egkpF6ngjOOpYzgpxXbKuY14rp7pe8YWOouNTIZJ5XSTyl7iekuLAT+xb3lfl3nxlhCbdZr3hS+WPfL22+rnmbuE8XGM8n+D1OvDUt1OumpKsYik6jfJmeNnTi8xyn8zB4LrsTV9slkxVYaSzVrJixkVNXfKWSM0BD97dbu8SRunua9aziIoGlLCMDjitxTQ2qOTCVio7zXPmDHRVVb8mZGwg6v13TvaHTseB4+BQpmpl7nxmdRMtd3vGDrNZeVD30VJNO5zyOLS9xjO/oeIALRrx01AViUUlLBXUpKpybeCmX3oeMe+iw+bL8K2/LPJ3O7K+vmnwriXC1ZRT6GooauWcRSu6Nd0R9i4D8oOB7uvQrPIpOpJ7lMbKlF5jlP5mtYEuOMq6KrZjDDdDZ5oXMED6Sv8AlDKgEHeOm6CzQgdPTr4FgcZ0GclTdatuFsQYRobY/QUxqaKZ1RHwGup1LCddeOmngUhooZNDhlYbZUPEmy9mNiS+VV7vmNrNXXGrfvzzyCXVxAAHQzQAAAADgAAAsd96HjHvosPmy/Crmop8WRmdjRfNr7kH4Lwdn/hi0xWuLHWFrnSwMDIRcKaaR0bQNAN9oa4j84lTTbRWNt1M24yQSVohYKh8DCyN0mg3i1pJIbrroCSQOsr90UG8miFNQ2YUHZ5bO1qzGxKcS0N8fZLnLG1lV/yominLRo1xG80tdpoCdSNGjhrqTOKIpNPKPalONRaZIp5U7H+IWtf8mxla5CD2AkpZGajXr0J04eNSjgzBm0DhihjoGY/w1daaJobGy5U8srmgdW+AHn7SVOSKTqN7lMbSnB5jlfU8QcryEfLlhl3RvlgIbvacdNerVe0RQNIREQFadqftg0HkqP2syJtT9sGg8lR+1mRATxl12vsOeSqX2TVnlgcuu19hzyVS+yas8gCIiAIi0bOvMm25YYTjvtfRyVz5qltNBTRyBjpHEFxOuh0ADSf2DrXqWeRGUlFansbyiq+3bBs+8N7BFeBrxIrmH/sVl7TX0l1tdJc6CZs9JVwsngkb0PY9oc0jxgheuLjuQp16dXwPJ9KIiiWhF8OILi20WG4XZ8RlbRUstQYwdC8MaXaa9WuirZ9+FaO8eu/x7PgUlFy2KqlenS8bwWhRRzkVmvbs1bRca2jtsttmoKhsUkEkwkJa5urX6gDgSHD9VSMvGmnhk4TU1qjsEVZ7rtdWKkulXS02EqusghnfHHUMrmhsrQ4gPA3eAIGv2resjM8aLNO/V9ppcPVFsdR0vygySVIkDhvBumgaO6pOEkslUbqlKWlPmS8iIoF4RRNntnXR5VXO2UVVYKi6GvhfK10dQI9zdcBodWnXpUb/AH4Vo7x67/Hs+BTUJNZRRO6pQemT5loUVX27YNn3hvYIrwNeJFcw/wDYt5y32kcAYxu8Nnm+W2KvncGQCva0RSvOujWyNJAP527qSANSdEdOS8jyN1Rk8KRM6IigaAiKvOO9qK2YUxldsNy4QrKp9tqn07pm1jWh5adNQN3gvVFy2K6lWFNZk8FhkWLwheGYiwnZ8QRwOp2XOhgrGxOdvGMSRteGk9em9pqsovCaeVlBF890qhQ2yqrSwvFPC+UtB03t1pOn7lWb78K0d49d/j2fApKLlsV1K8KXjeC0KKr334Vo7x67/Hs+BPvwrR3j13+PZ8C94cuhV3yh6i0KKL8hc4aTNj7tfJbHPa/uVyG9ys4k5TleU000A005P96lBRaaeGaITjOOqOwRFCWcu0HQZbY0dhqpwzU3F7aeOflo6psY0frw0LT3ESb2PKlSNNZkybUUe5IZq2bNOx1ddb6Z9BV0c3J1NHLIHvYCNWPBGmrXaHjoOLSOpSEjTXJnsJqa1R2CKBs1tpG3YBx9csJT4Vq66Sg5LWdlW1gfvxMk6C06ab+n2KYcE31mJ8H2jEUVO6mZcqOOqbC528WB7Q7Qnr01RxaWWRjWhOTinzRmERYLH+Io8I4LuuJZaV1Wy3U7p3Qtful4HUDodF4TbSWWZ1FV778K0d49d/j2fAn34Vo7x67/AB7PgU+HLoZu+UPUWhRVe+/CtHePXf49nwLfMj8+aHNHFlVh+lw5U2x9PQvrDLJUtkDg2SNm7oGj6TXXwI4SXMlG6pTelPmTKiIoGgIvzqp4aWmlqaiRscMLDJI93Q1oGpJ+xVlm2wLK2Z7YsFV74w4hrjWsBcOo6bvBSUXLYqqVoUvG8FnkUf5HZo2zNPDtZdKGhlt01HU8hNTSyh7gC0Oa/UAcDqR0dLSpAXjWOTJxkprVHYIiLwkEUG5vbRVvy7xxU4WqML1VwkgijkM8dW1gO+0O00LT0aqSsqcYQ4+wDbcWwUMlDHX8rpA+QPLNyV8fSANddzX7VJxaWSqNaEpOCfNG0IiKJaEREBWnan7YNB5Kj9rMibU/bBoPJUftZkQE8Zddr7Dnkql9k1Z5YHLrtfYc8lUvsmrPIAiIgCo/tv4wN7zNgw1Ty71HYacMeB0GokAc8+HRvJjwEOVysY36kwxhS6Yhr9fk1upZKh7QeLt0aho8JOgHhK5xYYt1zzJzTpKGd75K6/XPfqZGdLQ95dK8a9TW7zvEFdSXPJz+0JvSqa3Z+mNsBXTC2EcJ4irAeQxFRyVDGkfiy150H60bonj849xW52KcZHEWVrrBVSB1bh+b5ONTqXU79XRE+Ls2eJgWW2p8EQ37IyspbdStE1hYyto426jdZE3R7Rp/8RfoOsgeNVc2TMZDCOcNvjqZiygvA+51RqTuhzyOScR0cJA0a9Qc7wqTeuBRGPdbhLyf89zoGiIs51zA5i9r7Efkqq9k5cy7Hbqi73qhtNIAaitqY6eIH+u9waP3kLppmL2vsR+Sqr2TlzsyWY+TOHBjWMc4i/UTtANeAnYSfsAJV9HZnK7QWZwRKOw1iP7l5rVNhlkDYb1QuYxvdmi/CN9Tlf2q12d2IzhTKfEl9ZLyU0FC9lO7uTSfg4z57mqj+Id/K7aQqZommKGz30VDGMHTTOeHhv2xO0+1T9t4YlbT4CsWHqabU3WsNS8sOodDE3oPgLpGEfmpOOZJ9RQqunQnF7x/nuVBht1RLZam7NA+T01TDTvP/XK2Vzf3QvVhdgTtg4g8lD2rFpNTh19Bskw350JL7pi6N++G/wDoxU88bdT+eZB9q3bYE7YOIPJQ9qxTm8xZmt4aa0C5qIiyneKff8QD+dGFv0Kf+NqwGzVkfh3M/CNxvF4ut1o5qWvNMxlI6MNLRGx2p3mk66uKz/8AxAP50YW/Qp/42qOcmM8b7lfh+ss1qs9troqqqNS59SX7wcWNboN0jho0LTHOjkcWq6aunxNv+ieZdkTBJjcIsS4ha/TsS4wuAPi3Br+1VfziwLVZc49rcL1NW2tbC1ksFQ1m5ysbxqCW6nQ9II1PEFS7U7XWN3QObT4bw9FKfmveJnAfZvjX9qi22tu+cOanKYgxJbLdWXOUGasrpBFFG0aNDI28N5wGgawHjpxPSV7DUvERruhNJUlzLz7Pl+r8S5M4ZvF0MjqyWlMcr5B2Uhje6PfPd3gwO169VvixuFrLQYcw5b7Da2FlFQU7IIQTqS1o01J6yeknulZJZnudqCaikwube0D27MYeVZv4l0kXNvaB7dmMPKs38Sto7mDtLwL5l+Mmu1BgvyBQ/wCnYtsWp5NdqDBfkCh/07Ftiqe5up+FGNxX/Ne7foU38BXMjB1shvWLrNZ6iSSOGvr4KaR7NN5rXyNaSNeGuhXTfFf817t+hTfwFcwcPXOWy4gt15gjZJLQVUVSxj9d1zmPDgDp1ahXUdmc3tHGqGS4n3ouBe+PEfnw/wDjT70XAvfHiPz4f/Go+++8xj3r2HzpfiT77zGPevYfOl+JMVBxLPp7lh8lcorFlX91vuLcrlW/dTkeV+Vlh3eS5TTd3Wjp5Q669wKRlHWz3j+4Zk4AOI7nRUtHOK2Sn5On3t3RoaQeyJOvZKRVTLOeZ0aWjQtGwVEttzt4SeTaf/uV7VRLbc7eEnk2n/7lZR8Rl7Q/K+poeSuP63LjHtHiGn5SWk/E19Mw/j4HfObx6xwcPC0dWq6P2e40V3tVLdLbUMqaKrhbNBKw8HscNQR9hVBce5YupcksI5k2eH/l6im5C7sbr2EnKvbHN4ncGHo4hvTvFShsSZoclK7La9VHYPLprRI8jRrvnPg+3i5vh3h1gKdRallGezqOlLhz2exFm13/AEh8T/3T/SQq6eRPaYwd5GpvZhUs2u/6Q+J/7p/pIVdPIntMYO8jU3swo1PAidp/UVPr7m6LDY3w9S4swlc8N1s00FNcIDBJJDpvtB6xqCNfsWZRUnSaTWGVz+9FwL3x4j8+H/xqrmc2FaLBOZl5wtbqioqKWgkjbHJOQXu3o2POugA6XHqXS9c8Nqrt/wCKv7aH2EavpSbfM5d9Qp04JxWOZK+T+zZhLGeWtlxPcL5fKeqr4XSSRwOiDGkPc3hqwnoHdUw5O5F4byxxNU36z3a7VlRUUTqNzKt0ZYGuex5I3Wg66xj9pX3bL/aFwp+iv9q9SSq5Tllo10LemoxklzwERFA1EL7Y2MDhjJ+qt1PIW1t9k+QR6EaiIjWY+IsG5/8AYFTjA+A7pirC2LL/AEQ/AYdoWVUg/rkvGo8QjbK/9QDrW/7Z2MOcmbcloppi+hsEXyRoBBby5O9M4eHXdYf7NWM2TcFw2LI+jFdTtdNiAOrqlruIdFI0Njb4jGGnTuuK0J6IHJnHvNw15L+e5XTYxxlzazYZZqmXcor/AB/JHanQCcauhPj13mD+0V71zKx9Y67L/My52aKWSGptFfrSy/lboIfDJ4y0sd9q6J5Z4op8Z4Cs2JqYtArqZr5GtOojlHYyM/VeHD7FGqv7i3s+bSdN7o2JERUnRKDbZvb6un6LTeyarRbIn9HjDH97/wBXMqu7Zvb6un6LTeyarRbIn9HjDH97/wBXMr5+BHLtv6qf19yV0RFQdQIiICtO1P2waDyVH7WZE2p+2DQeSo/azIgJ4y67X2HPJVL7JqzywOXXa+w55KpfZNWeQBERAVu27sYfc7BltwbTPPLXeb5RUgdUERBAP50haR/ZlVQwFi684IxFHiCwSQRXCKN8ccksLZQwOGhIDhoDpqNe4Stn2j8Yc9c3rzc4ZeUoqaT5DRHq5KIkajwOdvv/AFlbDI7JnB1DlZYhiXCdpuF3qKcVNVLV0jXyNdJ2YYd4ajdaWt07oK05UI8zjOMrmu3B4wVtm2ls2Jonwy3agfG9pa5pt0RBB4EHgoeikfFKyWJ7mSMcHNc06FpHQQeorpR/JNll3hYc9Hx+5Vw21cs7LhuiseKMMWajtlG57qGsipIRGzfOr43bo4akCQE+Bo7iQnHOEhcWtVR1ylnBZPJnFzMc5Z2XEe801E9OGVYHDdnZ2Mg06hvAkeAhbgqi7BeMuQuV4wLVS6MqW/dCiB+kaA2Vo8JbuH9Qq3SonHS8HStqvFpqRgcxe19iPyVVeycufOz927MH+VYf4l0GzF7X2I/JVV7Jy5+bO8T5s78IMZpqLnG/j3G9kf3Aq2l4WY7382BI+3bYfufmhb75HGGx3W3tD3afOlicWu9QxKK8zMb1WNG4cbUcqPuNZYLb+Edryj49d6Twl2o1J48Farbsw/8AdHLC336OJrpbRcAHvPS2GYbrtPG8RKp+UGH+dOZ+HLC6JssVVcIhOx3QYWnek9RrlOm0456GW6g1WcV/dgsptB2Hmxsh4ZsZjEclLLRCZoGn4VzHuk9dzlqWwJ2wcQeSh7VilvbdifJkg97dNIrnTvd4uyb/AJkKJNgTtg4g8lD2rFBPNNmmcdN1FLoXNREVB1Cn3/EA/nRhb9Cn/javy2S8psDY/wAD3S6YptUtZVU9yMEb2VUkQDOSY7TRjgDxceK/X/iAfzowt+hT/wAbVD+W+bmN8vbTUWvDFfT09LUT/KJGyUrJCX7obrq4dxoWmKbhyOLVnCF03NZX/Rb+XZoyhewtbYKuMn8ptxn1H7XEKsO0/lVbMr8S26Oy189Rb7nC+WOKoIdLA5hAIJAGreyGh016QddNT+0m0xm66NzW3yjYSCA5tvh1b4Rq0j9qjvEmIMWZgYlZWXisrr5dp9Iomhm84jqZHGwaAdJ3WgcST0kpCMk+bPLitQnHEI8y4WxLjG64ky7rrRdp5Kl9kqGQ080h1dyD26tYT0ndLXAeAgdSnxRNstZc1mXeXPI3dgjvFzm+V1kYIPIjQBkeo6SANT/1OcNSOKllUTxqeDq26kqUVLcLm3tA9uzGHlWb+JdJFzb2ge3ZjDyrN/ErKO5k7S8C+ZfjJrtQYL8gUP8Ap2LbFqeTXagwX5Aof9OxbYqnubqfhRjcV/zXu36FN/AVzMwJQUt1xxYbXWsMlLWXKngmYHFpcx8rWuGo4jgTxXTPFf8ANe7foU38BXL20V9TartR3SieGVVHOyohcWggPY4OadD08QFdR2Zze0caoZL6fe1ZQd7tT6Rn+NPvasoO92p9Iz/GqzffNZuf+80Po+L3J981m5/7zQ+j4vcmip1HebX0fZF2cA4Nw/gWwmyYapH0lCZnTcm6Z0h33AAnVxJ6gtgVbtk3NrG2YWLrvbsT19PU09LQCeJsdMyMh/KNbrq0ceBKsiqpJp8zoUKkZwTguQVEttzt4SeTaf8A7le1US23O3hJ5Np/+5To+IzdoflfUsxs9WyhvWzbh+03OnZU0VZb5YZ4njg5jpHghUvzWwbd8qsy5bWyeZjqWZtXa60cHSR72scgI6HAjQ9xzSrubL/aFwp+iv8AavXwbT2WTcxcAvdQQ71+tQdUW8tA1l4dnDqepwA06OyDerVIz0yZGtQ4tCLW6SKQZpYtmx1jerxTUwNgqa2CmE7GjRvKx08cby0dTS5hIHUCF0DyJ7TGDvI1N7MLmvIx8cjo5GOY9pLXNcNCCOkELpRkT2mMHeRqb2YU63JIo7PblUk2boiIs51wueG1V2/8Vf20PsI10PXPDaq7f+Kv7aH2Eauo+I5/aX5a+ZcbZf7QuFP0V/tXqSVG2y/2hcKfor/avUkqqW7NlH8uPyQWv5jYmpcG4GvGJ6vdMdvpXSNa46CSTojZ+s8tb9q2BVf288Y/JrNZ8D0suklY/wCX1jQePJMJbGD4C7ePjjC9hHU8Ea9Th03IqRcKupuFfUV9ZM6apqZXTTSO6XvcSXE+MklS1TbSea1NTRU1PdbfHDEwMjY23RANaBoAOHcW27FWW9oxTW3zEeJLTTXK3UjG0dNDVRCSJ0ztHvdoetrQ0f8A2Kzn8k2WXeFhz0fH7lfOcU8NHLt7arKOuMsZOe2YGMr5jrEBv2IZYJq8xNhdJFC2MOa3XTUN4a8dNe4ArL7BeMuVoLzgSrlJfA77oUIcdewdo2Vo7gDtx2n/AFuKkrNfJTBV2y6vdHh7CNnoLv8AJXSUU1LSMjk5VnZNaHAdDi3dPgcVSvJzF0mBsyrLiQPc2CmqA2rA1O9A/sZBoOnsSSPCB3Eypxwhpna1lKTzk6YIvMUjJYmSxPa+N7Q5rmnUEHoIXpZjtFBts3t9XT9FpvZNVotkT+jxhj+9/wCrmVXds3t9XT9FpvZNWGwTnpmLg7DFJhuxXOkht1Hv8ix9HG8jfe57uyI1PZOK0uLlBJHFhWjRuJyl8fc6JIqDffNZuf8AvND6Pi9ykjZtztzBxtmvQ4fxBcqWegmgne9kdJHGSWxkjiBr0hVOlJLJthfU5yUVnmWxREVZtK07U/bBoPJUftZkTan7YNB5Kj9rMiAnjLrtfYc8lUvsmrPLA5ddr7Dnkql9k1Z5AF/Hta9jmOGrXDQjuhf1EBpYynyyB15g4c9Hx+5boOA0CIvc5IqMY7IL4L/ZrTf7a+2Xu20txopCHPgqYhIxxB1BIPDgV96Lwk1nc1ey5d4EslzhulnwhZKCugJMVRT0bGSM1BadHAajUEj7VtCImcniio7I/Oqp4KullpamJk0EzDHJG8ate0jQgjrBC1m05cYBtFyguVrwdY6Ktp3b0M8FExj2Ho1BA1C2pEyHFPm0fFe7TbL5a5rXeaCmuFDPpytPURh8b9HBw1aeB0IB8YCwtjy9wLYrpDdLNhGyW+uh3uSqKejYyRm80tOjgNRqCR4iVs6L3J44pvLRj8QWS0YgtrrbfLZSXKic4OdBUxCRhI4g6HhwXwYZwXhLDNVLVYew3arVPKzk5JKSmbG57dddCQOI1AWfRMnulZzgIiLw9MFibB2FMTzQzYiw7bLtJA0tidV0zZSwE6kDUcFiP5Jssu8LDno+P3LdEXuWRcIt5aNL/kmyy7wsOej4/cs7YcLYZsD3PsWHLPanP+caKijhLvHuAarLomWFCK2QREXhILU7nlrl9c7hPcLjgyxVdXUPMk081Exz5HHpJJGpK2xEzg8cVLdH40FJS0FDT0NFTx01LTRNhghjaGsjY0ANa0DoAAAAX7IiHp4nijnhfDMxskcjS17XDUOBGhBWnfyTZZd4WHPR8fuW6IvU2iLjGW6NL/kmyy7wsOej4/cn8k2WXeFhz0fH7luiJqZ5w4dEYDDOC8JYZqparD2G7Vap5WcnJJSUzY3PbrroSBxGoCz6IvCSSXJBa5iHAeC8Q3E3G+4Vs9zrCwMM9VSMkfujoGpGugWxomcBxT5M+Sz2y32e2w2y1UUFFRQDdiggYGMYNddABwHElfWiIe7Go12WOXdfWz11ZgjD9RU1EjpZpZKCMuke46ucTpxJJJJWzW2io7bQQW+300VLSU8YjhhiaGsjYBoGgDoAC+hF7lkVGK5pBEReEgtXvOXWA71c5rnd8H2SurZyDLUT0bHveQABqSNTwAH2LaETODxxUt0fJZ7Zb7PbYbZaqKCiooBuxQQMDGMGuugA4DiSvrREPdgtcxDgPBeIbibjfcLWi51hYGcvVUrJH7o6BqR0LY0TODxxT5MxuHbDZMOW82+w2qjtdIXmQw0sLY2Fx01doOvgOPgWSRECSXJBadPlZltPPJPNgXD0ksji973UEZLiTqSeC3FF6ng8cVLdH40VLT0NFBRUcEcFNTxtihijbo1jGjRrQOoAABfsiLwka1f8AYIv9yfc73hOzXGteA189TSMke4AaAEka8Avg/kmyy7wsOej4/ct0Re5ZB04PdGl/wAk2WXeFhz0fH7l99gwBgiwXJlzsmE7Nbq1gLWT01IyN7QRoQCBrxC2VEywqcFsgiIvCZWnan7YNB5Kj9rMibU/bBoPJUftZkQE8Zddr7Dnkql9k1Z5aLl9jHCMeAsPRyYqsbHttdM1zXXCIEERN1BG8s5z0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgM8iwPPTB3fZYfSMXxJz0wd32WH0jF8SAzyLA89MHd9lh9IxfEnPTB3fZYfSMXxIDPIsDz0wd32WH0jF8Sc9MHd9lh9IxfEgIH2p+2DQeSo/azIsVtPYlw5VY9oZKW/2qdgtcbS6OsjcAeVl4agogP//Z" alt="Inovar Ambiental">
     <div class="tit">Inovar Saúde Ambiental<small>Sistema de gestão interna</small></div>
+    <button type="button" id="menu-toggle" aria-expanded="true" aria-controls="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span id="menu-toggle-rotulo">Recolher menu</span></button>
     <button class="sair" id="sair">Sair</button>
   </header>
-  <nav id="menu"></nav>
+  <nav id="menu" aria-label="Navegação principal do CRM"></nav>
   <main>
+    <p id="caminho-tela" aria-label="Onde você está"></p>
+    <div id="busca-global-caixa">
+      <input id="busca-global" type="search" autocomplete="off" placeholder="Buscar cliente, CPF ou CNPJ, número da OR ou produto" aria-label="Busca global">
+      <p class="atalhos-dica">Atalhos: Ctrl+K ou barra focam a busca, setas navegam nos resultados, Enter abre, Esc fecha.</p>
+      <div id="busca-global-resultados" role="listbox" aria-label="Resultados da busca"></div>
+    </div>
     <div class="card periodo" id="filtro-periodo">
       <div class="campo-data"><label for="periodo-de">Filtrar por data, de</label><input id="periodo-de" type="date"></div>
       <div class="campo-data"><label for="periodo-ate">Até</label><input id="periodo-ate" type="date"></div>
@@ -293,8 +378,9 @@ html.retorno-email body{background:#1e5c2e}
     </section>
 
     <section id="sec-clientes">
-      <div class="topo"><h2>Clientes</h2><input class="busca" id="busca-cliente" placeholder="Buscar cliente"><button class="btn peq" data-novo="cliente">Novo cliente</button></div>
+      <div class="topo"><h2>Clientes</h2><input class="busca" id="busca-cliente" placeholder="Buscar cliente, CPF ou CNPJ"><button class="btn peq" data-novo="cliente">Novo cliente</button></div>
       <p class="desc">Pessoa física e jurídica, com ocorrência registrada no cadastro.</p>
+      <div class="ordenacao"><span>Ordenar por</span><button type="button" data-ordenar="clientes:nome">Nome<span data-seta></span></button><button type="button" data-ordenar="clientes:criadoEm">Cadastro<span data-seta></span></button></div>
       <div id="lista-clientes"></div>
     </section>
 
@@ -412,6 +498,7 @@ html.retorno-email body{background:#1e5c2e}
     <section id="sec-contratos">
       <div class="topo"><h2>Contratos e serviços avulsos</h2><input class="busca" id="busca-contrato" placeholder="Buscar contrato ou cliente"><button class="btn peq" data-novo="contrato">Novo registro</button></div>
       <p class="desc">Cliente de contrato e cliente de serviço avulso na mesma aba, todos juntos.</p>
+      <div class="ordenacao"><span>Ordenar por</span><button type="button" data-ordenar="contratos:inicio">Data<span data-seta></span></button><button type="button" data-ordenar="contratos:cliente">Cliente<span data-seta></span></button></div>
       <div class="topo" id="filtro-contratos"></div>
       <div id="lista-contratos"></div>
     </section>
@@ -419,6 +506,22 @@ html.retorno-email body{background:#1e5c2e}
     <section id="sec-ordens">
       <div class="topo"><h2>Ordens de Repasse</h2><a class="btn sec peq" style="text-decoration:none" href="app-profissional/">App do profissional de campo</a><input class="busca" id="busca-or" placeholder="Buscar OR, contrato ou cliente"><button class="btn peq" data-or-novo-tipo="contrato">Nova OR de contrato</button><button class="btn sec peq" data-or-novo-tipo="avulso">Nova OR de serviço avulso</button></div>
       <p class="desc">Controle total da OR ligada ao contrato ou ao serviço avulso: produtos do estoque, confirmar, fechar, documentos e envio para o e-mail cadastrado do cliente.</p>
+      <div class="card" style="padding:16px;margin:0 0 14px">
+        <h3 style="margin:0 0 6px">Vincular prestador às ORs em lote</h3>
+        <p class="desc" style="margin:0 0 10px">Escolha a equipe ou o período das ORs e o profissional que vai receber o vínculo. Primeiro confira quantas ORs serão afetadas, depois aplique. O prestador passa a ver essas ORs no aplicativo dele.</p>
+        <div class="grade">
+          <div><label for="lote-equipe">Equipe das ORs</label><input id="lote-equipe" list="lista-equipes" placeholder="Nome da equipe, como está nas ORs"><datalist id="lista-equipes"></datalist></div>
+          <div><label for="lote-profissional">Profissional vinculado</label><select id="lote-profissional"><option value="">Carregando profissionais...</option></select></div>
+          <div><label for="lote-de">Data do serviço, de</label><input id="lote-de" type="date"></div>
+          <div><label for="lote-ate">Até</label><input id="lote-ate" type="date"></div>
+        </div>
+        <div class="acoes">
+          <button class="btn sec peq" type="button" id="lote-conferir">Conferir quantas ORs</button>
+          <button class="btn peq" type="button" id="lote-aplicar" disabled>Aplicar vínculo</button>
+        </div>
+        <p class="meta" id="lote-msg" style="margin-top:8px"></p>
+      </div>
+      <div class="ordenacao"><span>Ordenar por</span><button type="button" data-ordenar="ordens:data">Data<span data-seta></span></button><button type="button" data-ordenar="ordens:cliente">Cliente<span data-seta></span></button><button type="button" data-ordenar="ordens:numero">Número<span data-seta></span></button></div>
       <div class="topo" id="filtro-ordens"></div>
       <div id="lista-ordens"></div>
     </section>
@@ -510,9 +613,26 @@ html.retorno-email body{background:#1e5c2e}
       <h3 style="margin:18px 0 10px">Acessos criados</h3>
       <div id="lista-acessos"></div>
     </section>
+
+    <section id="sec-auditoria">
+      <h2>Auditoria</h2>
+      <p class="desc">Registro de quem alterou o quê no sistema, visível só para o ADM. Mostra 200 registros por página, do mais recente para o mais antigo.</p>
+      <div class="card" style="padding:16px;margin:0 0 14px">
+        <div class="grade">
+          <div><label for="aud-tabela">Tabela</label><input id="aud-tabela" list="lista-tabelas-aud" placeholder="Todas as tabelas"><datalist id="lista-tabelas-aud"><option value="clientes"></option><option value="ordens_servico"></option><option value="contratos_os"></option><option value="produtos"></option><option value="contas_receber"></option><option value="profiles"></option><option value="funcionarios"></option></datalist></div>
+          <div><label for="aud-de">De</label><input id="aud-de" type="date"></div>
+          <div><label for="aud-ate">Até</label><input id="aud-ate" type="date"></div>
+        </div>
+        <div class="acoes"><button class="btn peq" type="button" id="aud-filtrar">Filtrar auditoria</button></div>
+        <p class="meta" id="aud-resumo" style="margin-top:8px"></p>
+      </div>
+      <div id="lista-auditoria"></div>
+      <div class="acoes" id="aud-paginacao"></div>
+    </section>
   </main>
 </div>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <dialog id="modal"><h3 id="modal-titulo"></h3><form id="modal-form" method="dialog"></form></dialog>
 <dialog id="modal-or" class="grande" aria-labelledby="modal-or-titulo">
  <div class="topo"><h3 id="modal-or-titulo" style="flex:1">Ordem de Repasse</h3><button class="btn sec peq" type="button" id="modal-or-fechar">Fechar visualização</button></div>
@@ -587,6 +707,8 @@ function renderPeriodo(){
  if(document.activeElement!==$("#periodo-de"))$("#periodo-de").value=periodo.de||"";
  if(document.activeElement!==$("#periodo-ate"))$("#periodo-ate").value=periodo.ate||"";
  if(document.activeElement!==$("#periodo-status"))$("#periodo-status").value=periodo.status||"todos";
+ const presetAtivo=!periodo.de&&!periodo.ate?"tudo":periodo.de===iso(hoje)&&periodo.ate===iso(hoje)?"hoje":periodo.de===emDias(-6)&&periodo.ate===iso(hoje)?"7":periodo.de===emDias(-29)&&periodo.ate===iso(hoje)?"30":periodo.de===iso(hoje).slice(0,8)+"01"&&periodo.ate===iso(hoje)?"mes":"";
+ $$("[data-periodo-preset]").forEach(b=>{const ativo=b.dataset.periodoPreset===presetAtivo;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo)});
  $("#periodo-rotulo").textContent=(periodoAtivo()||(periodo.status&&periodo.status!=="todos"))
   ?`Filtro ativo: ${periodo.de||periodo.ate?("de "+(periodo.de?fmtData(periodo.de):"início")+" até "+(periodo.ate?fmtData(periodo.ate):"hoje")):"todas as datas"}, status ${periodo.status==="todos"?"todos":periodo.status}. Vale para o dashboard, as listas com status e o controle de serviços. Registro sem data fica fora quando há filtro de data.`
   :"Sem filtro de data e status, mostrando tudo. Os filtros valem para o dashboard, as listas com status, o controle de serviços e os relatórios de WhatsApp.";
@@ -688,16 +810,40 @@ const abas=[
  ["contratos","Contratos","M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"],
  ["ordens","Ordens de Repasse","M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"],
  ["acessos","Acessos","M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"],
+  ["auditoria","Auditoria","M12 8v4l3 3M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z"],
  ["whatsapp","WhatsApp","M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"]
 ];
-$("#menu").innerHTML=abas.map(([id,nome,p])=>`<button data-aba="${id}">${icone(p)}${nome}</button>`).join("");
+$("#menu").innerHTML=abas.map(([id,nome,p])=>`<button type="button" data-aba="${id}" title="${nome}">${icone(p)}<span>${nome}</span></button>`).join("");
+function aplicarEstadoMenu(){
+ const recolhido=localStorage.getItem("inovar-crm-menu")==="recolhido";
+ $("#app").classList.toggle("menu-recolhido",recolhido);
+ const btn=$("#menu-toggle");
+ if(btn){btn.setAttribute("aria-expanded",String(!recolhido));$("#menu-toggle-rotulo").textContent=recolhido?"Abrir menu":"Recolher menu"}
+}
+aplicarEstadoMenu();
+document.addEventListener("click",e=>{
+ if(e.target.closest("#menu-toggle")){
+  const recolhido=$("#app").classList.contains("menu-recolhido");
+  localStorage.setItem("inovar-crm-menu",recolhido?"aberto":"recolhido");
+  aplicarEstadoMenu();
+  window.inovarLog&&inovarLog("menu lateral: "+(recolhido?"aberto":"recolhido"));
+ }
+});
+function ehAdmAtual(){return window.__inovarPapel==="admin"||window.__inovarPapel==="admin-demo"}
+function atualizarMenuAuditoria(){const b=document.querySelector('#menu [data-aba="auditoria"]');if(b)b.style.display=ehAdmAtual()?"flex":"none"}
+atualizarMenuAuditoria();
 let abaAtiva="inicio";
 function abrirAba(id){window.inovarLog&&inovarLog("aba: "+id);abaAtiva=id;
+ if(typeof atualizarCaminho==="function")atualizarCaminho(id==="inicio"?["Início"]:["Início",NOMES_ABAS[id]||id]);
+ if(typeof atualizarBotoesOrdenacao==="function")atualizarBotoesOrdenacao();
  $$("section").forEach(s=>s.classList.toggle("ativa",s.id==="sec-"+id));
- $$("#menu button").forEach(b=>b.classList.toggle("ativo",b.dataset.aba===id));
+ $$("#menu button").forEach(b=>{const ativo=b.dataset.aba===id;b.classList.toggle("ativo",ativo);if(ativo)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
  window.scrollTo({top:0});
  render();
  if(id==="acessos"&&typeof renderAcessos==="function")renderAcessos();
+ atualizarMenuAuditoria();
+ if(id==="ordens"&&typeof carregarProfissionais==="function")carregarProfissionais().then(()=>{if(typeof preencherSelectsProfissionais==="function")preencherSelectsProfissionais();if(abaAtiva==="ordens")render()}).catch(()=>{});
+ if(id==="auditoria"&&typeof carregarAuditoria==="function")carregarAuditoria();
  if(typeof garantirListaDaAba==="function")garantirListaDaAba(id);
 }
 $("#menu").addEventListener("click",e=>{const b=e.target.closest("[data-aba]");if(b)abrirAba(b.dataset.aba)});
@@ -751,8 +897,10 @@ function filtroStatusServidor(){
  return[];
 }
 const mapCliente=c=>({id:c.id,idIpragas:c.id_ipragas||"",nome:c.nome||c.cliente||"",tipo:c.tipo||"PJ",
- doc:c.doc||c.documento||c.cpf_cnpj||"",tel:c.tel||c.telefone||"",email:c.email||"",
- endereco:c.endereco||"",ocorrencia:c.ocorrencia||c.observacoes||"",criadoEm:(c.criado_em||"").slice(0,10)});
+ doc:c.cpf_cnpj||c.doc||c.documento||"",tel:c.tel||c.telefone||"",email:c.email||"",
+ endereco:c.endereco||"",logradouro:c.logradouro||"",numero:c.numero||"",complemento:c.complemento||"",
+ bairro:c.bairro||"",cidade:c.cidade||"",uf:c.uf||"",cep:c.cep||"",
+ ocorrencia:c.ocorrencia||c.observacoes||"",criadoEm:(c.criado_em||"").slice(0,10)});
 const mapProduto=p=>({id:p.id,nome:p.nome||"",tipo:p.tipo||p.categoria||p.grupo_quimico||"",
  aplicacao:p.aplicacao||p.modo_aplicacao||"",validade:(p.validade||"").slice(0,10),
  estoque:Number(p.estoque||0),minimo:Number(p.minimo||p.estoque_minimo||0),unidade:p.unidade||"un",
@@ -764,19 +912,22 @@ const camposDocOrdem=r=>({garantia:(r.garantia||"").slice(0,10),infestacao:r.inf
 const mapOrdemContrato=c=>({id:"contrato-"+c.id,idServidor:c.id,tabelaServidor:"contratos_os",tipoCadastro:"contrato",numero:c.id_ipragas||"",contratoId:c.id,
  cliente:c.cliente_nome||"",contratoRotulo:"Contrato · "+(c.tipo_servico||c.reservatorio||"Pragas"),
  pragas:c.tipo_servico||c.reservatorio||"",data:(c.data||"").slice(0,10),hora:c.hora||"",horaFim:"",
- emissao:(c.data_emissao||"").slice(0,10),equipe:c.equipe||"",status:/fechad|conclu/i.test(c.status||"")?"fechada":/confirm/i.test(c.status||"")?"confirmada":"aberta",
+ emissao:(c.data_emissao||"").slice(0,10),equipe:c.equipe||"",profissionalId:c.profissional_id||"",status:/fechad|conclu/i.test(c.status||"")?"fechada":/confirm/i.test(c.status||"")?"confirmada":"aberta",
  descricao:c.descricao||"",obs:c.obs||"",valor:"",produtos:[],fotos:[],...camposDocOrdem(c)});
 const mapOrdemAvulsa=o=>({id:o.id,idServidor:o.id,tabelaServidor:"ordens_servico",tipoCadastro:"avulso",numero:o.id_ipragas||o.numero||"",contratoId:"",
  cliente:o.cliente_nome||"",contratoRotulo:o.origem==="caixa-dagua"?"Serviço avulso · Caixa d'água":"Serviço avulso · Pragas",
  pragas:o.tipo_servico||o.reservatorio||"",data:(o.data||"").slice(0,10),hora:o.hora||"",horaFim:"",
- emissao:"",equipe:o.equipe||"",status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
+ emissao:"",equipe:o.equipe||"",profissionalId:o.profissional_id||"",status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
  descricao:o.descricao||"",obs:o.obs||o.observacao||"",valor:o.valor,produtos:o.produtos||[],fotos:o.fotos||[],...camposDocOrdem(o)});
 const mapVencido=v=>({id:v.id,numero:v.id_ipragas,cliente:v.cliente_nome||"",
  descricao:v.descricao||"",telefone:v.telefone||"",email:v.email||"",garantia:(v.garantia_final||"").slice(0,10),valor:v.valor});
 
 const LISTAS={
  clientes:{container:"#lista-clientes",rotulo:"clientes",aplicar:rows=>{db.clientes=rows},
-  consulta:()=>{const f=[filtroBusca(["nome"],$("#busca-cliente").value||""),...filtroPeriodoServidor("criado_em")].filter(Boolean);
+  consulta:()=>{const termo=$("#busca-cliente").value||"";const digitos=termo.replace(/\D/g,"");
+    const buscaDoc=digitos.length>=3&&window.__colunaDocClienteOk;
+    const busca=buscaDoc?"or=(nome.imatch."+encodeURIComponent(regexBusca(termo))+",cpf_cnpj.ilike.*"+digitos+"*)":filtroBusca(["nome"],termo);
+    const f=[busca,...filtroPeriodoServidor("criado_em")].filter(Boolean);
    return [{tabela:"clientes",caminho:"clientes?select=*&order=nome.asc&limit="+TAM_PAGINA+(f.length?"&"+f.join("&"):""),map:mapCliente}]}},
  contratos:{container:"#lista-contratos",rotulo:"contratos",aplicar:rows=>{db.contratos=rows},
   consulta:()=>{const f=[filtroBusca(["cliente_nome","tipo_servico"],$("#busca-contrato").value||""),...filtroPeriodoServidor("data")].filter(Boolean);
@@ -800,6 +951,7 @@ function chaveCacheLista(chave){
 async function garantirLista(chave,forcar){
  const cfg=LISTAS[chave];if(!cfg)return;
  if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
+ if(chave==="clientes"&&typeof sondarColunaDocCliente==="function")window.__colunaDocClienteOk=await sondarColunaDocCliente();
  const ck=chaveCacheLista(chave);
  if(!forcar&&__cacheListas.has(ck)){
   const c=__cacheListas.get(ck);cfg.aplicar(c.rows);window.__listas[chave]={total:c.total};
@@ -807,7 +959,7 @@ async function garantirLista(chave,forcar){
   render();return;
  }
  const caixa=$(cfg.container);
- if(caixa)caixa.innerHTML=`<div class="vazio">Carregando ${cfg.rotulo} do servidor...</div>`;
+ if(caixa)caixa.innerHTML=`<div class="esqueleto" aria-label="Carregando ${cfg.rotulo}"></div><div class="esqueleto"></div><div class="esqueleto"></div>`;
  const t0=performance.now();
  try{
   const partes=await Promise.all(cfg.consulta().map(async q=>{
@@ -1067,6 +1219,7 @@ function cardOrdem(o,i){
   <div>Tipo<b>Ordem de Repasse</b></div>
   <div>Data de emissão<b>${fmtData(o.emissao)}</b></div>
   <div>Equipe<b>${esc(o.equipe||"A preencher")}</b></div>
+   <div>Profissional vinculado<b>${esc(nomeProfissional(o.profissionalId)||o.profissionalNome||(o.profissionalId?"Vinculado, carregando nome":"Sem vínculo, o prestador não vê esta OR"))}</b></div>
   <div>E-mail do cliente<b>${esc(cli.email||"Sem e-mail cadastrado")}</b></div>
  </div>
  ${(o.produtos&&o.produtos.length)?`<div class="lista-prod-chamado"><b>Produtos que vai usar</b><p class="meta">${o.produtos.map(pr=>`${esc(pr.nome)}: ${fmtQtd(pr.quantidade,pr.unidade)}`).join("<br>")}</p></div>`:`<p class="meta" style="margin-top:8px">Nenhum produto do estoque vinculado a esta OR.</p>`}
@@ -1133,15 +1286,15 @@ function render(){
  const venc=db.produtos.filter(p=>diasAte(p.validade)<=45&&dentroPeriodo(p.validade)).length;
  const baixo=db.produtos.filter(p=>p.estoque<=p.minimo&&dentroPeriodo(p.validade)).length;
  $("#kpis").innerHTML=`
-  <div class="kpi"><b>${(window.__contagensReais&&window.__contagensReais.clientes)!=null?window.__contagensReais.clientes:db.clientes.length}</b><span>Clientes cadastrados</span></div>
-  <div class="kpi"><b>${pend}</b><span>Chamados pendentes</span></div>
-  <div class="kpi ${ocorr?"alerta":""}"><b>${ocorr}</b><span>Ocorrências abertas</span></div>
-  <div class="kpi"><b>${(window.__contagensReais&&window.__contagensReais.contratos)!=null?window.__contagensReais.contratos:db.contratos.length}</b><span>Ordens de contrato em aberto</span></div>
-  <div class="kpi"><b>${(window.__contagensReais&&window.__contagensReais.ordens)!=null?window.__contagensReais.ordens:(db.ordens||[]).length}</b><span>OS avulsas em aberto</span></div>
-  <div class="kpi alerta"><b>${(window.__contagensReais&&window.__contagensReais.servicosVencidos)!=null?window.__contagensReais.servicosVencidos:(db.servicosVencidos||[]).length}</b><span>Serviços com garantia vencida</span></div>
-  <div class="kpi"><b>${(window.__contagensReais&&window.__contagensReais.produtos)!=null?window.__contagensReais.produtos:db.produtos.length}</b><span>Produtos cadastrados</span></div>
-  <div class="kpi ${venc?"alerta":""}"><b>${venc}</b><span>Produtos vencidos ou perto</span></div>
-  <div class="kpi ${baixo?"alerta":""}"><b>${baixo}</b><span>Itens acabando no estoque</span></div>`;
+  <div class="kpi" data-kpi-acao="clientes" role="button" tabindex="0" title="Abrir a lista"><b>${(window.__contagensReais&&window.__contagensReais.clientes)!=null?window.__contagensReais.clientes:db.clientes.length}</b><span>Clientes cadastrados</span></div>
+  <div class="kpi" data-kpi-acao="chamados-pendentes" role="button" tabindex="0" title="Abrir a lista"><b>${pend}</b><span>Chamados pendentes</span></div>
+  <div class="kpi ${ocorr?"alerta":""}" data-kpi-acao="ocorrencias" role="button" tabindex="0" title="Abrir a lista"><b>${ocorr}</b><span>Ocorrências abertas</span></div>
+  <div class="kpi" data-kpi-acao="contratos" role="button" tabindex="0" title="Abrir a lista"><b>${(window.__contagensReais&&window.__contagensReais.contratos)!=null?window.__contagensReais.contratos:db.contratos.length}</b><span>Ordens de contrato em aberto</span></div>
+  <div class="kpi" data-kpi-acao="ordens" role="button" tabindex="0" title="Abrir a lista"><b>${(window.__contagensReais&&window.__contagensReais.ordens)!=null?window.__contagensReais.ordens:(db.ordens||[]).length}</b><span>OS avulsas em aberto</span></div>
+  <div class="kpi alerta" data-kpi-acao="vencidos" role="button" tabindex="0" title="Abrir a lista"><b>${(window.__contagensReais&&window.__contagensReais.servicosVencidos)!=null?window.__contagensReais.servicosVencidos:(db.servicosVencidos||[]).length}</b><span>Serviços com garantia vencida</span></div>
+  <div class="kpi" data-kpi-acao="produtos" role="button" tabindex="0" title="Abrir a lista"><b>${(window.__contagensReais&&window.__contagensReais.produtos)!=null?window.__contagensReais.produtos:db.produtos.length}</b><span>Produtos cadastrados</span></div>
+  <div class="kpi ${venc?"alerta":""}" data-kpi-acao="produtos-vencendo" role="button" tabindex="0" title="Abrir a lista"><b>${venc}</b><span>Produtos vencidos ou perto</span></div>
+  <div class="kpi ${baixo?"alerta":""}" data-kpi-acao="estoque" role="button" tabindex="0" title="Abrir a lista"><b>${baixo}</b><span>Itens acabando no estoque</span></div>`;
  const alertas=[];
  db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{const v=validadeInfo(p);if(v.classe!=="ok")alertas.push(`<b>${esc(p.nome)}:</b> <span class="validade ${v.classe}">${v.texto}</span>`)});
  db.produtos.filter(p=>dentroPeriodo(p.validade)).forEach(p=>{if(p.estoque<=p.minimo)alertas.push(`<b>${esc(p.nome)}:</b> estoque em ${fmtQtd(p.estoque,p.unidade)}, mínimo de ${fmtQtd(p.minimo,p.unidade)}.`)});
@@ -1151,13 +1304,14 @@ function render(){
  if(aba==="inicio")$("#inicio-chamados").innerHTML=pendentes.length?pendentes.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado pendente. Tudo em dia.</div>`;
 
  const bc=semAcento($("#busca-cliente").value||"");
- const clientes=db.clientes.map((c,i)=>[c,i]).filter(([c])=>semAcento(c.nome).includes(bc)&&dentroPeriodo(c.criadoEm));
- if(aba==="clientes")$("#lista-clientes").innerHTML=clientes.length?((window.__listas.clientes&&window.__listas.clientes.total>clientes.length)?`<div class="vazio">Mostrando ${clientes.length} de ${window.__listas.clientes.total} clientes. Use a busca para encontrar.</div>`:"")+clientes.slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
-  <p class="meta">${esc(c.doc)} · ${esc(c.tel)}${c.email?" · "+esc(c.email):" · sem e-mail cadastrado"}<br>${esc(c.endereco)}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p>
-  <div class="acoes"><button type="button" data-editar-cliente="${i}">Editar</button><button type="button" class="perigo" data-excluir-cliente="${i}">Excluir</button></div></div>`).join("")
-  :`<div class="vazio">Nenhum cliente encontrado.</div>`;
+ const bcDigitos=bc.replace(/\D/g,"");
+ const clientes=db.clientes.map((c,i)=>[c,i]).filter(([c])=>(semAcento(c.nome).includes(bc)||(bcDigitos.length>=3&&String(c.doc||"").replace(/\D/g,"").includes(bcDigitos)))&&dentroPeriodo(c.criadoEm));
+ if(aba==="clientes")$("#lista-clientes").innerHTML=clientes.length?`<p class="total-lista">Mostrando ${Math.min(clientes.length,200)} de ${(window.__listas.clientes&&window.__listas.clientes.total!=null)?window.__listas.clientes.total:clientes.length} clientes.</p>`+ordenarLista("clientes",clientes).slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.nome)} <span class="tag ${c.tipo.toLowerCase()}">${c.tipo==="PF"?"Pessoa física":"Pessoa jurídica"}</span></h3>
+  <p class="meta">${c.doc?esc(mascaraDocumento(c.doc))+" · ":"sem CPF ou CNPJ cadastrado · "}${esc(c.tel)}${c.email?" · "+esc(c.email):" · sem e-mail cadastrado"}<br>${esc(enderecoCompletoCliente(c)||"sem endereço cadastrado")}${c.ocorrencia?`<br><span class="tag ocorrencia">Ocorrência</span> ${esc(c.ocorrencia)}`:""}${(()=>{const ct=(db.controles||[]).find(x=>x.cliente===c.nome);if(!ct)return"";const f=Object.keys(ct.feitos).length;return `<br><b>Controle de serviço:</b> todo dia ${String(ct.dia).padStart(2,"0")}, ${esc(ct.servico)}, ${ct.meses-f} mês(es) restante(s) de ${ct.meses}`})()}</p>
+  <div class="acoes">${botoesContatoCliente(c.tel,true)}<button type="button" data-editar-cliente="${i}">Editar</button><button type="button" class="perigo" data-excluir-cliente="${i}">Excluir</button></div></div>`).join("")
+  :`<div class="vazio">Nenhum cliente neste filtro.<br>Se buscou por nome, CPF ou CNPJ, confira a escrita ou limpe a busca para ver todos.<div class="acoes" style="justify-content:center;margin-top:12px"><button type="button" data-acao-vazio="limpar-cliente">Limpar busca</button><button type="button" data-novo="cliente">Cadastrar cliente</button></div></div>`;
 
- $("#filtro-chamados").innerHTML=["todos",...Object.keys(statusNome)].map(s=>`<button class="btn sec peq" data-filtro-chamado="${s}" style="${filtroChamado===s?"background:var(--verde);color:#fff":""}">${s==="todos"?"Todos":statusNome[s]}</button>`).join("");
+ $("#filtro-chamados").innerHTML=["todos",...Object.keys(statusNome)].map(s=>`<button class="btn sec peq ${filtroChamado===s?"sel":""}" data-filtro-chamado="${s}" aria-pressed="${filtroChamado===s}">${s==="todos"?"Todos":statusNome[s]}</button>`).join("");
  const bch=($("#busca-chamado").value||"").toLowerCase();
  const chamados=db.chamados.map((c,i)=>[c,i]).filter(([c])=>(filtroChamado==="todos"||c.status===filtroChamado)&&(c.titulo+" "+c.cliente).toLowerCase().includes(bch)&&dentroPeriodo(c.data)&&dentroStatus(c.status));
  if(aba==="chamados")$("#lista-chamados").innerHTML=chamados.length?chamados.map(([c,i])=>cardChamado(c,i)).join(""):`<div class="vazio">Nenhum chamado neste filtro.</div>`;
@@ -1178,18 +1332,18 @@ function render(){
  const fornecedoresFiltrados=db.fornecedores.map((f,i)=>[f,i]).filter(([f])=>dentroPeriodo(f.criadoEm));
  if(aba==="estoque")$("#lista-fornecedores").innerHTML=fornecedoresFiltrados.length?fornecedoresFiltrados.map(([f,i])=>`<div class="card"><h3>${esc(f.nome)}</h3><p class="meta">${esc(f.tel)}${f.obs?"<br>"+esc(f.obs):""}</p>${botoesEditarExcluir("fornecedor",i)}</div>`).join(""):`<div class="vazio">Nenhum fornecedor neste período.</div>`;
 
- $("#filtro-contratos").innerHTML=[["todos","Todos"],["contrato","Só contratos"],["avulso","Só serviços avulsos"]].map(([v,n])=>`<button class="btn sec peq" data-filtro-contrato="${v}" style="${filtroContrato===v?"background:var(--verde);color:#fff":""}">${n}</button>`).join("");
+ $("#filtro-contratos").innerHTML=[["todos","Todos"],["contrato","Só contratos"],["avulso","Só serviços avulsos"]].map(([v,n])=>`<button class="btn sec peq ${filtroContrato===v?"sel":""}" data-filtro-contrato="${v}" aria-pressed="${filtroContrato===v}">${n}</button>`).join("");
  const bct=semAcento($("#busca-contrato").value||"");
  const contratos=db.contratos.map((c,i)=>[c,i]).filter(([c])=>(filtroContrato==="todos"||c.tipo===filtroContrato)&&semAcento(c.cliente+" "+c.servico).includes(bct)&&dentroPeriodo(c.inicio));
- if(aba==="contratos")$("#lista-contratos").innerHTML=contratos.length?((window.__listas.contratos&&window.__listas.contratos.total>contratos.length)?`<div class="vazio">Mostrando ${contratos.length} de ${window.__listas.contratos.total} ordens de contrato. Use a busca para encontrar.</div>`:"")+contratos.slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.cliente)} <span class="tag ${c.tipo}">${c.tipo==="contrato"?"Contrato":"Serviço avulso"}</span></h3>
+ if(aba==="contratos")$("#lista-contratos").innerHTML=contratos.length?`<p class="total-lista">Mostrando ${Math.min(contratos.length,200)} de ${(window.__listas.contratos&&window.__listas.contratos.total!=null)?window.__listas.contratos.total:contratos.length} registros.</p>`+ordenarLista("contratos",contratos).slice(0,200).map(([c,i])=>`<div class="card"><h3>${esc(c.cliente)} <span class="tag ${c.tipo}">${c.tipo==="contrato"?"Contrato":"Serviço avulso"}</span></h3>
   <p class="meta">${esc(c.servico)}<br>Início: ${fmtData(c.inicio)}${c.renovacao?" · Renovação: "+fmtData(c.renovacao):""} · Valor: ${esc(c.valor)}${c.equipe?"<br>Equipe: "+esc(c.equipe):""}${c.statusReal?" · Status: "+esc(c.statusReal):""}</p>
   <div class="acoes"><button type="button" data-or-nova-contrato="${i}">Nova OR deste registro</button><button type="button" data-or-ver-contrato="${i}">Ver ORs</button><button type="button" data-editar="contrato:${i}">Editar</button><button type="button" class="perigo" data-excluir="contrato:${i}">Excluir</button></div></div>`).join("")
-  :`<div class="vazio">Nenhum registro neste filtro.</div>`;
+  :`<div class="vazio">Nenhum contrato ou serviço avulso neste filtro.<br>Limpe a busca para ver todos ou cadastre um registro novo.<div class="acoes" style="justify-content:center;margin-top:12px"><button type="button" data-acao-vazio="limpar-contrato">Limpar busca</button><button type="button" data-novo="contrato">Novo registro</button></div></div>`;
 
- $("#filtro-ordens").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button class="btn sec peq" data-filtro-or="${v}" style="${filtroOrdem===v?"background:var(--verde);color:#fff":""}">${n}</button>`).join("");
+ $("#filtro-ordens").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button class="btn sec peq ${filtroOrdem===v?"sel":""}" data-filtro-or="${v}" aria-pressed="${filtroOrdem===v}">${n}</button>`).join("");
  const bor=semAcento($("#busca-or").value||"");
  const ordens=(db.ordens||[]).map((o,i)=>[o,i]).filter(([o])=>(filtroOrdem==="todos"||o.status===filtroOrdem)&&dentroStatus(o.status)&&semAcento(String(o.numero)+" "+o.cliente+" "+(o.contratoRotulo||"")+" "+(o.pragas||"")+" "+(o.equipe||"")).includes(bor)&&dentroPeriodo(o.data));
- if(aba==="ordens")$("#lista-ordens").innerHTML=ordens.length?((window.__listas.ordens&&window.__listas.ordens.total>ordens.length)?`<div class="vazio">Mostrando ${ordens.length} de ${window.__listas.ordens.total} ordens. Use a busca para encontrar.</div>`:"")+ordens.slice(0,200).map(([o,i])=>cardOrdem(o,i)).join(""):`<div class="vazio">Nenhuma Ordem de Repasse neste filtro.</div>`;
+ if(aba==="ordens")$("#lista-ordens").innerHTML=ordens.length?`<p class="total-lista">Mostrando ${Math.min(ordens.length,200)} de ${(window.__listas.ordens&&window.__listas.ordens.total!=null)?window.__listas.ordens.total:ordens.length} ordens.</p>`+ordenarLista("ordens",ordens).slice(0,200).map(([o,i])=>cardOrdem(o,i)).join(""):`<div class="vazio">Nenhuma Ordem de Repasse neste filtro.<br>Confira o período e o status no topo, ou limpe a busca para ver as ORs mais recentes.<div class="acoes" style="justify-content:center;margin-top:12px"><button type="button" data-acao-vazio="limpar-or">Limpar busca e status</button></div></div>`;
 }
 document.addEventListener("click",e=>{
  const st=e.target.closest("[data-status]");
@@ -1197,7 +1351,7 @@ document.addEventListener("click",e=>{
  const fc=e.target.closest("[data-filtro-chamado]");if(fc){filtroChamado=fc.dataset.filtroChamado;render();return}
  const ft=e.target.closest("[data-filtro-contrato]");if(ft){filtroContrato=ft.dataset.filtroContrato;render();return}
  const fo=e.target.closest("[data-filtro-or]");if(fo){filtroOrdem=fo.dataset.filtroOr;garantirLista("ordens");return}
- const os=e.target.closest("[data-or-status]");if(os){const[i,st]=os.dataset.orStatus.split(":");const ordem=db.ordens[+i];if(ordem){ordem.status=st;ordem.__suja=1;salvar();render();if($("#modal-or").open)abrirOrdem(+i)}return}
+ const os=e.target.closest("[data-or-status]");if(os){const[i,st]=os.dataset.orStatus.split(":");const ordem=db.ordens[+i];if(ordem){const anterior=ordem.status;ordem.status=st;ordem.__suja=1;salvar();render();if($("#modal-or").open)abrirOrdem(+i);if(typeof mostrarToast==="function")mostrarToast("OR Nº "+ordem.numero+" agora está "+(statusOrdemNome[st]||st)+".",()=>{ordem.status=anterior;ordem.__suja=1;salvar();render()})}return}
  const ov=e.target.closest("[data-or-ver]");if(ov){abrirOrdem(+ov.dataset.orVer);return}
  const oe=e.target.closest("[data-or-email]");if(oe){enviarOrdemEmail(+oe.dataset.orEmail);return}
  const onc=e.target.closest("[data-or-nova-contrato]");if(onc){abrirModalOrdem(null,+onc.dataset.orNovaContrato);return}
@@ -1271,7 +1425,12 @@ $("#confirmacao-cancelar").addEventListener("click",()=>{exclusaoPendente=null;$
 $("#confirmacao-exclusao").addEventListener("close",()=>{exclusaoPendente=null});
 $("#confirmacao-excluir").addEventListener("click",()=>{
  const acao=exclusaoPendente;exclusaoPendente=null;
- if(acao){acao();salvar();render()}
+ if(acao){
+  let copia=null;
+  try{copia=structuredClone({clientes:db.clientes,chamados:db.chamados,produtos:db.produtos,entradas:db.entradas,fornecedores:db.fornecedores,contratos:db.contratos,ordens:db.ordens,controles:db.controles,whatsapps:db.whatsapps})}catch(e){}
+  acao();salvar();render();
+  if(typeof mostrarToast==="function")mostrarToast("Registro excluído nesta tela.",copia?()=>{Object.assign(db,copia);salvar();render()}:null);
+ }
  $("#confirmacao-exclusao").close();
 });
 
@@ -1321,19 +1480,604 @@ function htmlChamado(chamado){
    <label>Observação</label><textarea name="obs" rows="2">${esc(chamado.obs||"")}</textarea>
    ${secaoProdutosChamado(chamado.titulo?chamado:null)}`;
 }
+/* ===== Itens 5, 6 e 8: vinculo do prestador, endereco e documento do
+   cliente, tela de auditoria. profissional_id guarda o id do login do
+   prestador (auth.uid), e o app da rua filtra por esse mesmo id. Se a
+   coluna ainda nao existir no banco, o sistema avisa no log e na tela,
+   sem quebrar o resto. ===== */
+async function sbRestDetalhe(caminho,opcoes,jaRenovou){
+ const token=sessaoSupabase&&sessaoSupabase.access_token;
+ const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
+  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
+   "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}});
+ if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
+  if(await renovarSessaoSupabase())return sbRestDetalhe(caminho,opcoes,true);
+ }
+ const texto=await r.text().catch(()=>"");
+ let dados=null;try{dados=texto?JSON.parse(texto):null}catch(e){}
+ const cr=r.headers.get("content-range")||"";
+ const total=parseInt(cr.split("/")[1],10);
+ return {ok:r.ok,status:r.status,dados,texto,total:isNaN(total)?null:total};
+}
+function ehErroColunaAusente(resp,coluna){
+ if(!resp||resp.ok)return false;
+ const t=(resp.texto||"").toLowerCase();
+ return t.includes(String(coluna||"").toLowerCase())||t.includes("pgrst204")||t.includes("42703")||t.includes("could not find");
+}
+function ehErroTabelaAusente(resp,tabela){
+ if(!resp||resp.ok)return false;
+ const t=(resp.texto||"").toLowerCase();
+ return resp.status===404||t.includes("pgrst205")||t.includes("42p01")||
+  (t.includes(String(tabela||"").toLowerCase())&&(t.includes("does not exist")||t.includes("could not find")||t.includes("schema cache")));
+}
+const soDigitos=v=>String(v??"").replace(/\D/g,"");
+function mascaraDocumento(v){
+ const d=soDigitos(v).slice(0,14);
+ if(d.length<=11){
+  return d.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+ }
+ return d.replace(/(\d{2})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1/$2").replace(/(\d{4})(\d{1,2})$/,"$1-$2");
+}
+function validarDocumento(v){
+ const d=soDigitos(v);
+ if(!d)return {ok:true,tipo:"",aviso:""};
+ if(/^(\d)\1+$/.test(d))return {ok:false,tipo:d.length>11?"CNPJ":"CPF",aviso:"Documento com todos os dígitos iguais não é válido. Confira, mas o salvamento não é bloqueado."};
+ const digito=(base,pesos)=>{const soma=base.split("").reduce((t,n,i)=>t+Number(n)*pesos[i],0);const r=soma%11;return r<2?0:11-r};
+ if(d.length===11){
+  const ok=digito(d.slice(0,9),[10,9,8,7,6,5,4,3,2])===Number(d[9])&&digito(d.slice(0,10),[11,10,9,8,7,6,5,4,3,2])===Number(d[10]);
+  return {ok,tipo:"CPF",aviso:ok?"":"CPF com dígito verificador diferente do esperado. Confira o número, mas o salvamento não é bloqueado."};
+ }
+ if(d.length===14){
+  const ok=digito(d.slice(0,12),[5,4,3,2,9,8,7,6,5,4,3,2])===Number(d[12])&&digito(d.slice(0,13),[6,5,4,3,2,9,8,7,6,5,4,3,2])===Number(d[13]);
+  return {ok,tipo:"CNPJ",aviso:ok?"":"CNPJ com dígito verificador diferente do esperado. Confira o número, mas o salvamento não é bloqueado."};
+ }
+ return {ok:false,tipo:"",aviso:"Documento incompleto: CPF tem 11 dígitos e CNPJ tem 14. Confira, mas o salvamento não é bloqueado."};
+}
+function enderecoCompletoCliente(c){
+ if(!c)return "";
+ const partes=[];
+ const rua=[c.logradouro,c.numero].filter(Boolean).join(", ");
+ if(rua)partes.push(rua);
+ if(c.complemento)partes.push(c.complemento);
+ if(c.bairro)partes.push(c.bairro);
+ const cidadeUf=[c.cidade,c.uf].filter(Boolean).join("/");
+ if(cidadeUf)partes.push(cidadeUf);
+ if(c.cep)partes.push("CEP "+c.cep);
+ return partes.length?partes.join(", "):(c.endereco||"");
+}
+window.__profissionais=[];let __profissionaisPromessa=null;
+async function carregarProfissionais(forcar){
+ if(__profissionaisPromessa&&!forcar)return __profissionaisPromessa;
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return window.__profissionais;
+ __profissionaisPromessa=(async()=>{
+  const porUid=new Map();let semLogin=0;
+  const [perfis,funcs]=await Promise.all([
+   sbRestDetalhe("profiles?select=*&limit=500").catch(()=>null),
+   sbRestDetalhe("funcionarios?select=*&limit=500").catch(()=>null)]);
+  if(perfis&&perfis.ok&&Array.isArray(perfis.dados)){
+   perfis.dados.forEach(pr=>{
+    if(normalizarPapel(pr.papel||pr.perfil||pr.tipo||pr.role)!=="profissional")return;
+    if(pr.ativo===false)return;
+    const uid=pr.user_id||pr.id;if(!uid)return;
+    porUid.set(String(uid),{uid:String(uid),nome:pr.nome||pr.profissional||pr.email||"Profissional sem nome",email:pr.email||"",equipe:pr.equipe||""});
+   });
+  }else window.inovarLog&&inovarLog("profissionais: nao foi possivel ler profiles ("+((perfis&&perfis.status)||"sem resposta")+")");
+  if(funcs&&funcs.ok&&Array.isArray(funcs.dados)){
+   funcs.dados.forEach(f=>{
+    if(f.ativo===false)return;
+    if(!f.user_id){semLogin++;return}
+    const uid=String(f.user_id);
+    const atual=porUid.get(uid);
+    if(atual){if(f.equipe&&!atual.equipe)atual.equipe=f.equipe;if(f.nome&&(!atual.nome||atual.nome.includes("@")))atual.nome=f.nome}
+    else porUid.set(uid,{uid,nome:f.nome||f.email||"Profissional sem nome",email:f.email||"",equipe:f.equipe||""});
+   });
+  }else window.inovarLog&&inovarLog("profissionais: nao foi possivel ler funcionarios ("+((funcs&&funcs.status)||"sem resposta")+")");
+  window.__profissionais=[...porUid.values()].sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
+  window.inovarLog&&inovarLog("profissionais com login para vincular: "+window.__profissionais.length+(semLogin?"; "+semLogin+" funcionario(s) sem login vinculado ficaram fora da lista":""));
+  return window.__profissionais;
+ })();
+ try{return await __profissionaisPromessa}finally{if(forcar)__profissionaisPromessa=null}
+}
+function nomeProfissional(uid){
+ if(!uid)return "";
+ const p=(window.__profissionais||[]).find(x=>x.uid===String(uid));
+ return p?p.nome:"";
+}
+function opcoesProfissionais(sel){
+ const lista=window.__profissionais||[];
+ const atual=sel&&!lista.some(p=>p.uid===String(sel))
+  ?`<option value="${esc(sel)}" selected>Profissional já vinculado (carregando nome...)</option>`:"";
+ return `<option value="" ${!sel?"selected":""}>Sem vínculo, nenhum prestador</option>`+atual+
+  lista.map(p=>`<option value="${esc(p.uid)}" ${String(sel)===p.uid?"selected":""}>${esc(p.nome)}${p.equipe?" · "+esc(p.equipe):""}${p.email?" · "+esc(p.email):""}</option>`).join("");
+}
+function preencherSelectsProfissionais(){
+ const lote=$("#lote-profissional");
+ if(lote){const v=lote.value;lote.innerHTML=opcoesProfissionais(v).replace("Sem vínculo, nenhum prestador","Selecione o profissional");lote.value=v}
+ const sel=document.querySelector('#modal-form select[name="profissionalId"]');
+ if(sel){const v=sel.value;sel.innerHTML=opcoesProfissionais(v);sel.value=v}
+ const dl=$("#lista-equipes");
+ if(dl){
+  const equipes=[...new Set([...(db.ordens||[]).map(o=>o.equipe),...(window.__profissionais||[]).map(p=>p.equipe)].filter(Boolean))].sort();
+  dl.innerHTML=equipes.map(e=>`<option value="${esc(e)}"></option>`).join("");
+ }
+}
+async function vincularProfissionalOrdemServidor(ordem){
+ if(!ordem||!ordem.tabelaServidor||!ordem.idServidor){
+  window.inovarLog&&inovarLog("vinculo OR "+(ordem&&ordem.numero)+": OR sem registro no servidor, vinculo ficou so nesta tela");
+  return {ok:false,motivo:"sem-servidor"};
+ }
+ const resp=await sbRestDetalhe(ordem.tabelaServidor+"?id=eq."+encodeURIComponent(ordem.idServidor),
+  {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({profissional_id:ordem.profissionalId||null})});
+ if(resp.ok){
+  window.inovarLog&&inovarLog("vinculo OR "+ordem.numero+" em "+ordem.tabelaServidor+": "+(ordem.profissionalId?("profissional "+(nomeProfissional(ordem.profissionalId)||"vinculado")):"vinculo removido"));
+  return {ok:true};
+ }
+ if(ehErroColunaAusente(resp,"profissional_id")){
+  window.inovarLog&&inovarLog("vinculo OR "+ordem.numero+": coluna profissional_id ainda nao existe em "+ordem.tabelaServidor+". Rode o SQL do vinculo no Supabase e salve a OR de novo. O resto da OR foi salvo normalmente.");
+  return {ok:false,motivo:"coluna-ausente"};
+ }
+ window.inovarLog&&inovarLog("ERRO vinculo OR "+ordem.numero+": servidor respondeu "+resp.status);
+ return {ok:false,motivo:"erro-"+resp.status};
+}
+function filtroLoteOrs(){
+ const equipe=($("#lote-equipe")&&$("#lote-equipe").value||"").trim();
+ const de=$("#lote-de")&&$("#lote-de").value,ate=$("#lote-ate")&&$("#lote-ate").value;
+ const f=[];
+ if(equipe)f.push("equipe=ilike."+encodeURIComponent(equipe));
+ if(de)f.push("data=gte."+de);
+ if(ate)f.push("data=lte."+ate);
+ return {equipe,de,ate,query:f.join("&")};
+}
+let __loteConferido=null;
+async function conferirLoteOrs(){
+ const msg=$("#lote-msg"),btn=$("#lote-aplicar");
+ const uid=$("#lote-profissional").value;
+ const filtro=filtroLoteOrs();
+ btn.disabled=true;__loteConferido=null;
+ if(!uid){msg.textContent="Selecione o profissional que vai receber o vínculo.";return}
+ if(!filtro.equipe&&!filtro.de&&!filtro.ate){msg.textContent="Informe a equipe ou o período das ORs para conferir.";return}
+ if(filtro.de&&filtro.ate&&filtro.de>filtro.ate){msg.textContent="A data inicial está depois da data final. Corrija o período.";return}
+ msg.textContent="Conferindo no servidor...";
+ const partes=[];
+ for(const tabela of ["contratos_os","ordens_servico"]){
+  const resp=await sbRestDetalhe(tabela+"?select=id&limit=1"+(filtro.query?"&"+filtro.query:""),
+   {method:"GET",headers:{Prefer:"count=exact"}}).catch(()=>null);
+  if(!resp||!resp.ok){
+   window.inovarLog&&inovarLog("lote vinculo: nao foi possivel contar "+tabela+" ("+((resp&&resp.status)||"sem resposta")+")");
+   msg.textContent="Não foi possível conferir agora. Confira a conexão e tente de novo.";
+   return;
+  }
+  partes.push({tabela,total:resp.total==null?0:resp.total});
+ }
+ const total=partes.reduce((t,p)=>t+p.total,0);
+ __loteConferido={uid,filtro,partes,total};
+ const nome=nomeProfissional(uid)||"o profissional selecionado";
+ msg.textContent=total
+  ?"Serão afetadas "+total+" OR(s): "+partes[0].total+" de contrato e "+partes[1].total+" avulsa(s), vinculadas a "+nome+". Confira equipe e período e toque em Aplicar vínculo."
+  :"Nenhuma OR encontrada com essa equipe e esse período. Nada será alterado.";
+ btn.disabled=!total;
+ window.inovarLog&&inovarLog("lote vinculo conferido: "+total+" OR(s) ("+partes.map(p=>p.tabela+"="+p.total).join(", ")+") para "+nome);
+}
+async function aplicarLoteOrs(){
+ const msg=$("#lote-msg"),btn=$("#lote-aplicar");
+ if(!__loteConferido){msg.textContent="Confira quantas ORs serão afetadas antes de aplicar.";return}
+ const {uid,filtro,total}=__loteConferido;
+ const nome=nomeProfissional(uid)||"o profissional selecionado";
+ if(!confirm("Vincular "+total+" OR(s) a "+nome+"? O prestador passa a ver essas ORs no aplicativo dele."))return;
+ btn.disabled=true;msg.textContent="Aplicando o vínculo no servidor...";
+ const resultados=[];
+ for(const tabela of ["contratos_os","ordens_servico"]){
+  const resp=await sbRestDetalhe(tabela+(filtro.query?"?"+filtro.query:""),
+   {method:"PATCH",headers:{Prefer:"return=minimal,count=exact"},body:JSON.stringify({profissional_id:uid})}).catch(()=>null);
+  if(resp&&resp.ok){
+   resultados.push(tabela+": "+(resp.total==null?"atualizadas":resp.total+" OR(s) vinculada(s)"));
+   window.inovarLog&&inovarLog("lote vinculo aplicado em "+tabela+": "+resp.total+" OR(s) para "+nome);
+  }else if(resp&&ehErroColunaAusente(resp,"profissional_id")){
+   resultados.push(tabela+": coluna profissional_id ainda não existe, rode o SQL do vínculo e aplique de novo");
+   window.inovarLog&&inovarLog("lote vinculo: coluna profissional_id ainda nao existe em "+tabela+". Rode o SQL do vinculo no Supabase.");
+  }else{
+   resultados.push(tabela+": servidor respondeu "+((resp&&resp.status)||"sem resposta"));
+   window.inovarLog&&inovarLog("ERRO lote vinculo em "+tabela+": "+((resp&&resp.status)||"sem resposta"));
+  }
+ }
+ msg.textContent="Resultado do vínculo em lote. "+resultados.join(". ")+".";
+ __loteConferido=null;
+ [...__cacheListas.keys()].filter(k=>k.startsWith("ordens|")).forEach(k=>__cacheListas.delete(k));
+ garantirLista("ordens",true);
+}
+async function persistirClienteServidor(cliente){
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return;
+ const completo={nome:cliente.nome,tipo:cliente.tipo,cpf_cnpj:cliente.doc||null,
+  endereco:cliente.endereco||null,logradouro:cliente.logradouro||null,numero:cliente.numero||null,
+  complemento:cliente.complemento||null,bairro:cliente.bairro||null,cidade:cliente.cidade||null,
+  uf:cliente.uf||null,cep:cliente.cep||null,email:cliente.email||null,
+  telefone:cliente.tel||null,observacoes:cliente.ocorrencia||null};
+ const minimo={nome:cliente.nome,tipo:cliente.tipo,endereco:cliente.endereco||null,email:cliente.email||null};
+ const ehUuid=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||""));
+ let resp;
+ if(ehUuid(cliente.id)){
+  resp=await sbRestDetalhe("clientes?id=eq."+encodeURIComponent(cliente.id),
+   {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(completo)}).catch(()=>null);
+  if(resp&&!resp.ok&&ehErroColunaAusente(resp,"cpf_cnpj")){
+   window.inovarLog&&inovarLog("cliente "+cliente.nome+": colunas de endereco e documento ainda nao existem. Rode supabase-clientes-endereco-documento.sql. Salvando o basico.");
+   resp=await sbRestDetalhe("clientes?id=eq."+encodeURIComponent(cliente.id),
+    {method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(minimo)}).catch(()=>null);
+  }
+ }else{
+  resp=await sbRestDetalhe("clientes",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(completo)}).catch(()=>null);
+  if(resp&&!resp.ok&&ehErroColunaAusente(resp,"cpf_cnpj")){
+   window.inovarLog&&inovarLog("cliente novo "+cliente.nome+": colunas de endereco e documento ainda nao existem. Rode supabase-clientes-endereco-documento.sql. Salvando o basico.");
+   resp=await sbRestDetalhe("clientes",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(minimo)}).catch(()=>null);
+  }
+  if(resp&&resp.ok&&Array.isArray(resp.dados)&&resp.dados[0])cliente.id=resp.dados[0].id;
+ }
+ if(resp&&resp.ok)window.inovarLog&&inovarLog("cliente salvo no servidor: "+cliente.nome+(cliente.doc?", documento preenchido":", sem documento")+(cliente.endereco?", endereco preenchido":", sem endereco"));
+ else window.inovarLog&&inovarLog("ERRO salvar cliente "+cliente.nome+" no servidor: "+((resp&&resp.status)||"sem resposta")+". O cadastro ficou nesta tela, tente salvar de novo.");
+}
+let __colunaDocCliente=null;
+async function sondarColunaDocCliente(){
+ if(__colunaDocCliente!==null)return __colunaDocCliente;
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase))return false;
+ const resp=await sbRestDetalhe("clientes?select=cpf_cnpj&limit=1").catch(()=>null);
+ __colunaDocCliente=!!(resp&&resp.ok);
+ if(!__colunaDocCliente)window.inovarLog&&inovarLog("busca por documento: coluna cpf_cnpj ainda nao existe em clientes. Rode supabase-clientes-endereco-documento.sql. Busca segue so por nome.");
+ return __colunaDocCliente;
+}
+const __auditoria={pagina:0,total:null,tabela:"",de:"",ate:""};
+function resumoValorAuditoria(v){
+ if(v===null||v===undefined||v==="")return "vazio";
+ let t=typeof v==="object"?JSON.stringify(v):String(v);
+ if(t.length>70)t=t.slice(0,70)+"...";
+ return t;
+}
+function resumoAntesDepois(antes,depois){
+ const a=antes&&typeof antes==="object"?antes:{},d=depois&&typeof depois==="object"?depois:{};
+ const chaves=[...new Set([...Object.keys(a),...Object.keys(d)])]
+  .filter(k=>JSON.stringify(a[k])!==JSON.stringify(d[k]));
+ if(!chaves.length)return "Sem campos alterados registrados.";
+ const linhas=chaves.slice(0,6).map(k=>{
+  if(/senha|password|token|secret|chave/i.test(k))return esc(k)+": oculto";
+  return esc(k)+": "+esc(resumoValorAuditoria(a[k]))+" para "+esc(resumoValorAuditoria(d[k]));
+ });
+ if(chaves.length>6)linhas.push("e mais "+(chaves.length-6)+" campo(s) alterado(s)");
+ return linhas.join("<br>");
+}
+async function carregarAuditoria(pagina){
+ const caixa=$("#lista-auditoria"),resumo=$("#aud-resumo"),pag=$("#aud-paginacao");
+ if(!caixa)return;
+ if(!ehAdmAtual()){
+  caixa.innerHTML=`<div class="vazio">A auditoria é visível só para o ADM.</div>`;
+  if(resumo)resumo.textContent="";if(pag)pag.innerHTML="";
+  window.inovarLog&&inovarLog("auditoria bloqueada: perfil atual nao e ADM");
+  return;
+ }
+ __auditoria.pagina=Math.max(0,pagina||0);
+ __auditoria.tabela=($("#aud-tabela")&&$("#aud-tabela").value||"").trim();
+ __auditoria.de=$("#aud-de")&&$("#aud-de").value||"";
+ __auditoria.ate=$("#aud-ate")&&$("#aud-ate").value||"";
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase)){
+  caixa.innerHTML=`<div class="vazio">Entre com o login do ADM para ver a auditoria do servidor.</div>`;
+  return;
+ }
+ caixa.innerHTML=`<div class="esqueleto" aria-label="Carregando auditoria"></div><div class="esqueleto"></div><div class="esqueleto"></div>`;
+ const f=[];
+ if(__auditoria.tabela)f.push("tabela=eq."+encodeURIComponent(__auditoria.tabela));
+ if(__auditoria.de)f.push("criado_em=gte."+__auditoria.de+"T00:00:00");
+ if(__auditoria.ate)f.push("criado_em=lte."+__auditoria.ate+"T23:59:59");
+ const caminho="audit_log?select=criado_em,usuario_email,papel,tabela,registro_id,acao,antes,depois&order=criado_em.desc&limit="+TAM_PAGINA+"&offset="+(__auditoria.pagina*TAM_PAGINA)+(f.length?"&"+f.join("&"):"");
+ const resp=await sbRestDetalhe(caminho,{method:"GET",headers:{Prefer:"count=exact"}}).catch(()=>null);
+ if(resp&&ehErroTabelaAusente(resp,"audit_log")){
+  caixa.innerHTML=`<div class="vazio">A tabela de auditoria ainda não existe no banco. Rode o SQL de auditoria no Supabase e volte nesta aba. Nada foi inventado aqui.</div>`;
+  if(resumo)resumo.textContent="";if(pag)pag.innerHTML="";
+  window.inovarLog&&inovarLog("auditoria: tabela audit_log ainda nao existe no banco");
+  return;
+ }
+ if(!resp||!resp.ok){
+  caixa.innerHTML=`<div class="vazio">Não foi possível carregar a auditoria agora. Confira a conexão.<br><button type="button" id="aud-tentar" style="margin-top:10px">Tentar de novo</button></div>`;
+  window.inovarLog&&inovarLog("ERRO auditoria: servidor respondeu "+((resp&&resp.status)||"sem resposta"));
+  return;
+ }
+ const rows=Array.isArray(resp.dados)?resp.dados:[];
+ __auditoria.total=resp.total;
+ const totalTxt=resp.total==null?rows.length:resp.total;
+ if(resumo)resumo.textContent=totalTxt+" registro(s) de auditoria"+(__auditoria.tabela?" na tabela "+__auditoria.tabela:"")+". Página "+(__auditoria.pagina+1)+", mostrando "+rows.length+".";
+ caixa.innerHTML=rows.length?rows.map(r=>`<div class="card" style="padding:14px;margin:0 0 10px">
+   <b>${esc(r.acao||"alteração")}</b> <span class="meta">${esc(r.tabela||"")}${r.registro_id?" · registro "+esc(String(r.registro_id).slice(0,8)):""}</span><br>
+   <span class="meta">${esc(String(r.criado_em||"").slice(0,16).replace("T"," às "))} · ${esc(r.usuario_email||"usuário não registrado")}${r.papel?" · "+esc(r.papel):""}</span>
+   <p class="meta" style="margin-top:6px">${resumoAntesDepois(r.antes,r.depois)}</p>
+  </div>`).join("")
+  :`<div class="vazio">Nenhum registro de auditoria neste filtro.</div>`;
+ const temAnterior=__auditoria.pagina>0;
+ const temProxima=resp.total!=null?(__auditoria.pagina+1)*TAM_PAGINA<resp.total:rows.length===TAM_PAGINA;
+ if(pag)pag.innerHTML=(temAnterior?`<button type="button" data-aud-pagina="${__auditoria.pagina-1}">Página anterior</button>`:"")+
+  `<button type="button" class="sel" aria-current="page" disabled>Página ${__auditoria.pagina+1}</button>`+
+  (temProxima?`<button type="button" data-aud-pagina="${__auditoria.pagina+1}">Próxima página</button>`:"");
+ window.inovarLog&&inovarLog("auditoria pagina "+(__auditoria.pagina+1)+": "+rows.length+" de "+totalTxt+" registro(s)"+(__auditoria.tabela?", tabela "+__auditoria.tabela:""));
+}
+function prepararModalEspecial(tipo){
+ if(tipo==="ordem"){
+  carregarProfissionais().then(()=>preencherSelectsProfissionais()).catch(()=>{});
+ }
+ if(tipo==="cliente"){
+  const input=document.querySelector('#modal-form input[name="doc"]');
+  const aviso=document.querySelector("#modal-form [data-doc-aviso]");
+  if(!input)return;
+  const atualizar=()=>{
+   const v=validarDocumento(input.value);
+   if(aviso){aviso.textContent=v.aviso||(v.tipo?v.tipo+" válido.":"");aviso.style.color=v.ok?"var(--verde)":"#b3261e"}
+  };
+  input.addEventListener("input",()=>{input.value=mascaraDocumento(input.value);atualizar()});
+  atualizar();
+ }
+}
+document.addEventListener("click",e=>{
+ if(e.target.id==="lote-conferir"){conferirLoteOrs();return}
+ if(e.target.id==="lote-aplicar"){aplicarLoteOrs();return}
+ if(e.target.id==="aud-filtrar"){carregarAuditoria(0);return}
+ if(e.target.id==="aud-tentar"){carregarAuditoria(__auditoria.pagina);return}
+ const pg=e.target.closest("[data-aud-pagina]");
+ if(pg)carregarAuditoria(+pg.dataset.audPagina);
+});
+["lote-equipe","lote-de","lote-ate","lote-profissional"].forEach(id=>{
+ const el=document.getElementById(id);
+ if(el)el.addEventListener("change",()=>{
+  __loteConferido=null;
+  const btn=$("#lote-aplicar");if(btn)btn.disabled=true;
+  const msg=$("#lote-msg");if(msg&&msg.textContent)msg.textContent="Filtro alterado. Confira quantas ORs serão afetadas antes de aplicar.";
+ });
+});
+
+/* ===== Experiencia: caminho da tela, busca global, atalhos, toast com
+   desfazer, rascunho de formulario, ordenacao e contato em um toque. ===== */
+const NOMES_ABAS={inicio:"Início",clientes:"Clientes",chamados:"Chamados",produtos:"Produtos",estoque:"Estoque",servicos:"Controle de serviços",documentos:"Documentos",contratos:"Contratos",ordens:"Ordens de Repasse",acessos:"Acessos",auditoria:"Auditoria",whatsapp:"WhatsApp"};
+function atualizarCaminho(partes){
+ const el=$("#caminho-tela");if(!el)return;
+ const lista=(partes&&partes.length?partes:[NOMES_ABAS[abaAtiva]||"Início"]).filter(Boolean);
+ el.innerHTML=lista.map((p,i)=>i===lista.length-1?`<b aria-current="page">${esc(p)}</b>`:`<span>${esc(p)}</span>`).join('<span aria-hidden="true"> / </span>');
+ document.title=lista[lista.length-1]+" · Inovar Saúde Ambiental";
+}
+function numeroWhatsApp(tel){
+ let d=soDigitos(tel);if(!d)return "";
+ if(d.length<=11)d="55"+d;
+ return d;
+}
+function botoesContatoCliente(tel,nome){
+ const d=soDigitos(tel);if(d.length<10)return "";
+ const wa=numeroWhatsApp(tel);
+ return `<a class="btn sec peq" style="text-decoration:none" href="tel:+${wa}">Ligar</a>`+
+  `<a class="btn sec peq" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${wa}">WhatsApp${nome?" do cliente":""}</a>`;
+}
+let __toastTimer=null;
+function mostrarToast(mensagem,desfazer){
+ const caixa=$("#toast");if(!caixa)return;
+ caixa.innerHTML=`<span>${esc(mensagem)}</span>`+(desfazer?`<button type="button" id="toast-desfazer">Desfazer</button>`:"")+
+  `<button type="button" id="toast-fechar" aria-label="Fechar aviso">Fechar</button>`;
+ caixa.classList.add("visivel");
+ window.inovarLog&&inovarLog("confirmacao na tela: "+mensagem+(desfazer?" (com desfazer)":""));
+ clearTimeout(__toastTimer);
+ __toastTimer=setTimeout(()=>caixa.classList.remove("visivel"),desfazer?9000:4500);
+ const btnD=$("#toast-desfazer");
+ if(btnD)btnD.onclick=()=>{caixa.classList.remove("visivel");desfazer();window.inovarLog&&inovarLog("desfeito pelo usuario: "+mensagem)};
+ const btnF=$("#toast-fechar");
+ if(btnF)btnF.onclick=()=>caixa.classList.remove("visivel");
+}
+window.__ordenacao={clientes:{campo:"nome",dir:1},contratos:{campo:"inicio",dir:-1},ordens:{campo:"data",dir:-1}};
+function ordenarLista(chave,lista){
+ const ord=window.__ordenacao[chave];if(!ord)return lista;
+ const valor=item=>{const r=item[0];return String(r[ord.campo]??"").toLowerCase()};
+ return [...lista].sort((a,b)=>valor(a).localeCompare(valor(b),"pt-BR",{numeric:true})*ord.dir);
+}
+function atualizarBotoesOrdenacao(){
+ $$("[data-ordenar]").forEach(b=>{
+  const [chave,campo]=b.dataset.ordenar.split(":");
+  const ord=window.__ordenacao[chave];
+  const ativo=ord&&ord.campo===campo;
+  b.classList.toggle("sel",!!ativo);b.setAttribute("aria-pressed",!!ativo);
+  const seta=b.querySelector("[data-seta]");if(seta)seta.textContent=ativo?(ord.dir===1?" crescente":" decrescente"):"";
+ });
+}
+let __buscaGlobalResultados=[],__buscaGlobalAtivo=-1;
+async function buscarGlobal(termo){
+ const caixa=$("#busca-global-resultados");if(!caixa)return;
+ termo=(termo||"").trim();
+ if(termo.length<2){caixa.innerHTML="";__buscaGlobalResultados=[];return}
+ if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&sessaoSupabase)){
+  caixa.innerHTML=`<div class="vazio">Entre com o login do ADM para buscar no servidor.</div>`;return;
+ }
+ caixa.innerHTML=`<div class="esqueleto" aria-label="Buscando"></div><div class="esqueleto"></div>`;
+ const digitos=soDigitos(termo);
+ const rx=encodeURIComponent(regexBusca(termo));
+ const buscaCliente=digitos.length>=3&&window.__colunaDocClienteOk
+  ?"or=(nome.imatch."+rx+",cpf_cnpj.ilike.*"+digitos+"*)":"nome=imatch."+rx;
+ const buscaOr=/^\d+$/.test(termo)?"id_ipragas=eq."+termo:"cliente_nome=imatch."+rx;
+ const consultas=[
+  {grupo:"Clientes",tabela:"clientes",caminho:"clientes?select=id,nome,tipo,cpf_cnpj&"+buscaCliente+"&order=nome.asc&limit=10",
+   item:r=>({grupo:"Clientes",titulo:r.nome||"Cliente sem nome",detalhe:r.cpf_cnpj?mascaraDocumento(r.cpf_cnpj):(r.tipo==="PF"?"Pessoa física":"Pessoa jurídica"),acao:"cliente",busca:r.nome||""})},
+  {grupo:"Ordens de Repasse",tabela:"contratos_os",caminho:"contratos_os?select=id,id_ipragas,cliente_nome,data,equipe&"+buscaOr+"&order=data.desc&limit=10",
+   item:r=>({grupo:"Ordens de Repasse",titulo:"OR Nº "+(r.id_ipragas||"")+" · "+(r.cliente_nome||""),detalhe:"Contrato · "+fmtData((r.data||"").slice(0,10))+(r.equipe?" · "+r.equipe:""),acao:"ordem",busca:String(r.id_ipragas||r.cliente_nome||"")})},
+  {grupo:"Ordens de Repasse",tabela:"ordens_servico",caminho:"ordens_servico?select=id,id_ipragas,cliente_nome,data,equipe&"+buscaOr+"&order=data.desc&limit=10",
+   item:r=>({grupo:"Ordens de Repasse",titulo:"OR Nº "+(r.id_ipragas||"")+" · "+(r.cliente_nome||""),detalhe:"Serviço avulso · "+fmtData((r.data||"").slice(0,10))+(r.equipe?" · "+r.equipe:""),acao:"ordem",busca:String(r.id_ipragas||r.cliente_nome||"")})},
+  {grupo:"Produtos",tabela:"produtos",caminho:"produtos?select=id,nome,estoque,validade&nome=imatch."+rx+"&order=nome.asc&limit=10",
+   item:r=>({grupo:"Produtos",titulo:r.nome||"Produto sem nome",detalhe:"Estoque "+(r.estoque??0)+(r.validade?" · validade "+fmtData(String(r.validade).slice(0,10)):""),acao:"produto",busca:r.nome||""})}
+ ];
+ const partes=await Promise.all(consultas.map(async c=>{
+  const resp=await sbRestDetalhe(c.caminho).catch(()=>null);
+  if(!resp||!resp.ok){window.inovarLog&&inovarLog("busca global em "+c.tabela+": servidor respondeu "+((resp&&resp.status)||"sem resposta"));return []}
+  return (Array.isArray(resp.dados)?resp.dados:[]).map(c.item);
+ }));
+ __buscaGlobalResultados=partes.flat();__buscaGlobalAtivo=__buscaGlobalResultados.length?0:-1;
+ window.inovarLog&&inovarLog("busca global por \""+termo+"\": "+__buscaGlobalResultados.length+" resultado(s) no servidor, teto de 10 por grupo");
+ if(!__buscaGlobalResultados.length){
+  caixa.innerHTML=`<div class="vazio">Nada encontrado para "${esc(termo)}" em clientes, ORs e produtos.<br>Confira a escrita ou busque pelo CPF, CNPJ ou número da OR.</div>`;
+  return;
+ }
+ let grupoAtual="";
+ caixa.innerHTML=__buscaGlobalResultados.map((r,i)=>{
+  const cab=r.grupo!==grupoAtual?`<h3 class="busca-grupo">${esc(r.grupo)}</h3>`:"";grupoAtual=r.grupo;
+  return cab+`<button type="button" class="busca-item${i===__buscaGlobalAtivo?" ativo":""}" data-busca-indice="${i}"><b>${esc(r.titulo)}</b><span>${esc(r.detalhe)}</span></button>`;
+ }).join("");
+}
+function abrirResultadoBusca(indice){
+ const r=__buscaGlobalResultados[indice];if(!r)return;
+ const caixa=$("#busca-global-resultados");if(caixa)caixa.innerHTML="";
+ const input=$("#busca-global");if(input)input.value="";
+ window.inovarLog&&inovarLog("busca global abriu: "+r.grupo+" "+r.titulo);
+ if(r.acao==="cliente"){$("#busca-cliente").value=r.busca;abrirAba("clientes");garantirLista("clientes",true)}
+ else if(r.acao==="ordem"){$("#busca-or").value=r.busca;abrirAba("ordens");garantirLista("ordens",true)}
+ else{$("#busca-produto").value=r.busca;abrirAba("produtos");render()}
+}
+function destacarBuscaGlobal(){
+ $$("#busca-global-resultados .busca-item").forEach((el,i)=>el.classList.toggle("ativo",i===__buscaGlobalAtivo));
+ const ativo=document.querySelector("#busca-global-resultados .busca-item.ativo");
+ if(ativo)ativo.scrollIntoView({block:"nearest"});
+}
+document.addEventListener("click",e=>{
+ const item=e.target.closest("[data-busca-indice]");
+ if(item){abrirResultadoBusca(+item.dataset.buscaIndice);return}
+ const ord=e.target.closest("[data-ordenar]");
+ if(ord){
+  const [chave,campo]=ord.dataset.ordenar.split(":");
+  const atual=window.__ordenacao[chave];
+  if(atual.campo===campo)atual.dir*=-1;else window.__ordenacao[chave]={campo,dir:1};
+  window.inovarLog&&inovarLog("ordenacao "+chave+" por "+campo+" "+(window.__ordenacao[chave].dir===1?"crescente":"decrescente")+" na pagina carregada");
+  atualizarBotoesOrdenacao();render();return;
+ }
+ const kpi=e.target.closest("[data-kpi-acao]");
+ if(kpi){abrirKpi(kpi.dataset.kpiAcao);return}
+ const vazio=e.target.closest("[data-acao-vazio]");
+ if(vazio){
+  const acao=vazio.dataset.acaoVazio;
+  if(acao==="limpar-cliente"){$("#busca-cliente").value="";garantirLista("clientes",true)}
+  if(acao==="limpar-or"){$("#busca-or").value="";filtroOrdem="todos";garantirLista("ordens",true)}
+  if(acao==="limpar-contrato"){$("#busca-contrato").value="";garantirLista("contratos",true)}
+  window.inovarLog&&inovarLog("estado vazio: acao "+acao);
+ }
+});
+function abrirKpi(acao){
+ window.inovarLog&&inovarLog("dashboard: card clicado "+acao);
+ if(acao==="clientes")abrirAba("clientes");
+ else if(acao==="chamados-pendentes"||acao==="ocorrencias"){filtroChamado=acao==="ocorrencias"?"ocorrencia":"pendente";abrirAba("chamados")}
+ else if(acao==="contratos")abrirAba("contratos");
+ else if(acao==="ordens")abrirAba("ordens");
+ else if(acao==="vencidos")abrirAba("servicos");
+ else if(acao==="produtos"||acao==="produtos-vencendo")abrirAba("produtos");
+ else if(acao==="estoque")abrirAba("estoque");
+}
+document.addEventListener("keydown",e=>{
+ const alvo=e.target;
+ const digitando=alvo&&(/INPUT|TEXTAREA|SELECT/.test(alvo.tagName)||alvo.isContentEditable);
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){
+  e.preventDefault();const input=$("#busca-global");if(input){input.focus();input.select()}return;
+ }
+ if(e.key==="/"&&!digitando){
+  e.preventDefault();const input=$("#busca-global");if(input)input.focus();return;
+ }
+ if(e.key==="Escape"){
+  const caixa=$("#busca-global-resultados");
+  if(caixa&&caixa.innerHTML){caixa.innerHTML="";const input=$("#busca-global");if(input)input.blur();return}
+  ["#modal","#modal-or","#confirmacao-exclusao"].forEach(sel=>{const d=$(sel);if(d&&d.open)d.close()});
+  return;
+ }
+ if(alvo&&alvo.id==="busca-global"){
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+   e.preventDefault();
+   if(__buscaGlobalResultados.length){
+    __buscaGlobalAtivo=(__buscaGlobalAtivo+(e.key==="ArrowDown"?1:-1)+__buscaGlobalResultados.length)%__buscaGlobalResultados.length;
+    destacarBuscaGlobal();
+   }
+  }else if(e.key==="Enter"){
+   e.preventDefault();
+   if(__buscaGlobalAtivo>=0&&__buscaGlobalResultados.length)abrirResultadoBusca(__buscaGlobalAtivo);
+   else buscarGlobal(alvo.value);
+  }
+ }
+ const kpi=alvo&&alvo.closest&&alvo.closest("[data-kpi-acao]");
+ if(kpi&&(e.key==="Enter"||e.key===" ")){e.preventDefault();abrirKpi(kpi.dataset.kpiAcao)}
+});
+let __buscaGlobalTimer=null;
+document.addEventListener("input",e=>{
+ if(e.target.id==="busca-global"){
+  clearTimeout(__buscaGlobalTimer);
+  __buscaGlobalTimer=setTimeout(()=>buscarGlobal(e.target.value),350);
+ }
+});
+/* Rascunho automatico do modal: guarda o digitado e restaura ao reabrir. */
+let __rascunhoTipo=null;
+function chaveRascunho(tipo,indice){return "inovar-rascunho-"+tipo+"-"+(indice===null||indice===undefined?"novo":indice)}
+function guardarRascunhoModal(){
+ if(!__rascunhoTipo)return;
+ const form=$("#modal-form");if(!form)return;
+ const dados={};
+ form.querySelectorAll("input,select,textarea").forEach(el=>{
+  if(!el.name)return;
+  if(el.type==="checkbox")dados[el.name+"::"+el.value]=el.checked;
+  else if(el.type!=="file")dados[el.name]=el.value;
+ });
+ try{localStorage.setItem(chaveRascunho(__rascunhoTipo,indiceEdicao),JSON.stringify({dados,quando:new Date().toISOString()}))}catch(e){}
+}
+function restaurarRascunhoModal(tipo,indice){
+ __rascunhoTipo=tipo;
+ let salvo=null;
+ try{salvo=JSON.parse(localStorage.getItem(chaveRascunho(tipo,indice))||"null")}catch(e){}
+ const form=$("#modal-form");
+ if(!salvo||!salvo.dados||!form)return;
+ let aplicados=0;
+ form.querySelectorAll("input,select,textarea").forEach(el=>{
+  if(!el.name)return;
+  if(el.type==="checkbox"){
+   const v=salvo.dados[el.name+"::"+el.value];
+   if(typeof v==="boolean"&&el.checked!==v){el.checked=v;aplicados++}
+  }else if(el.type!=="file"&&salvo.dados[el.name]!==undefined&&el.value!==salvo.dados[el.name]){
+   el.value=salvo.dados[el.name];aplicados++;
+  }
+ });
+ if(aplicados){
+  const aviso=document.createElement("p");
+  aviso.className="meta";aviso.id="rascunho-aviso";
+  aviso.textContent="Rascunho restaurado do que você tinha digitado. Salve para concluir ou feche e limpe os campos para descartar.";
+  form.prepend(aviso);
+  window.inovarLog&&inovarLog("rascunho restaurado em "+tipo+": "+aplicados+" campo(s)");
+ }
+}
+function limparRascunhoModal(){
+ if(__rascunhoTipo)try{localStorage.removeItem(chaveRascunho(__rascunhoTipo,indiceEdicao))}catch(e){}
+ __rascunhoTipo=null;
+}
+document.addEventListener("input",e=>{
+ if(e.target.closest&&e.target.closest("#modal-form"))guardarRascunhoModal();
+});
+
 const formularios={
  cliente:{titulo:"Novo cliente",html:(cliente={})=>`
    <label>Nome</label><input name="nome" required value="${esc(cliente.nome||"")}">
    <div class="grade"><div><label>Tipo</label><select name="tipo"><option value="PF" ${cliente.tipo==="PF"?"selected":""}>Pessoa física</option><option value="PJ" ${cliente.tipo==="PJ"?"selected":""}>Pessoa jurídica</option></select></div>
-   <div><label>CPF ou CNPJ</label><input name="doc" value="${esc(cliente.doc||"")}"></div></div>
+    <div><label>CPF ou CNPJ</label><input name="doc" inputmode="numeric" autocomplete="off" placeholder="Só números, a máscara entra sozinha" value="${esc(cliente.doc?mascaraDocumento(cliente.doc):"")}"><p class="meta" data-doc-aviso style="margin-top:4px"></p></div></div>
    <div class="grade"><div><label>Telefone</label><input name="tel" type="tel" value="${esc(cliente.tel||"")}"></div><div><label>E-mail cadastrado</label><input name="email" type="email" placeholder="cliente@empresa.com.br" value="${esc(cliente.email||"")}"></div></div>
-   <label>Endereço</label><input name="endereco" value="${esc(cliente.endereco||"")}">
+   <p class="meta" style="margin-top:10px"><b>Endereço completo</b>${cliente.endereco&&!cliente.logradouro?"<br>Endereço atual no cadastro: "+esc(cliente.endereco)+". Preencha os campos abaixo para organizar, ou deixe em branco para manter o atual.":""}</p>
+   <div class="grade"><div><label>Logradouro, rua ou avenida</label><input name="logradouro" value="${esc(cliente.logradouro||"")}"></div>
+   <div><label>Número</label><input name="numero" value="${esc(cliente.numero||"")}"></div></div>
+   <div class="grade"><div><label>Complemento</label><input name="complemento" value="${esc(cliente.complemento||"")}"></div>
+   <div><label>Bairro</label><input name="bairro" value="${esc(cliente.bairro||"")}"></div></div>
+   <div class="grade"><div><label>Cidade</label><input name="cidade" value="${esc(cliente.cidade||"")}"></div>
+   <div><label>UF</label><input name="uf" maxlength="2" style="text-transform:uppercase" value="${esc(cliente.uf||"")}"></div></div>
+   <label>CEP</label><input name="cep" inputmode="numeric" value="${esc(cliente.cep||"")}">
    <label>Ocorrência do cliente</label><textarea name="ocorrencia" rows="2" placeholder="Algo que a equipe precisa saber">${esc(cliente.ocorrencia||"")}</textarea>`,
    salvar:(d,form,indice)=>{
-    if(indice===null||indice===undefined){d.criadoEm=iso(hoje);db.clientes.unshift(d);return true}
+    const validacao=validarDocumento(d.doc);
+    if(d.doc&&validacao.aviso)window.inovarLog&&inovarLog("cliente "+d.nome+": "+validacao.aviso+" Salvando mesmo assim.");
+    if(soDigitos(d.doc).length===11||soDigitos(d.doc).length===14)d.doc=mascaraDocumento(d.doc);
+    d.uf=(d.uf||"").trim().toUpperCase();
+    const enderecoNovo=enderecoCompletoCliente(d);
+    if(indice===null||indice===undefined){
+    d.endereco=enderecoNovo;d.criadoEm=iso(hoje);db.clientes.unshift(d);
+     persistirClienteServidor(d).catch(()=>{});
+     return true;
+    }
     const anterior=db.clientes[indice];if(!anterior)return false;
     const nomeAnterior=anterior.nome;
+    d.endereco=enderecoNovo||anterior.endereco||"";
     db.clientes[indice]={...anterior,...d};
+    persistirClienteServidor(db.clientes[indice]).catch(()=>{});
     if(nomeAnterior&&d.nome&&nomeAnterior!==d.nome){
      (db.chamados||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
      (db.contratos||[]).forEach(c=>{if(c.cliente===nomeAnterior)c.cliente=d.nome});
@@ -1458,6 +2202,7 @@ const formularios={
     <div><label>Hora de término</label><input name="horaFim" type="time" value="${esc(o&&o.horaFim||"")}"></div>
     <div><label>Data de emissão</label><input name="emissao" type="date" value="${esc(o&&o.emissao||iso(hoje))}"></div>
     <div><label>Equipe</label><input name="equipe" placeholder="Ex.: Equipe Terra" value="${esc(o&&o.equipe||"")}"></div>
+   <div><label>Profissional vinculado, prestador que vê esta OR no aplicativo</label><select name="profissionalId">${opcoesProfissionais(o&&o.profissionalId)}</select><p class="meta" style="margin-top:4px">Sem vínculo, nenhum prestador vê esta OR no aplicativo da rua.</p></div>
     <div><label>Fim da garantia</label><input name="garantia" type="date" value="${esc(o&&o.garantia||"")}"></div>
     <div><label>Nível de infestação</label><select name="infestacao"><option value="" ${!o||!o.infestacao?"selected":""}>A preencher</option>${["Baixa","Média","Alta","Baixo","Médio","Alto","Sem infestação aparente"].map(v=>`<option ${o&&o.infestacao===v?"selected":""}>${v}</option>`).join("")}</select></div>
     <div><label>Área tratada</label><select name="area"><option value="" ${!o||!o.area?"selected":""}>A preencher</option>${["Interna","Externa","Interna e externa"].map(v=>`<option ${o&&o.area===v?"selected":""}>${v}</option>`).join("")}</select></div>
@@ -1497,7 +2242,7 @@ const formularios={
    const pragas=[...form.querySelectorAll('input[name="praga"]:checked')].map(x=>x.value);
    if(d.pragasExtra&&d.pragasExtra.trim())pragas.push(d.pragasExtra.trim());
    baixarEstoqueChamado(anterior,produtos);
-   const registro={...(anterior||{}),contratoId:contrato.id,tipoCadastro:contrato.tipo,cliente:contrato.cliente,contratoRotulo:contrato.cliente&&db.contratos.some(c=>c.id===contrato.id)?rotuloContrato(contrato):((anterior&&anterior.contratoRotulo)||rotuloContrato(contrato)),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,localizacao:d.localizacao||"",higiene:d.higiene,
+   const registro={...(anterior||{}),contratoId:contrato.id,tipoCadastro:contrato.tipo,cliente:contrato.cliente,contratoRotulo:contrato.cliente&&db.contratos.some(c=>c.id===contrato.id)?rotuloContrato(contrato):((anterior&&anterior.contratoRotulo)||rotuloContrato(contrato)),pragas:pragas.join(", "),data:d.data,hora:d.hora,horaFim:d.horaFim,emissao:d.emissao||iso(hoje),equipe:d.equipe,profissionalId:d.profissionalId||"",profissionalNome:nomeProfissional(d.profissionalId),status:d.status,descricao:d.descricao,obs:d.obs,garantia:d.garantia,infestacao:d.infestacao,area:d.area,localizacao:d.localizacao||"",higiene:d.higiene,
     pragasDetalhe:pragas.map(pr=>({praga:pr,grau:d["det_grau_"+pr]||"",area:d["det_area_"+pr]||"",localizacao:d["det_loc_"+pr]||"",garantia:d["det_garantia_"+pr]||""})).filter(x=>x.grau||x.area||x.localizacao||x.garantia),ocorrencia:d.ocorrencia,naoconf:d.naoconf,medidas:d.medidas,riscos:d.riscos,aplicador:d.aplicador,resp:d.resp,registroResp:d.registroResp,localExecucao:d.localExecucao,contatoLocal:d.contatoLocal,telefoneContato:d.telefoneContato,prioridade:d.prioridade,recorrencia:d.recorrencia,proximaVisita:d.proximaVisita,valorServico:d.valorServico,formaPagamento:d.formaPagamento,ferramentas:d.ferramentas,campoLivre:d.campoLivre,produtos};
    registro.__suja=1;
    if(anterior)db.ordens[indice]=registro;
@@ -1514,6 +2259,10 @@ function abrirModal(tipo,indice){
  formAtual=formularios[tipo];indiceEdicao=indice===undefined?null:indice;
  const editando=indiceEdicao!==null;
  $("#modal-titulo").textContent=editando?(titulosEdicao[tipo]||"Editar"):formAtual.titulo;
+ if(tipo==="cliente"&&editando&&typeof atualizarCaminho==="function"){
+  const reg=registrosPorTipo.cliente()[indiceEdicao];
+  if(reg)atualizarCaminho(["Início","Clientes",reg.nome]);
+ }
  const registro=editando&&registrosPorTipo[tipo]?registrosPorTipo[tipo]()[indiceEdicao]:undefined;
  const html=tipo==="chamado"&&editando?htmlChamado(registro)
   :(typeof formAtual.html==="function"?formAtual.html(registro):formAtual.html);
@@ -1538,6 +2287,8 @@ function abrirModal(tipo,indice){
   });
  });
  atualizarResumoProdutos();
+ if(typeof prepararModalEspecial==="function")prepararModalEspecial(tipo);
+ if(typeof restaurarRascunhoModal==="function")restaurarRascunhoModal(tipo,indiceEdicao);
  $("#modal").showModal();
 }
 $("#modal-form").addEventListener("submit",e=>{
@@ -1545,7 +2296,9 @@ $("#modal-form").addEventListener("submit",e=>{
  const dados=Object.fromEntries(new FormData(e.target).entries());
  const ok=formAtual.salvar(dados,e.target,indiceEdicao);
  if(ok===false)return;
+ if(typeof limparRascunhoModal==="function")limparRascunhoModal();
  salvar();render();$("#modal").close();
+ if(typeof mostrarToast==="function")mostrarToast("Salvo com sucesso.");
 });
 
 /*
@@ -1578,7 +2331,7 @@ function htmlDocumento(d){
  const garantiaTxt=d.garantia?fmtData(d.garantia):"A preencher";
  const valorProd=(pr,campo)=>esc(pr[campo]||"Conforme rótulo do produto");
  const dadosEmpresa=`<b>${empresa.nome}</b><br>Endereço: ${empresa.endereco}<br>Fone: ${empresa.tel}<br>E-mail: ${empresa.email}`;
- const dadosCliente=`<b>${esc(c.nome||"Cliente a preencher")}</b><br>${c.tipo==="PJ"?"Pessoa jurídica":c.tipo==="PF"?"Pessoa física":""}${c.doc?"<br>"+esc(c.doc):""}<br>Endereço: ${esc(c.endereco||"A preencher")}<br>Fone: ${esc(c.tel||"A preencher")}${c.email?"<br>E-mail: "+esc(c.email):""}`;
+ const dadosCliente=`<b>${esc(c.nome||"Cliente a preencher")}</b><br>${c.tipo==="PJ"?"Pessoa jurídica":c.tipo==="PF"?"Pessoa física":""}${c.doc?"<br>"+(soDigitos(c.doc).length>11?"CNPJ: ":"CPF: ")+esc(mascaraDocumento(c.doc)):""}<br>Endereço: ${esc(enderecoCompletoCliente(c)||"A preencher")}<br>Fone: ${esc(c.tel||"A preencher")}${c.email?"<br>E-mail: "+esc(c.email):""}`;
  const agendamento=`Data de execução do serviço:<br><b>${dataFmt}</b><br>Hora:<br><b>${esc(horaTxt)}</b>${d.emissao?"<br>Data de emissão:<br><b>"+fmtData(d.emissao)+"</b>":""}${d.equipe?"<br>Equipe:<br><b>"+esc(d.equipe)+"</b>":""}`;
  const cabecalhoTres=`<div class="rolagem"><table><tr><th>Dados da Empresa</th><th>Dados do Cliente</th><th>Agendamento</th></tr>
  <tr><td>${dadosEmpresa}</td><td>${dadosCliente}</td><td>${agendamento}</td></tr></table></div>`;
@@ -1711,8 +2464,8 @@ function gerarDoc(){
 let ordemAberta=null, documentoOrdemAtual="comprovante";
 function dadosDocumentoOrdem(o,tipo){
  const cadastro=clientePorNome(o.cliente);
- const cliente={...cadastro,nome:cadastro.nome||o.cliente||""};
- window.inovarLog&&inovarLog("documento "+tipo+" da OR "+o.numero+": cliente="+(cliente.nome?"preenchido":"vazio")+" endereco="+(cliente.endereco?"cadastro":"a preencher")+" telefone="+(cliente.tel?"cadastro":"a preencher")+" email="+(cliente.email?"cadastro":"sem cadastro"));
+ const cliente={...cadastro,nome:cadastro.nome||o.cliente||"",endereco:enderecoCompletoCliente(cadastro)||o.localExecucao||""};
+ window.inovarLog&&inovarLog("documento "+tipo+" da OR "+o.numero+": cliente="+(cliente.nome?"preenchido":"vazio")+" endereco="+(cliente.endereco?"cadastro":"a preencher")+" documento="+(cliente.doc?"cadastro":"a preencher")+" telefone="+(cliente.tel?"cadastro":"a preencher")+" email="+(cliente.email?"cadastro":"sem cadastro"));
  return{tipo,cliente,numero:o.numero,servico:o.contratoRotulo,data:o.data,hora:o.hora,horaFim:o.horaFim,emissao:o.emissao,equipe:o.equipe,pragas:o.pragas,descricao:o.descricao,obs:o.obs,garantia:o.garantia,infestacao:o.infestacao,area:o.area,localizacao:o.localizacao,pragasDetalhe:o.pragasDetalhe||[],higiene:o.higiene,ocorrencia:o.ocorrencia,naoconf:o.naoconf,medidas:o.medidas,riscos:o.riscos,aplicador:o.aplicador,resp:o.resp,registroResp:o.registroResp,ferramentas:o.ferramentas,produtos:o.produtos||[],fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[])};
 }
 function abrirOrdem(indice){
@@ -1720,12 +2473,15 @@ function abrirOrdem(indice){
  ordemAberta=indice;
  const cli=clientePorNome(o.cliente);
  $("#modal-or-titulo").textContent="Ordem de Repasse Nº "+o.numero;
+ if(typeof atualizarCaminho==="function")atualizarCaminho(["Início","Ordens de Repasse","OR Nº "+o.numero]);
  $("#modal-or-corpo").innerHTML=`
  <p><span class="tag ${o.status}">${statusOrdemNome[o.status]||esc(o.status)}</span></p>
  <div class="or-grade">
   <div>Cliente<b>${esc(o.cliente)}</b></div>
   <div>Contrato ou serviço avulso<b>${esc(o.contratoRotulo||"")}</b></div>
-  <div>Endereço<b>${esc(cli.endereco||"A preencher no cadastro do cliente")}</b></div>
+   <div>Endereço<b>${esc(enderecoCompletoCliente(cli)||"A preencher no cadastro do cliente")}</b></div>
+  <div>CPF ou CNPJ do cliente<b>${esc(cli.doc?mascaraDocumento(cli.doc):"A preencher no cadastro do cliente")}</b></div>
+  <div>Profissional vinculado<b>${esc(nomeProfissional(o.profissionalId)||o.profissionalNome||(o.profissionalId?"Vinculado, carregando nome":"Sem vínculo, o prestador não vê esta OR"))}</b></div>
   <div>Telefone<b>${esc(cli.tel||"A preencher")}</b></div>
   <div>E-mail cadastrado<b>${esc(cli.email||"Sem e-mail cadastrado")}</b></div>
   <div>Tipo de serviço, pragas<b>${esc(o.pragas||"A preencher")}</b></div>
@@ -1753,7 +2509,7 @@ function abrirOrdem(indice){
   <button type="button" data-or-email="${indice}">Enviar por e-mail</button>
   <button type="button" class="perigo" data-excluir="ordem:${indice}">Excluir</button>
  </div>`;
- $$("#modal-or-docs [data-or-doc]").forEach(b=>b.classList.toggle("sel",b.dataset.orDoc===documentoOrdemAtual));
+ $$("#modal-or-docs [data-or-doc]").forEach(b=>{const ativo=b.dataset.orDoc===documentoOrdemAtual;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo)});
  $("#area-doc-or").innerHTML=htmlDocumento(dadosDocumentoOrdem(o,documentoOrdemAtual));
  if(!$("#modal-or").open)$("#modal-or").showModal();
 }
@@ -2038,7 +2794,7 @@ function renderControles(){
  const atual=iso(hoje).slice(0,7);
  if(document.activeElement!==$("#controle-de"))$("#controle-de").value=controlePeriodo.de||"";
  if(document.activeElement!==$("#controle-ate"))$("#controle-ate").value=controlePeriodo.ate||"";
- $("#controle-status-filtro").innerHTML=Object.entries(statusControleNome).map(([v,n])=>`<button type="button" data-controle-status="${v}" class="${filtroControleStatus===v?"sel":""}">${n}</button>`).join("")+`<button type="button" id="controle-limpar">Limpar filtro</button>`;
+ $("#controle-status-filtro").innerHTML=Object.entries(statusControleNome).map(([v,n])=>`<button type="button" data-controle-status="${v}" class="${filtroControleStatus===v?"sel":""}" aria-pressed="${filtroControleStatus===v}">${n}</button>`).join("")+`<button type="button" id="controle-limpar">Limpar filtro</button>`;
  const filtroAtivo=controlePeriodo.de||controlePeriodo.ate||filtroControleStatus!=="todos"||periodoAtivo();
  $("#controle-filtro-rotulo").textContent=filtroAtivo
   ?`Mostrando meses ${filtroControleStatus==="todos"?"de todos os status":"com status "+statusControleNome[filtroControleStatus].toLowerCase()}${controlePeriodo.de||controlePeriodo.ate?", de "+(controlePeriodo.de?fmtData(controlePeriodo.de):"início")+" até "+(controlePeriodo.ate?fmtData(controlePeriodo.ate):"hoje"):""}.`
@@ -2349,7 +3105,7 @@ function enfileirarSync(tipo,id){
 }
 function ordemParaEspelho(o){
  const cli=clientePorNome(o.cliente);
- return {...o,clienteDados:{nome:o.cliente,tipo:cli.tipo||"",doc:cli.doc||"",tel:cli.tel||"",email:cli.email||"",endereco:cli.endereco||o.localExecucao||""}};
+ return {...o,clienteDados:{nome:o.cliente,tipo:cli.tipo||"",doc:cli.doc||"",tel:cli.tel||"",email:cli.email||"",endereco:enderecoCompletoCliente(cli)||o.localExecucao||""}};
 }
 function publicarEspelhoSync(origem){
  if(syncPublicando)return;
@@ -2422,6 +3178,7 @@ async function sincronizarComSupabase(){
   if(ordem.tabelaServidor&&ordem.idServidor){
    await supabaseRest(ordem.tabelaServidor+"?id=eq."+encodeURIComponent(ordem.idServidor),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:ordem.status,data:ordem.data||null,hora:ordem.hora||"",equipe:ordem.equipe||"",...camposDoc})});
    window.inovarLog&&inovarLog("sync OR "+ordem.numero+" salva em "+ordem.tabelaServidor+" com campos do documento");
+   if(ordem.profissionalId!==undefined&&typeof vincularProfissionalOrdemServidor==="function")await vincularProfissionalOrdemServidor(ordem);
    continue;
   }
   await supabaseRest("ordens_servico?on_conflict=id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=representation"},body:JSON.stringify({

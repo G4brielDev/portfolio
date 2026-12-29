@@ -99,6 +99,47 @@ html.retorno-email body{background:#1e5c2e}
 #carregando-acesso p{font-size:15px;font-weight:600;letter-spacing:.3px}
 #carregando-acesso .ca-spinner{width:34px;height:34px;margin:18px auto 0;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:ca-girar .8s linear infinite}
 @keyframes ca-girar{to{transform:rotate(360deg)}}
+
+/* Estados visiveis: filtro, aba, documento e paginacao ativos em verde
+   com texto branco, foco de teclado e hover discreto. */
+button{cursor:pointer}
+button:hover{filter:brightness(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+ outline:3px solid var(--verde2,#43a047);outline-offset:2px}
+.presets button.sel,.periodo .presets button.sel,.acoes button.sel,
+button.sel[data-filtro-chamado],button.sel[data-filtro-contrato],button.sel[data-filtro-or],
+button.sel[data-controle-status],button.sel[data-aud-pagina],button.sel[data-doc],button.sel[data-or-doc]{
+ background:var(--verde);color:#fff;border-color:var(--verde);font-weight:700}
+.presets button:hover,.acoes button:hover{border-color:var(--verde2,#43a047)}
+button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Experiencia: caminho, toast, esqueleto, status consistente e mobile. */
+#caminho-tela{font-size:13px;color:var(--muted);margin:0 0 10px}
+#caminho-tela b{color:var(--verde)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:80;display:flex;gap:12px;
+ align-items:center;background:#173d22;color:#fff;border-radius:12px;padding:13px 16px;font-size:14px;
+ box-shadow:0 12px 32px rgba(10,30,16,.35);opacity:0;pointer-events:none;transition:.18s;max-width:min(94vw,560px)}
+#toast.visivel{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:#fff;color:var(--verde);border:0;border-radius:8px;padding:8px 12px;font-weight:700}
+.esqueleto{height:74px;border-radius:12px;margin:0 0 10px;
+ background:linear-gradient(100deg,#e8efe9 40%,#f6faf6 50%,#e8efe9 60%);background-size:200% 100%;
+ animation:esqueleto-pulso 1.2s infinite}
+@keyframes esqueleto-pulso{to{background-position:-200% 0}}
+.tag.aberta{background:#e3ecfa;color:#1d4e89}
+.tag.confirmada{background:#fdf0d5;color:#8a5a00}
+.tag.fechada,.tag.pago,.tag.finalizado{background:var(--verde-claro);color:var(--verde)}
+.tag.pendente{background:#fdf0d5;color:#8a5a00}
+.tag.vencida,.tag.vencido,.tag.atrasado,.tag.ocorrencia{background:#fbe3e1;color:var(--vermelho)}
+.valor,.valor-direita{text-align:right;font-variant-numeric:tabular-nums}
+.ordenacao{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.ordenacao button{border:1px solid var(--borda);background:#fff;border-radius:8px;padding:8px 12px;font-weight:600;color:var(--muted)}
+.ordenacao button.sel{background:var(--verde);color:#fff;border-color:var(--verde)}
+.total-lista{font-size:13px;color:var(--muted);margin:0 0 10px}
+@media(max-width:700px){
+ button,.btn{min-height:44px}
+ .acoes button,.acoes a{flex:1 1 auto;text-align:center}
+ #toast{bottom:14px;width:94vw}
+}
 </style>
 <script>
 /* Decide a primeira tela antes da pintura: com sessao salva mostra so o
@@ -153,6 +194,7 @@ html.retorno-email body{background:#1e5c2e}
     <button class="sair" id="sair" type="button">Sair</button>
   </header>
   <main>
+    <p id="caminho-tela" aria-label="Onde você está"></p>
     <h2>Financeiro dos clientes</h2>
     <p class="desc">Somente assuntos e dados financeiros dos clientes: contas a receber de contratos e serviços avulsos, vencimento, valor, pago e pendente.</p>
     <div class="acoes" style="margin:0 0 14px">
@@ -180,11 +222,15 @@ html.retorno-email body{background:#1e5c2e}
       </div>
     </div>
     <div class="presets" id="presets">
-      <button type="button" data-preset="tudo" class="sel">Tudo</button>
-      <button type="button" data-preset="mes">Este mês</button>
-      <button type="button" data-preset="30">Próximos 30 dias</button>
-      <button type="button" data-preset="vencidos">Vencidos</button>
+      <button type="button" data-preset="tudo" class="sel" aria-pressed="true">Tudo</button>
+      <button type="button" data-preset="hoje" aria-pressed="false">Hoje</button>
+      <button type="button" data-preset="7" aria-pressed="false">Últimos 7 dias</button>
+      <button type="button" data-preset="30passados" aria-pressed="false">Últimos 30 dias</button>
+      <button type="button" data-preset="mes" aria-pressed="false">Este mês</button>
+      <button type="button" data-preset="30" aria-pressed="false">Próximos 30 dias</button>
+      <button type="button" data-preset="vencidos" aria-pressed="false">Vencidos</button>
     </div>
+    <p class="meta">Atalhos: os botões de período mostram em verde o filtro que está valendo.</p>
     <div class="kpis" id="kpis"></div>
 
     <section class="card">
@@ -209,10 +255,12 @@ html.retorno-email body{background:#1e5c2e}
       <input class="busca" id="busca" placeholder="Buscar cliente ou serviço">
       <button class="btn peq" id="nova-conta" type="button">Nova conta</button>
     </div>
+    <div class="ordenacao"><span>Ordenar por</span><button type="button" data-ordenar-fin="vencimento">Vencimento<span data-seta></span></button><button type="button" data-ordenar-fin="valor">Valor<span data-seta></span></button><button type="button" data-ordenar-fin="cliente">Cliente<span data-seta></span></button></div>
     <div id="lista-contas"></div>
   </main>
 </div>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <dialog id="modal-conta">
   <form class="modal-corpo" id="form-conta">
     <h3 id="modal-titulo">Nova conta a receber</h3>
@@ -349,6 +397,63 @@ const salvar=(contaAlterada)=>{
 };
 
 let presetAtual="tudo", indiceEdicao=null, indiceExclusao=null;
+window.__ordenacaoFin={campo:"vencimento",dir:1};
+
+let __toastTimer=null;
+function mostrarToast(mensagem,desfazer){
+ const caixa=$("#toast");if(!caixa)return;
+ caixa.innerHTML="<span>"+esc(mensagem)+"</span>"+(desfazer?'<button type="button" id="toast-desfazer">Desfazer</button>':"")+
+  '<button type="button" id="toast-fechar" aria-label="Fechar aviso">Fechar</button>';
+ caixa.classList.add("visivel");
+ window.inovarLog&&inovarLog("confirmacao na tela: "+mensagem+(desfazer?" (com desfazer)":""));
+ clearTimeout(__toastTimer);
+ __toastTimer=setTimeout(()=>caixa.classList.remove("visivel"),desfazer?9000:4500);
+ const btnD=$("#toast-desfazer");
+ if(btnD)btnD.onclick=()=>{caixa.classList.remove("visivel");desfazer();window.inovarLog&&inovarLog("desfeito pelo usuario: "+mensagem)};
+ const btnF=$("#toast-fechar");if(btnF)btnF.onclick=()=>caixa.classList.remove("visivel");
+}
+function atualizarCaminho(partes){
+ const el=$("#caminho-tela");if(!el)return;
+ const lista=partes.filter(Boolean);
+ el.innerHTML=lista.map((p,i)=>i===lista.length-1?'<b aria-current="page">'+esc(p)+"</b>":"<span>"+esc(p)+"</span>").join('<span aria-hidden="true"> / </span>');
+ document.title=lista[lista.length-1]+" · Inovar Saúde Ambiental";
+}
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")document.querySelectorAll("dialog[open]").forEach(d=>d.close());
+});
+
+function atualizarPresetsFinanceiro(){
+ const de=$("#filtro-de").value,ate=$("#filtro-ate").value,st=$("#filtro-status").value;
+ const fimMes=iso(new Date(hoje.getFullYear(),hoje.getMonth()+1,0));
+ const ativo=!de&&!ate&&st==="todos"?"tudo"
+  :de===iso(hoje)&&ate===iso(hoje)?"hoje"
+  :de===emDias(-6)&&ate===iso(hoje)?"7"
+  :de===emDias(-29)&&ate===iso(hoje)?"30passados"
+  :de===iso(hoje).slice(0,8)+"01"&&ate===fimMes?"mes"
+  :de===iso(hoje)&&ate===emDias(30)?"30"
+  :!de&&ate===emDias(-1)&&st==="vencido"?"vencidos":"";
+ presetAtual=ativo;
+ $$("#presets button").forEach(b=>{const a=b.dataset.preset===ativo;b.classList.toggle("sel",a);b.setAttribute("aria-pressed",a)});
+}
+document.addEventListener("click",e=>{
+ const kpi=e.target.closest("[data-kpi-fin]");
+ if(kpi){$("#filtro-status").value=kpi.dataset.kpiFin;window.inovarLog&&inovarLog("dashboard financeiro: filtrar por "+kpi.dataset.kpiFin);garantirPaginaContas(true);return}
+ const ord=e.target.closest("[data-ordenar-fin]");
+ if(!ord)return;
+ const campo=ord.dataset.ordenarFin;
+ if(window.__ordenacaoFin.campo===campo)window.__ordenacaoFin.dir*=-1;
+ else window.__ordenacaoFin={campo,dir:1};
+ window.inovarLog&&inovarLog("ordenacao das contas por "+campo+" na pagina carregada");
+ render();
+});
+document.addEventListener("input",e=>{
+ if(e.target.closest&&e.target.closest("#form-conta")){
+  const dados={};
+  $$("#form-conta input, #form-conta select, #form-conta textarea").forEach(el=>{if(el.name)dados[el.name]=el.value});
+  try{localStorage.setItem("inovar-rascunho-conta",JSON.stringify(dados))}catch(err){}
+ }
+});
+
 
 
 /* ===== Versao final: Supabase Auth por perfil =====
@@ -407,7 +512,7 @@ async function garantirPaginaContas(forcar){
   render();return;
  }
  const caixa=$("#lista-contas");
- if(caixa)caixa.innerHTML=`<div class="vazio">Carregando contas do servidor...</div>`;
+ if(caixa)caixa.innerHTML=`<div class="esqueleto" aria-label="Carregando contas"></div><div class="esqueleto"></div><div class="esqueleto"></div>`;
  const t0=performance.now();
  try{
   const {rows,total}=await sbPagina(consultaContas());
@@ -650,16 +755,19 @@ function renderGraficosFinanceiro(lista){
 }
 
 function render(){
+ atualizarCaminho(["Início","Financeiro","Contas a receber"]);
+ atualizarPresetsFinanceiro();
+ $$("[data-ordenar-fin]").forEach(b=>{const ativo=b.dataset.ordenarFin===window.__ordenacaoFin.campo;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo);const seta=b.querySelector("[data-seta]");if(seta)seta.textContent=ativo?(window.__ordenacaoFin.dir===1?" crescente":" decrescente"):""});
  const lista=(db.resumoContas&&db.resumoContas.length?contasFiltradasDe(db.resumoContas):contasFiltradas());
  const soma=(arr)=>arr.reduce((total,[c])=>total+(+c.valor||0),0);
  const pendentes=lista.filter(([c])=>statusReal(c)==="pendente");
  const vencidas=lista.filter(([c])=>statusReal(c)==="vencido");
  const pagas=lista.filter(([c])=>statusReal(c)==="pago");
  $("#kpis").innerHTML=`
-  <div class="kpi ambar"><b>${fmtValor(soma(pendentes))}</b><span>A receber pendente no filtro</span></div>
-  <div class="kpi alerta"><b>${fmtValor(soma(vencidas))}</b><span>Vencido no filtro</span></div>
-  <div class="kpi"><b>${fmtValor(soma(pagas))}</b><span>Recebido no filtro</span></div>
-  <div class="kpi"><b>${lista.length}</b><span>Contas no filtro</span></div>`;
+  <div class="kpi ambar" data-kpi-fin="pendente" role="button" tabindex="0" title="Filtrar pendentes"><b>${fmtValor(soma(pendentes))}</b><span>A receber pendente no filtro</span></div>
+  <div class="kpi alerta" data-kpi-fin="vencido" role="button" tabindex="0" title="Filtrar vencidos"><b>${fmtValor(soma(vencidas))}</b><span>Vencido no filtro</span></div>
+  <div class="kpi" data-kpi-fin="pago" role="button" tabindex="0" title="Filtrar pagos"><b>${fmtValor(soma(pagas))}</b><span>Recebido no filtro</span></div>
+  <div class="kpi" data-kpi-fin="todos" role="button" tabindex="0" title="Mostrar todas"><b>${lista.length}</b><span>Contas no filtro</span></div>`;
  renderGraficosFinanceiro(lista);
  const mesAtual=iso(hoje).slice(0,7);
  const fonteMes=(db.resumoContas&&db.resumoContas.length?db.resumoContas:db.contas);const doMes=fonteMes.filter(c=>String(c.vencimento||"").startsWith(mesAtual));
@@ -681,7 +789,13 @@ function render(){
    <div style="text-align:right"><b>${fmtValor(v.recebido+v.pendente)}</b><p class="meta">Recebido ${fmtValor(v.recebido)}<br>Pendente ${fmtValor(v.pendente)}</p></div>
   </div>`).join(""):`<p class="meta" style="margin-top:10px">Nenhum cliente neste filtro.</p>`;
 
- const pagina=contasFiltradas();$("#lista-contas").innerHTML=pagina.length?(window.__totalContas>pagina.length?`<div class="vazio">Mostrando ${pagina.length} de ${window.__totalContas} contas no filtro. Use a busca ou o período para encontrar.</div>`:"")+pagina.map(([c,i])=>{
+ const pagina=[...contasFiltradas()].sort((a,b)=>{
+  const campo=window.__ordenacaoFin.campo;
+  const va=campo==="valor"?Number(a[0].valor||0):String(a[0][campo]||"").toLowerCase();
+  const vb=campo==="valor"?Number(b[0].valor||0):String(b[0][campo]||"").toLowerCase();
+  return (typeof va==="number"?va-vb:va.localeCompare(vb,"pt-BR"))*window.__ordenacaoFin.dir;
+ });
+ $("#lista-contas").innerHTML=pagina.length?`<p class="total-lista">Mostrando ${pagina.length} de ${window.__totalContas!=null?window.__totalContas:pagina.length} conta(s) neste filtro.</p>`+pagina.map(([c,i])=>{
   const st=statusReal(c);
   return `<article class="card">
    <div class="linha-conta">
@@ -704,7 +818,7 @@ function render(){
     <button type="button" class="perigo" data-excluir="${i}">Excluir</button>
    </div>
   </article>`;
- }).join(""):`<div class="vazio">Nenhuma conta a receber neste filtro.<br>Troque o período ou cadastre uma nova conta.</div>`;
+ }).join(""):`<div class="vazio">Nenhuma conta a receber neste filtro.<br>Confira o período e o status, limpe os filtros para ver todas ou cadastre uma nova conta.<div class="acoes" style="justify-content:center;margin-top:12px"><button type="button" id="vazio-limpar-fin">Limpar filtros</button><button type="button" id="vazio-nova-fin">Nova conta</button></div></div>`;
 }
 
 let __timerContas=null;
@@ -716,8 +830,12 @@ const recarregarContas=()=>{clearTimeout(__timerContas);__timerContas=setTimeout
 $("#presets").addEventListener("click",e=>{
  const b=e.target.closest("[data-preset]");if(!b)return;
  presetAtual=b.dataset.preset;
- $$("#presets button").forEach(x=>x.classList.toggle("sel",x===b));
+ $$("#presets button").forEach(x=>{x.classList.toggle("sel",x===b);x.setAttribute("aria-pressed",x===b)});
+ window.inovarLog&&inovarLog("filtro de periodo financeiro: "+b.textContent.trim());
  if(presetAtual==="tudo"){$("#filtro-de").value="";$("#filtro-ate").value="";$("#filtro-status").value="todos"}
+ if(presetAtual==="hoje"){$("#filtro-de").value=iso(hoje);$("#filtro-ate").value=iso(hoje);$("#filtro-status").value="todos"}
+ if(presetAtual==="7"){$("#filtro-de").value=emDias(-6);$("#filtro-ate").value=iso(hoje);$("#filtro-status").value="todos"}
+ if(presetAtual==="30passados"){$("#filtro-de").value=emDias(-29);$("#filtro-ate").value=iso(hoje);$("#filtro-status").value="todos"}
  if(presetAtual==="mes"){$("#filtro-de").value=iso(hoje).slice(0,8)+"01";const fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);$("#filtro-ate").value=iso(fim);$("#filtro-status").value="todos"}
  if(presetAtual==="30"){$("#filtro-de").value=iso(hoje);$("#filtro-ate").value=emDias(30);$("#filtro-status").value="todos"}
  if(presetAtual==="vencidos"){$("#filtro-de").value="";$("#filtro-ate").value=emDias(-1);$("#filtro-status").value="vencido"}
@@ -729,6 +847,15 @@ function abrirConta(indice){
  const form=$("#form-conta");
  form.reset();
  $("#modal-titulo").textContent=indiceEdicao===null?"Nova conta a receber":"Editar conta a receber";
+ if(indiceEdicao===null){
+  let dados=null;
+  try{dados=JSON.parse(localStorage.getItem("inovar-rascunho-conta")||"null")}catch(e){}
+  if(dados){
+   let aplicados=0;
+   Object.entries(dados).forEach(([nome,v])=>{const el=form.elements[nome];if(el&&el.value!==v){el.value=v;aplicados++}});
+   if(aplicados){window.inovarLog&&inovarLog("rascunho de conta restaurado: "+aplicados+" campo(s)");mostrarToast("Rascunho da conta restaurado.")}
+  }
+ }
  if(indiceEdicao!==null){
   const c=db.contas[indiceEdicao];
   form.cliente.value=c.cliente||"";
@@ -768,14 +895,18 @@ $("#form-conta").addEventListener("submit",e=>{
  };
  if(indiceEdicao===null)db.contas.unshift(conta);
  else db.contas[indiceEdicao]=conta;
+ try{localStorage.removeItem("inovar-rascunho-conta")}catch(e){}
  salvar(conta);render();$("#modal-conta").close();
+ mostrarToast("Conta salva com sucesso.");
 });
 
 document.addEventListener("click",e=>{
  const pagar=e.target.closest("[data-pagar]");
- if(pagar){const c=db.contas[+pagar.dataset.pagar];c.status="pago";c.dataPagamento=iso(hoje);salvar(c);render();return}
+ if(pagar){const c=db.contas[+pagar.dataset.pagar];const antes={status:c.status,dataPagamento:c.dataPagamento};c.status="pago";c.dataPagamento=iso(hoje);salvar(c);render();mostrarToast("Conta de "+c.cliente+" marcada como paga.",()=>{c.status=antes.status;c.dataPagamento=antes.dataPagamento;salvar(c);render()});return}
  const reabrir=e.target.closest("[data-reabrir]");
- if(reabrir){const c=db.contas[+reabrir.dataset.reabrir];c.status="pendente";c.dataPagamento="";salvar(c);render();return}
+ if(reabrir){const c=db.contas[+reabrir.dataset.reabrir];const antes={status:c.status,dataPagamento:c.dataPagamento};c.status="pendente";c.dataPagamento="";salvar(c);render();mostrarToast("Conta de "+c.cliente+" voltou para pendente.",()=>{c.status=antes.status;c.dataPagamento=antes.dataPagamento;salvar(c);render()});return}
+ if(e.target.id==="vazio-limpar-fin"){$("#busca").value="";$("#filtro-de").value="";$("#filtro-ate").value="";$("#filtro-status").value="todos";$("#filtro-tipo").value="todos";garantirPaginaContas(true);return}
+ if(e.target.id==="vazio-nova-fin"){abrirConta();return}
  const editar=e.target.closest("[data-editar]");
  if(editar){abrirConta(+editar.dataset.editar);return}
  const excluir=e.target.closest("[data-excluir]");

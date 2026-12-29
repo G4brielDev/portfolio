@@ -122,6 +122,52 @@ html.retorno-email body{background:#1e5c2e}
 #carregando-acesso p{font-size:15px;font-weight:600;letter-spacing:.3px}
 #carregando-acesso .ca-spinner{width:34px;height:34px;margin:18px auto 0;border:4px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:ca-girar .8s linear infinite}
 @keyframes ca-girar{to{transform:rotate(360deg)}}
+
+/* Estados visiveis: filtro, aba, documento e paginacao ativos em verde
+   com texto branco, foco de teclado e hover discreto. */
+button{cursor:pointer}
+button:hover{filter:brightness(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{
+ outline:3px solid var(--verde2,#43a047);outline-offset:2px}
+.presets button.sel,.periodo .presets button.sel,.acoes button.sel,
+button.sel[data-filtro-chamado],button.sel[data-filtro-contrato],button.sel[data-filtro-or],
+button.sel[data-controle-status],button.sel[data-aud-pagina],button.sel[data-doc],button.sel[data-or-doc]{
+ background:var(--verde);color:#fff;border-color:var(--verde);font-weight:700}
+.presets button:hover,.acoes button:hover{border-color:var(--verde2,#43a047)}
+button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Experiencia: caminho, toast, esqueleto, status consistente e mobile. */
+#caminho-tela{font-size:13px;color:var(--muted);margin:0 0 10px}
+#caminho-tela b{color:var(--verde)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:80;display:flex;gap:12px;
+ align-items:center;background:#173d22;color:#fff;border-radius:12px;padding:13px 16px;font-size:14px;
+ box-shadow:0 12px 32px rgba(10,30,16,.35);opacity:0;pointer-events:none;transition:.18s;max-width:min(94vw,560px)}
+#toast.visivel{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:#fff;color:var(--verde);border:0;border-radius:8px;padding:8px 12px;font-weight:700}
+.esqueleto{height:74px;border-radius:12px;margin:0 0 10px;
+ background:linear-gradient(100deg,#e8efe9 40%,#f6faf6 50%,#e8efe9 60%);background-size:200% 100%;
+ animation:esqueleto-pulso 1.2s infinite}
+@keyframes esqueleto-pulso{to{background-position:-200% 0}}
+.tag.aberta{background:#e3ecfa;color:#1d4e89}
+.tag.confirmada{background:#fdf0d5;color:#8a5a00}
+.tag.fechada,.tag.pago,.tag.finalizado{background:var(--verde-claro);color:var(--verde)}
+.tag.pendente{background:#fdf0d5;color:#8a5a00}
+.tag.vencida,.tag.vencido,.tag.atrasado,.tag.ocorrencia{background:#fbe3e1;color:var(--vermelho)}
+.valor,.valor-direita{text-align:right;font-variant-numeric:tabular-nums}
+.ordenacao{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.ordenacao button{border:1px solid var(--borda);background:#fff;border-radius:8px;padding:8px 12px;font-weight:600;color:var(--muted)}
+.ordenacao button.sel{background:var(--verde);color:#fff;border-color:var(--verde)}
+.total-lista{font-size:13px;color:var(--muted);margin:0 0 10px}
+@media(max-width:700px){
+ button,.btn{min-height:44px}
+ .acoes button,.acoes a{flex:1 1 auto;text-align:center}
+ #toast{bottom:14px;width:94vw}
+}
+
+@media(max-width:700px){
+ #tela-or .acoes-principais{position:sticky;bottom:0;background:#fff;padding:10px 0;
+  border-top:1px solid var(--borda);z-index:5}
+}
 </style>
 <script>
 /* Decide a primeira tela antes da pintura: com sessao salva mostra so o
@@ -176,6 +222,7 @@ html.retorno-email body{background:#1e5c2e}
     <button class="sair" id="sair" type="button">Sair</button>
   </header>
   <main>
+    <p id="caminho-tela" aria-label="Onde você está"></p>
     <div id="tela-lista">
       <h2>Minhas ORs do dia</h2>
       <p class="desc">Ordens de Repasse enviadas para você. Toque em Abrir OR para ver cliente, endereço, horário, pragas e produtos, confirmar e fechar o serviço.</p>
@@ -185,15 +232,19 @@ html.retorno-email body{background:#1e5c2e}
         <div class="campo"><label for="filtro-data">Data do serviço, de</label><input id="filtro-data" type="date"></div>
         <div class="campo"><label for="filtro-data-ate">Até</label><input id="filtro-data-ate" type="date"></div>
         <div class="presets" id="filtro-periodo-app">
-          <button type="button" data-periodo-app="hoje">Hoje</button>
-          <button type="button" data-periodo-app="mes">Este mês</button>
           <button type="button" data-periodo-app="tudo">Tudo</button>
+          <button type="button" data-periodo-app="hoje">Hoje</button>
+          <button type="button" data-periodo-app="7">Últimos 7 dias</button>
+          <button type="button" data-periodo-app="30">Últimos 30 dias</button>
+          <button type="button" data-periodo-app="mes">Este mês</button>
         </div>
         <div class="presets" id="filtro-status"></div>
       </div>
+      <div class="ordenacao"><span>Ordenar por</span><button type="button" data-ordenar-app="data">Data<span data-seta></span></button><button type="button" data-ordenar-app="cliente">Cliente<span data-seta></span></button></div>
       <div id="lista-ors"></div>
     </div>
 
+    <div id="toast" role="status" aria-live="polite"></div>
     <div id="tela-or" style="display:none">
       <button class="btn sec peq" id="voltar" type="button">Voltar para minhas ORs</button>
       <div id="or-detalhe" style="margin-top:14px"></div>
@@ -232,7 +283,7 @@ html.retorno-email body{background:#1e5c2e}
         <canvas class="assin" id="assin-cliente" width="700" height="220"></canvas>
         <div class="acoes"><button type="button" data-limpar-assin="cliente">Limpar assinatura do cliente</button></div>
         <div class="aviso" style="margin-top:14px">Assinatura de rascunho, desenhada na tela. Não é assinatura fiscal, serve apenas para comprovar que o serviço foi feito.</div>
-        <div class="acoes">
+        <div class="acoes acoes-principais">
           <button type="button" id="or-salvar">Salvar execução</button>
           <button type="button" id="or-confirmar">Confirmar OR</button>
           <button type="button" id="or-fechar">Fechar OR</button>
@@ -295,8 +346,8 @@ async function buscarOrsDoProfissional(profissionalId,data){
  // Com o Supabase ativo: ordens_servico do profissional na data, com cliente e produtos.
  return supabaseRest("ordens_servico?select=*,clientes(*),os_produtos(quantidade,produtos(*))&profissional_id=eq."+encodeURIComponent(profissionalId)+"&data=eq."+encodeURIComponent(data)+"&order=hora.asc");
 }
-async function atualizarOrdemNoSupabase(ordemId,campos){
- return supabaseRest("ordens_servico?id=eq."+encodeURIComponent(ordemId),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(campos)});
+async function atualizarOrdemNoSupabase(ordemId,campos,tabela){
+ return supabaseRest((tabela||"ordens_servico")+"?id=eq."+encodeURIComponent(ordemId),{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify(campos)});
 }
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -339,6 +390,69 @@ if(!db.migracaoUnidadeLitro){db.migracaoUnidadeLitro=1;(db.ordens||[]).forEach(o
 const salvar=()=>{try{localStorage.setItem("inovar-app-profissional",JSON.stringify(db))}catch(e){window.inovarLog&&inovarLog("ERRO salvamento local: "+e.message)}if(typeof publicarEspelhoSync==="function")publicarEspelhoSync()};
 
 let filtroStatus="todos", ordemAtual=null, documentoAtual="comprovante";
+window.__ordenacaoApp={campo:"data",dir:1};
+
+let __toastTimer=null;
+function mostrarToast(mensagem,desfazer){
+ const caixa=$("#toast");if(!caixa)return;
+ caixa.innerHTML="<span>"+esc(mensagem)+"</span>"+(desfazer?'<button type="button" id="toast-desfazer">Desfazer</button>':"")+
+  '<button type="button" id="toast-fechar" aria-label="Fechar aviso">Fechar</button>';
+ caixa.classList.add("visivel");
+ window.inovarLog&&inovarLog("confirmacao na tela: "+mensagem+(desfazer?" (com desfazer)":""));
+ clearTimeout(__toastTimer);
+ __toastTimer=setTimeout(()=>caixa.classList.remove("visivel"),desfazer?9000:4500);
+ const btnD=$("#toast-desfazer");
+ if(btnD)btnD.onclick=()=>{caixa.classList.remove("visivel");desfazer();window.inovarLog&&inovarLog("desfeito pelo usuario: "+mensagem)};
+ const btnF=$("#toast-fechar");if(btnF)btnF.onclick=()=>caixa.classList.remove("visivel");
+}
+function atualizarCaminho(partes){
+ const el=$("#caminho-tela");if(!el)return;
+ const lista=partes.filter(Boolean);
+ el.innerHTML=lista.map((p,i)=>i===lista.length-1?'<b aria-current="page">'+esc(p)+"</b>":"<span>"+esc(p)+"</span>").join('<span aria-hidden="true"> / </span>');
+ document.title=lista[lista.length-1]+" · Inovar Saúde Ambiental";
+}
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape")document.querySelectorAll("dialog[open]").forEach(d=>d.close());
+});
+
+document.addEventListener("click",e=>{
+ const kpi=e.target.closest("[data-kpi-app]");
+ if(kpi){filtroStatus=kpi.dataset.kpiApp;window.inovarLog&&inovarLog("dashboard do prestador: filtrar por "+filtroStatus);render();return}
+ const ord=e.target.closest("[data-ordenar-app]");
+ if(!ord)return;
+ const campo=ord.dataset.ordenarApp;
+ if(window.__ordenacaoApp.campo===campo)window.__ordenacaoApp.dir*=-1;
+ else window.__ordenacaoApp={campo,dir:1};
+ window.inovarLog&&inovarLog("ordenacao das minhas ORs por "+campo);
+ render();
+});
+function guardarRascunhoExecucao(){
+ if(ordemAtual===null)return;
+ const o=db.ordens[ordemAtual];if(!o)return;
+ const dados={};
+ ["or-descricao","or-obs","or-garantia","or-higiene","or-ocorrencia","or-naoconf","or-medidas","or-riscos","or-resp","or-registro-resp"]
+  .forEach(id=>{const el=document.getElementById(id);if(el)dados[id]=el.value});
+ try{localStorage.setItem("inovar-rascunho-or-"+(o.idServidor||o.id),JSON.stringify(dados))}catch(e){}
+}
+function restaurarRascunhoExecucao(o){
+ let dados=null;
+ try{dados=JSON.parse(localStorage.getItem("inovar-rascunho-or-"+(o.idServidor||o.id))||"null")}catch(e){}
+ if(!dados)return;
+ let aplicados=0;
+ Object.entries(dados).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&el.value!==v){el.value=v;aplicados++}});
+ if(aplicados){
+  window.inovarLog&&inovarLog("rascunho da execucao restaurado na OR "+o.numero+": "+aplicados+" campo(s)");
+  mostrarToast("Rascunho da execução restaurado nesta OR.");
+ }
+}
+function limparRascunhoExecucao(o){
+ if(o)try{localStorage.removeItem("inovar-rascunho-or-"+(o.idServidor||o.id))}catch(e){}
+}
+document.addEventListener("input",e=>{
+ if(e.target.closest&&e.target.closest("#tela-or"))guardarRascunhoExecucao();
+});
+
+function atualizarBotoesDocumentoApp(){$$("#or-docs [data-doc]").forEach(b=>{const ativo=b.dataset.doc===documentoAtual;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo)})}
 
 
 /* ===== Versao final: Supabase Auth por perfil =====
@@ -350,28 +464,68 @@ let filtroStatus="todos", ordemAtual=null, documentoAtual="comprovante";
 try{const k=localStorage.getItem("inovar-supabase-anon-key");if(k){SUPABASE_CONFIG.anonKey=k;SUPABASE_CONFIG.ativado=true}}catch(e){}
 let sessaoSupabase=null,perfilSupabase=null;
 
+async function sbRestDetalheApp(caminho,opcoes,jaRenovou){
+ const token=sessaoSupabase&&sessaoSupabase.access_token;
+ const r=await fetch(SUPABASE_CONFIG.url+"/rest/v1/"+caminho,{...(opcoes||{}),
+  headers:{apikey:SUPABASE_CONFIG.anonKey,...(token?{Authorization:"Bearer "+token}:{}),
+   "Content-Type":"application/json",...((opcoes&&opcoes.headers)||{})}});
+ if(r.status===401&&!jaRenovou&&sessaoSupabase&&sessaoSupabase.refresh_token){
+  if(await renovarSessaoSupabase())return sbRestDetalheApp(caminho,opcoes,true);
+ }
+ const texto=await r.text().catch(()=>"");
+ let dados=null;try{dados=texto?JSON.parse(texto):null}catch(e){}
+ return {ok:r.ok,status:r.status,dados,texto};
+}
+function ehColunaAusenteApp(resp,coluna){
+ if(!resp||resp.ok)return false;
+ const t=(resp.texto||"").toLowerCase();
+ return t.includes(String(coluna).toLowerCase())||t.includes("pgrst204")||t.includes("42703")||t.includes("could not find");
+}
+window.__vinculoEstado="";
 async function carregarDadosSupabase(){
  const uid=sessaoSupabase&&sessaoSupabase.user&&sessaoSupabase.user.id;
  if(!uid)return;
- const profs=await supabaseRestAuth("funcionarios?select=*&user_id=eq."+encodeURIComponent(uid)).catch(()=>null);
- const prof=Array.isArray(profs)&&profs[0]?profs[0]:null;
- if(!prof)return;
- window.__inovarProfissionalId=prof.id;
- const ordens=await supabaseRestAuth("ordens_servico?select=*&profissional_id=eq."+encodeURIComponent(prof.id)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
- if(Array.isArray(ordens)){
-  window.inovarLog&&inovarLog("pagina ordens do profissional: "+ordens.length+" OR(s), teto de 200");
-  db.ordens=ordens.map(o=>({id:o.id,numero:o.id_ipragas||o.numero||"",cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",endereco:o.endereco||""},
-   data:(o.data||"").slice(0,10),hora:o.hora||"",status:o.status||"aberta",descricao:o.descricao||"",obs:o.observacao||o.obs||"",
-   pragas:o.pragas||o.tipo_servico||"",equipe:o.equipe||"",emissao:(o.emissao||"").slice(0,10),horaFim:o.hora_fim||"",
+ window.__inovarProfissionalId=uid;
+ const tabelas=["ordens_servico","contratos_os"];
+ const resultados=await Promise.all(tabelas.map(async tabela=>{
+  const resp=await sbRestDetalheApp(tabela+"?select=*&profissional_id=eq."+encodeURIComponent(uid)+"&order=data.asc,hora.asc&limit=200").catch(()=>null);
+  return {tabela,resp};
+ }));
+ let colunaAusente=0,erros=0;const todas=[];
+ resultados.forEach(({tabela,resp})=>{
+  if(resp&&resp.ok&&Array.isArray(resp.dados)){
+   window.inovarLog&&inovarLog("minhas ORs em "+tabela+": "+resp.dados.length+" vinculada(s) ao meu login, teto de 200");
+   resp.dados.forEach(o=>todas.push({...o,__tabela:tabela}));
+  }else if(resp&&ehColunaAusenteApp(resp,"profissional_id")){
+   colunaAusente++;
+   window.inovarLog&&inovarLog("minhas ORs em "+tabela+": coluna profissional_id ainda nao existe no banco. O ADM precisa rodar o SQL do vinculo e vincular as ORs no CRM.");
+  }else{
+   erros++;
+   window.inovarLog&&inovarLog("ERRO minhas ORs em "+tabela+": servidor respondeu "+((resp&&resp.status)||"sem resposta"));
+  }
+ });
+ if(colunaAusente===tabelas.length)window.__vinculoEstado="coluna-ausente";
+ else if(erros===tabelas.length)window.__vinculoEstado="erro";
+ else window.__vinculoEstado=todas.length?"ok":"sem-vinculo";
+ db.ordens=todas.sort((a,b)=>String(a.data||"").localeCompare(String(b.data||""))||String(a.hora||"").localeCompare(String(b.hora||"")))
+  .slice(0,200)
+  .map(o=>({id:o.id,idServidor:o.id,tabelaServidor:o.__tabela,profissionalId:o.profissional_id||"",
+   numero:o.id_ipragas||o.numero||"",
+   cliente:{nome:o.cliente_nome||"",tel:o.cliente_telefone||"",doc:o.cpf_cnpj||o.cliente_documento||o.documento||"",
+    endereco:o.endereco||o.cliente_endereco||"",email:o.cliente_email||o.email||""},
+   contratoRotulo:o.__tabela==="contratos_os"?"Contrato · "+(o.tipo_servico||o.reservatorio||"Pragas"):"Serviço avulso · "+(o.tipo_servico||o.reservatorio||"Pragas"),
+   data:(o.data||"").slice(0,10),hora:o.hora||"",
+   status:/fechad|conclu/i.test(o.status||"")?"fechada":/confirm/i.test(o.status||"")?"confirmada":"aberta",
+   descricao:o.descricao||"",obs:o.observacao||o.obs||"",
+   pragas:o.pragas||o.tipo_servico||"",equipe:o.equipe||"",emissao:(o.data_emissao||o.emissao||"").slice(0,10),horaFim:o.hora_fim||"",
    garantia:(o.garantia||"").slice(0,10),infestacao:o.infestacao||"",area:o.area||"",localizacao:o.localizacao||"",
    ocorrencia:o.ocorrencia||"",higiene:o.higiene||"",naoconf:o.nao_conformidades||"",medidas:o.medidas_corretivas||"",
    riscos:o.riscos||"",aplicador:o.aplicador||"",resp:o.responsavel_tecnico||"",registroResp:o.registro_responsavel||"",
    ferramentas:o.ferramentas||"",pragasDetalhe:Array.isArray(o.pragas_detalhe)?o.pragas_detalhe:[],
    fotos:o.fotos||[],produtos:o.produtos||[]}));
-  salvar();
- }
+ window.inovarLog&&inovarLog("minhas ORs prontas: "+db.ordens.length+" no total, estado do vinculo: "+window.__vinculoEstado);
+ salvar();
 }
-
 function normalizarPapel(p){p=String(p||"").toLowerCase();
  if(["admin","administrador","adm"].includes(p))return "admin";
  if(["financeiro","financas"].includes(p))return "financeiro";
@@ -455,7 +609,8 @@ async function entrarNoApp(papel){
  $("#profissional-nome").textContent=nome||email;
  $("#login").style.display="none";$("#app").style.display="block";
  $("#filtro-data").value=iso(hoje);$("#filtro-data-ate").value=iso(hoje);render();
- if(typeof carregarDadosSupabase==="function")carregarDadosSupabase().then(()=>render()).catch(()=>{});
+ $("#lista-ors").innerHTML='<div class="esqueleto" aria-label="Carregando suas ORs"></div><div class="esqueleto"></div><div class="esqueleto"></div>';
+ if(typeof carregarDadosSupabase==="function")carregarDadosSupabase().then(()=>render()).catch(()=>render());
 }
 async function restaurarSessaoSupabase(){
  if(!(typeof supabaseAtivo==="function"&&supabaseAtivo()&&SUPABASE_CONFIG.anonKey))return false;
@@ -545,7 +700,7 @@ function cardOrdem(o,i){
   <button type="button" data-abrir="${i}">Abrir OR</button>
   ${o.status==="aberta"?`<button type="button" data-status="${i}:confirmada">Confirmar</button>`:""}
   ${o.status!=="fechada"?`<button type="button" data-status="${i}:fechada">Fechar</button>`:""}
-  ${o.cliente.tel?`<a href="tel:${esc(o.cliente.tel.replace(/\D/g,""))}">Ligar para o cliente</a>`:""}
+  ${o.cliente.tel?`<a href="tel:+${o.cliente.tel.replace(/\D/g,"").length<=11?"55"+o.cliente.tel.replace(/\D/g,""):o.cliente.tel.replace(/\D/g,"")}">Ligar para o cliente</a><a target="_blank" rel="noopener" href="https://wa.me/${o.cliente.tel.replace(/\D/g,"").length<=11?"55"+o.cliente.tel.replace(/\D/g,""):o.cliente.tel.replace(/\D/g,"")}">WhatsApp do cliente</a>`:""}
  </div></div>`;
 }
 function graficoBarras(titulo,descricao,itens){
@@ -557,15 +712,18 @@ function graficoBarras(titulo,descricao,itens){
 }
 
 function render(){
- $("#filtro-status").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button type="button" data-filtro="${v}" class="${filtroStatus===v?"sel":""}">${n}</button>`).join("");
+ $("#filtro-status").innerHTML=[["todos","Todas"],["aberta","Abertas"],["confirmada","Confirmadas"],["fechada","Fechadas"]].map(([v,n])=>`<button type="button" data-filtro="${v}" class="${filtroStatus===v?"sel":""}" aria-pressed="${filtroStatus===v}">${n}</button>`).join("");
+ const deAtual=$("#filtro-data").value||"",ateAtual=$("#filtro-data-ate").value||"";
+ const presetAtivoApp=!deAtual&&!ateAtual?"tudo":deAtual===iso(hoje)&&ateAtual===iso(hoje)?"hoje":deAtual===emDias(-6)&&ateAtual===iso(hoje)?"7":deAtual===emDias(-29)&&ateAtual===iso(hoje)?"30":deAtual===iso(hoje).slice(0,8)+"01"&&ateAtual===iso(hoje)?"mes":"";
+ $$("#filtro-periodo-app button").forEach(b=>{const ativo=b.dataset.periodoApp===presetAtivoApp;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo)});
  const de=$("#filtro-data").value||"", ate=$("#filtro-data-ate").value||"";
  const dentroData=o=>(!de||o.data>=de)&&(!ate||o.data<=ate);
  const mesAtual=iso(hoje).slice(0,7);
  const feitasMes=db.ordens.filter(o=>o.status==="fechada"&&String(o.data||"").startsWith(mesAtual)).length;
  const pendentesMes=db.ordens.filter(o=>o.status!=="fechada"&&String(o.data||"").startsWith(mesAtual)).length;
  $("#kpis-profissional").innerHTML=`
-  <div class="kpi"><b>${feitasMes}</b><span>ORs feitas neste mês</span></div>
-  <div class="kpi ${pendentesMes?"alerta":""}"><b>${pendentesMes}</b><span>ORs pendentes neste mês</span></div>
+  <div class="kpi" data-kpi-app="fechada" role="button" tabindex="0" title="Filtrar fechadas"><b>${feitasMes}</b><span>ORs feitas neste mês</span></div>
+  <div class="kpi ${pendentesMes?"alerta":""}" data-kpi-app="aberta" role="button" tabindex="0" title="Filtrar abertas"><b>${pendentesMes}</b><span>ORs pendentes neste mês</span></div>
   <div class="kpi"><b>${db.ordens.filter(o=>o.data===iso(hoje)&&o.status!=="fechada").length}</b><span>ORs pendentes hoje</span></div>`;
  const noPeriodo=db.ordens.filter(o=>dentroData(o)&&(filtroStatus==="todos"||o.status===filtroStatus));
  $("#dashboard-profissional").innerHTML=graficoBarras("Minhas ORs por status","Contagem no filtro de data e status acima do gráfico, na lista abaixo.",[
@@ -573,13 +731,29 @@ function render(){
   ["Confirmadas",noPeriodo.filter(o=>o.status==="confirmada").length,"ambar"],
   ["Fechadas, feitas",noPeriodo.filter(o=>o.status==="fechada").length,""]
  ]);
+ atualizarCaminho(["Início","Minhas ORs"]);
+ $$("[data-ordenar-app]").forEach(b=>{const ativo=b.dataset.ordenarApp===window.__ordenacaoApp.campo;b.classList.toggle("sel",ativo);b.setAttribute("aria-pressed",ativo);const seta=b.querySelector("[data-seta]");if(seta)seta.textContent=ativo?(window.__ordenacaoApp.dir===1?" crescente":" decrescente"):""});
  const lista=db.ordens.map((o,i)=>[o,i]).filter(([o])=>dentroData(o)&&(filtroStatus==="todos"||o.status===filtroStatus))
-  .sort((a,b)=>String(a[0].data||"").localeCompare(String(b[0].data||""))||String(a[0].hora||"").localeCompare(String(b[0].hora||"")));
- $("#lista-ors").innerHTML=lista.length?(lista.length>200?`<div class="vazio">Mostrando 200 de ${lista.length} ORs. Use o filtro de data.</div>`:"")+lista.slice(0,200).map(([o,i])=>cardOrdem(o,i)).join("")
-  :`<div class="vazio">Nenhuma OR para você neste filtro de data e status.<br>Quando o escritório enviar uma OR pelo CRM, ela aparece aqui.</div>`;
+   .sort((a,b)=>{
+    const campo=window.__ordenacaoApp.campo;
+    const va=campo==="cliente"?String(a[0].cliente.nome||""):String(a[0].data||"")+" "+String(a[0].hora||"");
+    const vb=campo==="cliente"?String(b[0].cliente.nome||""):String(b[0].data||"")+" "+String(b[0].hora||"");
+    return va.localeCompare(vb,"pt-BR")*window.__ordenacaoApp.dir;
+   });
+ $("#lista-ors").innerHTML=lista.length?`<p class="total-lista">Mostrando ${Math.min(lista.length,200)} de ${lista.length} OR(s) neste filtro, ${db.ordens.length} vinculada(s) a você.</p>`+lista.slice(0,200).map(([o,i])=>cardOrdem(o,i)).join("")
+  :(!db.ordens.length
+   ?`<div class="vazio">Nenhuma OR vinculada a você ainda.<br>${window.__vinculoEstado==="coluna-ausente"?"O vínculo de prestador ainda não foi ativado no banco. Avise o ADM para rodar o SQL do vínculo e vincular suas ORs no CRM.":window.__vinculoEstado==="erro"?"Não foi possível conferir suas ORs no servidor agora. Confira a conexão e entre de novo.":"O ADM precisa vincular as ORs ao seu cadastro no CRM, em Editar OR no campo Profissional vinculado ou na atribuição em lote. Quando vincular, suas ORs aparecem aqui."}</div>`
+   :`<div class="vazio">Nenhuma OR para você neste filtro de data e status.<br>Você tem ${db.ordens.length} OR(s) vinculada(s). Troque o período para Tudo para ver todas.</div>`);
 }
 ["filtro-data","filtro-data-ate"].forEach(id=>$("#"+id).addEventListener("change",render));
-$("#filtro-periodo-app").addEventListener("click",e=>{const b=e.target.closest("[data-periodo-app]");if(!b)return;const tipo=b.dataset.periodoApp;if(tipo==="hoje"){$("#filtro-data").value=iso(hoje);$("#filtro-data-ate").value=iso(hoje)}else if(tipo==="mes"){$("#filtro-data").value=iso(hoje).slice(0,8)+"01";const fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);$("#filtro-data-ate").value=fim.toISOString().slice(0,10)}else{$("#filtro-data").value="";$("#filtro-data-ate").value=""}render()});
+$("#filtro-periodo-app").addEventListener("click",e=>{const b=e.target.closest("[data-periodo-app]");if(!b)return;const tipo=b.dataset.periodoApp;
+ if(tipo==="hoje"){$("#filtro-data").value=iso(hoje);$("#filtro-data-ate").value=iso(hoje)}
+ else if(tipo==="7"){$("#filtro-data").value=emDias(-6);$("#filtro-data-ate").value=iso(hoje)}
+ else if(tipo==="30"){$("#filtro-data").value=emDias(-29);$("#filtro-data-ate").value=iso(hoje)}
+ else if(tipo==="mes"){$("#filtro-data").value=iso(hoje).slice(0,8)+"01";$("#filtro-data-ate").value=iso(hoje)}
+ else{$("#filtro-data").value="";$("#filtro-data-ate").value=""}
+ window.inovarLog&&inovarLog("filtro de periodo: "+b.textContent.trim());
+ render()});
 document.addEventListener("click",e=>{
  const f=e.target.closest("[data-filtro]");if(f){filtroStatus=f.dataset.filtro;render();return}
  const st=e.target.closest("[data-status]");
@@ -588,14 +762,19 @@ document.addEventListener("click",e=>{
 });
 async function mudarStatus(indice,status){
  const o=db.ordens[indice];if(!o)return;
+ const anterior=o.status;
  recolherExecucao();
  o.status=status;salvar();render();
+ mostrarToast("OR Nº "+o.numero+" agora está "+(statusNome[status]||status)+".",()=>{
+  o.status=anterior;salvar();render();sincronizarOrdemCompleta(o).catch(()=>{});
+ });
  if(ordemAtual===indice)abrirOrdem(indice);
  try{await sincronizarOrdemCompleta(o)}catch(err){console.warn(err)}
 }
 function abrirOrdem(indice){
  const o=db.ordens[indice];if(!o)return;
  ordemAtual=indice;
+ atualizarCaminho(["Início","Minhas ORs","OR Nº "+o.numero]);
  $("#tela-lista").style.display="none";$("#tela-or").style.display="block";window.scrollTo({top:0});
  $("#or-detalhe").innerHTML=`<div class="card"><h3>OR Nº ${esc(o.numero)} <span class="tag ${o.status}">${statusNome[o.status]||esc(o.status)}</span></h3>
  <p class="meta"><b>${esc(o.cliente.nome)}</b><br>${esc(o.contratoRotulo||"")}</p>
@@ -632,6 +811,7 @@ function abrirOrdem(indice){
  desenharAssinaturaSalva("cliente",o.assinaturaCliente);
  $("#or-confirmar").style.display=o.status==="aberta"?"":"none";
  $("#or-fechar").style.display=o.status!=="fechada"?"":"none";
+ restaurarRascunhoExecucao(o);
  gerarDocumento();
 }
 $("#voltar").addEventListener("click",()=>{
@@ -659,8 +839,9 @@ function recolherExecucao(){
 $("#or-salvar").addEventListener("click",async()=>{
  recolherExecucao();salvar();gerarDocumento();
  const o=db.ordens[ordemAtual];
+ limparRascunhoExecucao(o);
  try{await sincronizarOrdemCompleta(o)}catch(err){console.warn(err)}
- alert("Execução salva nesta OR.");
+ mostrarToast("Execução salva nesta OR.");
 });
 $("#or-confirmar").addEventListener("click",()=>mudarStatus(ordemAtual,"confirmada"));
 $("#or-fechar").addEventListener("click",()=>mudarStatus(ordemAtual,"fechada"));
@@ -873,7 +1054,7 @@ function htmlDocumento(o,tipo){
 function gerarDocumento(){
  if(ordemAtual===null)return;
  recolherExecucao();
- $$("#or-docs [data-doc]").forEach(b=>b.classList.toggle("sel",b.dataset.doc===documentoAtual));
+ atualizarBotoesDocumentoApp();
  $("#area-doc").innerHTML=htmlDocumento(db.ordens[ordemAtual],documentoAtual);
 }
 window.addEventListener("beforeprint",()=>{const area=$("#impressao-doc");if(area&&!area.innerHTML.trim()&&$("#area-doc").innerHTML.trim()){area.innerHTML=$("#area-doc").innerHTML;window.inovarLog&&inovarLog("impressao pelo navegador: documento isolado na area imprimivel")}});
@@ -934,12 +1115,15 @@ function ordemDoCrmParaApp(o){
   fotos:Array.isArray(o.fotos)?o.fotos:(o.foto?[o.foto]:[]),assinaturaAplicador:o.assinaturaAplicador||"",assinaturaCliente:o.assinaturaCliente||""};
 }
 function aplicarEspelhoSync(){
+ const uidEspelho=sessaoSupabase&&sessaoSupabase.user&&sessaoSupabase.user.id;
  let espelho=null;
  try{espelho=JSON.parse(localStorage.getItem(SYNC_ESPELHO)||"null")}catch(e){}
  if(!espelho||espelho.origem!=="crm"||!espelho.quando||espelho.quando<=syncUltimoAplicado||!Array.isArray(espelho.ordens))return false;
  syncUltimoAplicado=espelho.quando;
  const atuais=db.ordens||[];
- db.ordens=espelho.ordens.map(remota=>{
+ const ordensEspelho=uidEspelho?espelho.ordens.filter(remota=>String(remota.profissionalId||"")===String(uidEspelho)):espelho.ordens;
+ if(uidEspelho&&ordensEspelho.length!==espelho.ordens.length)window.inovarLog&&inovarLog("espelho do CRM: "+ordensEspelho.length+" de "+espelho.ordens.length+" OR(s) vinculadas a mim, resto ignorado");
+ db.ordens=ordensEspelho.map(remota=>{
   const nome=(remota.clienteDados&&remota.clienteDados.nome)||remota.cliente||"";
   const local=atuais.find(o=>String(o.id)===String(remota.id))
    ||atuais.find(o=>String(o.numero)===String(remota.numero)&&o.cliente&&o.cliente.nome===nome);
@@ -957,7 +1141,7 @@ function aplicarEspelhoSync(){
 }
 async function sincronizarOrdemCompleta(o){
  if(!supabaseAtivo())return null;
- const resultado=await atualizarOrdemNoSupabase(o.id,{
+ const resultado=await atualizarOrdemNoSupabase(o.idServidor||o.id,{
   status:o.status,descricao:o.descricao,obs:o.obs,fotos:o.fotos||[],
   assinatura_aplicador:o.assinaturaAplicador||"",assinatura_cliente:o.assinaturaCliente||"",
   aplicador:o.aplicador||"",garantia:o.garantia||null,infestacao:o.infestacao||"",area:o.area||"",
@@ -965,8 +1149,12 @@ async function sincronizarOrdemCompleta(o){
   nao_conformidades:o.naoconf||"",medidas_corretivas:o.medidas||"",riscos:o.riscos||"",
   responsavel_tecnico:o.resp||"",registro_responsavel:o.registroResp||"",ferramentas:o.ferramentas||"",
   pragas_detalhe:o.pragasDetalhe||[],atualizado_em:new Date().toISOString()
- });
+ },o.tabelaServidor||"ordens_servico");
  window.inovarLog&&inovarLog("sync OR "+o.numero+" salva com campos do documento");
+ if((o.tabelaServidor||"ordens_servico")==="contratos_os"){
+  window.inovarLog&&inovarLog("sync OR "+o.numero+" de contrato: produtos ficam no registro da OR, sem os_produtos");
+  return resultado;
+ }
  await supabaseRest("os_produtos?ordem_id=eq."+encodeURIComponent(o.id),{method:"DELETE"});
  if((o.produtos||[]).length){
   await supabaseRest("os_produtos",{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(o.produtos.map(pr=>({
