@@ -97,7 +97,7 @@ a{overflow-wrap:anywhere}
 .pagamento-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin-top:18px}.pagamento-opcao{background:#03142e;border:1px solid #2b5a94;border-radius:18px;padding:18px}.pagamento-opcao.destaque{border-color:#c6e600;box-shadow:0 0 0 3px rgba(198,230,0,.12)}.pagamento-opcao h3{margin:8px 0}.pagamento-opcao .valor{font-size:1.55rem;font-weight:900;color:#c6e600}.selo-oferta{display:inline-block;background:#c6e600;color:#03142e;border-radius:999px;padding:5px 10px;font-size:.78rem;font-weight:900}
 .checkout-box{margin-top:18px;background:#03142e;border:1px solid #2b5a94;border-radius:18px;padding:18px}.pix-qr{display:grid;place-items:center;background:#fff;border-radius:18px;padding:16px;width:min(280px,100%);margin:16px auto}.pix-qr img,.pix-qr svg{width:100%;height:auto;display:block}.pix-copia{width:100%;min-height:92px;resize:vertical;padding:13px;border-radius:12px;border:1px solid #35506e;background:#061f45;color:#fff;font:inherit;overflow-wrap:anywhere}.assinatura-detalhes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:12px;margin-top:16px}.assinatura-detalhes .item span{display:block;color:#a9c8ee;font-size:.84rem}.assinatura-detalhes .item b{display:block;margin-top:5px;overflow-wrap:anywhere}.comprovante{white-space:pre-wrap;overflow-wrap:anywhere;background:#061f45;border:1px dashed rgba(198,230,0,.55);border-radius:14px;padding:16px;color:#eaf4ff;line-height:1.6;margin-top:14px}
 </style><style>/* Respiro titulo e campo */ label{display:block;margin-bottom:9px;line-height:1.35} label>input,label>select,label>textarea{margin-top:9px} .field,.campo,.form-group{display:flex;flex-direction:column;gap:9px} .field label,.campo label,.form-group label{margin-bottom:0} form .grid,form .form-grid{gap:18px} label:has(>input[type="checkbox"]),label:has(>input[type="radio"]){display:flex;align-items:center;gap:10px;margin-bottom:0} label>input[type="checkbox"],label>input[type="radio"]{margin-top:0}</style></head><body><div class="wrap">
-<header><div class="logo">Física com <b>Zanatty</b></div><span class="badge">Banco de questões</span><button class="btn2 mini" onclick="show('prof-login')">Área do professor</button><button class="btn2 mini hidden" id="btn-sair-topo" onclick="sairGeral()" style="margin-left:auto">Sair</button></header>
+<header><div class="logo">Física com <b>Zanatty</b></div><span class="badge">Banco de questões</span><button class="btn2 mini hidden" id="btn-sair-topo" onclick="sairGeral()" style="margin-left:auto">Sair</button></header>
 
 <section id="view-home">
  <div class="hero">
@@ -211,12 +211,6 @@ a{overflow-wrap:anywhere}
  <p class="muted">Na versão final, este parabéns também chega no email do aluno assim que ele conclui.</p>
  <div class="row" style="justify-content:center"><button class="btn2" onclick="revisarUltima()">Revisar respostas</button><button class="btn" onclick="show('area');renderDashboard()">Voltar ao painel</button></div><div class="list" id="revisao-resultado" style="text-align:left;margin-top:18px"></div>
 </div></section>
-
-<section id="view-prof-login" class="hidden"><div class="card" style="max-width:480px;margin:auto">
- <h2>Área do professor</h2><p class="muted">Área restrita do professor. Nenhum aluno enxerga este painel.</p>
- <form id="form-prof-login"><label>Senha do professor</label><div class="senha-wrap"><input name="senha" type="password" required autocomplete="current-password"><button class="senha-toggle" type="button" onclick="alternarSenha(this)" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg class="icone-olho-aberto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg><svg class="icone-olho-fechado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.2A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3.2 3.5M6.6 7.4A16.9 16.9 0 0 0 2.5 12s3.5 6 9.5 6c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
- <div class="row"><button class="btn2" type="button" onclick="show('home')">Voltar</button><button class="btn">Entrar no painel</button></div></form>
- <p id="prof-login-msg" class="warn" style="margin-top:12px"></p></div></section>
 
 <section id="view-professor" class="hidden">
  <div class="crm-head" style="margin:0 0 8px"><div><h2 style="margin:0">CRM do professor</h2><p class="muted">Administrador do banco de questões, alunos, assinaturas e financeiro. Funciona no celular e no navegador.</p></div><button class="btn2" onclick="sairProfessor()">Sair do painel</button></div>
@@ -347,13 +341,13 @@ a{overflow-wrap:anywhere}
   <p class="muted" style="margin-top:10px">A senha nunca fica visível no painel.</p>
  </div>
 </div>
-<nav class="bottom-nav" aria-label="Navegação do aluno"><button type="button" data-nav="inicio" onclick="goNav('inicio')" aria-label="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>Início</span></button><button type="button" data-nav="treino" onclick="goNav('treino')" aria-label="Treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 16 2 2 4-4"/></svg><span>Treino</span></button><button type="button" data-nav="prova" onclick="goNav('prova')" aria-label="Prova"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M9 9h6M9 13h6M9 17h4"/></svg><span>Prova</span></button><button type="button" data-nav="erros" onclick="goNav('erros')" aria-label="Erros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg><span>Erros</span></button><button type="button" data-nav="assinatura" onclick="goNav('assinatura')" aria-label="Assinatura"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg><span>Assinatura</span></button><button type="button" data-nav="perfil" onclick="goNav('perfil')" aria-label="Perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Perfil</span></button></nav>
+<nav class="bottom-nav" id="bottom-nav" aria-label="Navegação do aluno"><button type="button" data-nav="inicio" onclick="goNav('inicio')" aria-label="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg><span>Início</span></button><button type="button" data-nav="treino" onclick="goNav('treino')" aria-label="Treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 16 2 2 4-4"/></svg><span>Treino</span></button><button type="button" data-nav="prova" onclick="goNav('prova')" aria-label="Prova"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3.5h6M9 9h6M9 13h6M9 17h4"/></svg><span>Prova</span></button><button type="button" data-nav="erros" onclick="goNav('erros')" aria-label="Erros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="m9.5 9.5 5 5m0-5-5 5"/></svg><span>Erros</span></button><button type="button" data-nav="assinatura" onclick="goNav('assinatura')" aria-label="Assinatura"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg><span>Assinatura</span></button><button type="button" data-nav="perfil" onclick="goNav('perfil')" aria-label="Perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Perfil</span></button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.3/qrcode.js"></script>
 <script>
 /* PRODUÇÃO SUPABASE: preencher URL e anon key do projeto do Zanatty.
     */
-const SUPABASE_URL="https://pmyaltvpacbwaepcezdk.supabase.co", SUPABASE_ANON_KEY="";
-let supabaseSession=null;
+const SUPABASE_URL="https://pmyaltvpacbwaepcezdk.supabase.co", SUPABASE_ANON_KEY="sb_publishable_tQ0fvumvJ5COkKdUSvFVqQ_HTrE3MUt";
+let supabaseSession=null,professorPerfil=null,crmAlunos=null,crmVendas=null;
 function supabaseAtivo(){return !!(SUPABASE_URL&&SUPABASE_ANON_KEY)}
 async function sbRequest(path,opts={}){
  const headers={"apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+(opts.token||SUPABASE_ANON_KEY),"Content-Type":"application/json"};
@@ -370,8 +364,33 @@ function salvarSessaoSupabase(sess){
 function perfilParaUsuario(p){
  return {id:p.id,nome:p.nome_completo,email:p.email,nascimento:p.data_nascimento,whatsapp:p.whatsapp,senha:"",criadoEm:p.criado_em,expiraEm:p.acesso_expira,vistas:[],favoritas:[],tentativas:[],metaSemanal:p.meta_semanal_questoes||30,avatar:p.avatar||AVATARS[0].id,bloqueado:!!p.bloqueado,limiteAparelhos:p.limite_aparelhos||2,aparelhos:[],sessaoAtual:null,supabase:true};
 }
-async function entrarComSessaoSupabase(sess){
+async function carregarCRMReal(){
+  const token=supabaseSession.access_token;
+  const [alunosRows,vendasRows,tentRows,apRows]=await Promise.all([
+    sbRequest("/rest/v1/alunos?select=*&order=criado_em.desc",{token}),
+    sbRequest("/rest/v1/vendas?select=*&order=criada_em.desc",{token}).catch(()=>[]),
+    sbRequest("/rest/v1/tentativas?select=*&order=concluida_em.desc",{token}).catch(()=>[]),
+    sbRequest("/rest/v1/aparelhos_aluno?select=*",{token}).catch(()=>[])
+  ]);
+  crmAlunos=(alunosRows||[]).filter(a=>!professorPerfil||a.id!==professorPerfil.id).map(a=>{
+    const u=perfilParaUsuario(a);
+    u.tentativas=(tentRows||[]).filter(t=>t.aluno_id===a.id).map(t=>({prova:t.prova,modo:t.modo||"prova",acertos:t.acertos,total:t.total,data:t.concluida_em,encerradaPorSaida:!!t.encerrada_por_saida}));
+    u.aparelhos=(apRows||[]).filter(x=>x.aluno_id===a.id).map(x=>({id:x.aparelho_id,nome:x.nome||"Aparelho"}));
+    return u;
+  });
+  const porId={};crmAlunos.forEach(a=>porId[a.id]=a);
+  crmVendas=(vendasRows||[]).map(v=>({id:v.id,data:v.criada_em,alunoId:v.aluno_id,alunoEmail:porId[v.aluno_id]?porId[v.aluno_id].email:"",alunoNome:porId[v.aluno_id]?porId[v.aluno_id].nome:"Aluno",valor:Number(v.valor||0),forma:v.forma||"Pix",renovou:!!v.renovou_acesso,status:v.status==="pendente"?"aguardando":v.status,codigo:v.codigo||("VENDA-"+v.id),confirmadaEm:v.confirmada_em||null}));
+ }
+ async function entrarComSessaoSupabase(sess){
  salvarSessaoSupabase(sess);
+  const profRows=await sbRequest("/rest/v1/professores?select=*&id=eq."+encodeURIComponent(sess.user.id),{token:sess.access_token}).catch(()=>[]);
+  if(profRows&&profRows.length){
+    professorPerfil=profRows[0];professor=true;user=null;
+    try{localStorage.removeItem("zanatty_professor");localStorage.removeItem("zanatty_login_email")}catch(e){}
+    await sbRequest("/rest/v1/alunos?id=eq."+encodeURIComponent(sess.user.id),{method:"DELETE",token:sess.access_token}).catch(()=>null);
+    await carregarCRMReal();renderProfessor();show("professor");return {professor:true};
+  }
+  professorPerfil=null;professor=false;crmAlunos=null;crmVendas=null;
  const rows=await sbRequest("/rest/v1/alunos?select=*&id=eq."+encodeURIComponent(sess.user.id),{token:sess.access_token});
  if(!rows||!rows.length)throw new Error("Perfil do aluno ainda não foi criado. Confirme o email e tente entrar de novo.");
  const u=perfilParaUsuario(rows[0]);
@@ -408,7 +427,7 @@ let user=null,exam=null,idx=0,answers=[],endAt=0,tick=null,currentQ=[],mode="pro
 const $=id=>document.getElementById(id);
 let currentView="home";
 function setNav(k){document.querySelectorAll("[data-nav]").forEach(b=>{const on=b.dataset.nav===k;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
-function show(v){currentView=v;const bs=$("btn-sair-topo");if(bs)bs.classList.toggle("hidden",!(user||professor));["home","cadastro","login","recuperar","area","prova","resultado","prof-login","professor"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));window.scrollTo(0,0);if(v==="home"||v==="area"||v==="resultado")setNav("inicio");if(v==="prova")setNav(mode==="treino"?"treino":"prova")}
+function show(v){if(v==="professor"&&!professor)v=user?"area":"home";currentView=v;const bn=$("bottom-nav");if(bn)bn.classList.toggle("hidden",v==="professor");const bs=$("btn-sair-topo");if(bs)bs.classList.toggle("hidden",!(user||professor));["home","cadastro","login","recuperar","area","prova","resultado","professor"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));window.scrollTo(0,0);if(v==="home"||v==="area"||v==="resultado")setNav("inicio");if(v==="prova")setNav(mode==="treino"?"treino":"prova")}
 
 /* Janela propria marinho e lima: nenhum alert, confirm ou prompt nativo */
 let janelaResolve=null;
@@ -437,7 +456,7 @@ function cards(el){el.innerHTML=Object.entries(EXAMS).map(([k,e])=>{const disp=u
  return `<div class="card exam"><h3>${e.nome}</h3><div class="time">${Math.floor(e.tempoMin/60)}h${e.tempoMin%60?String(e.tempoMin%60).padStart(2,"0"):""}</div><p>${e.desc}</p><p class="muted" style="margin:10px 0">Prova real de Física: ${e.qtd} questões do banco oficial, mistura equilibrada entre 2024, 2025 e 2026 no modo prova, nunca repetidas para o mesmo aluno. No banco há ${disp} questão(ões) inédita(s) para você${faltam?`, faltam cadastrar ${faltam} para fechar a quantidade real sem repetir`:""}.</p><button class="btn" onclick="startExam('${k}')">Fazer prova</button></div>`}).join("")}
 function refreshCards(){cards($("exam-cards"));cards($("exam-cards-area"))}
 refreshCards();renderAvatarPickers();
-function users(){return JSON.parse(localStorage.getItem("zanatty_users")||"[]")}
+function users(){if(professor&&crmAlunos)return crmAlunos;try{return JSON.parse(localStorage.getItem("zanatty_users")||"[]")}catch(e){return[]}}
 function saveUsers(u){localStorage.setItem("zanatty_users",JSON.stringify(u))}
 $("form-cadastro").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),email=f.get("email").trim().toLowerCase();
  if(supabaseAtivo()){
@@ -470,7 +489,7 @@ $("form-login").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.tar
  if(found.bloqueado){$("login-msg").textContent="Seu acesso está bloqueado pelo professor. Fale com o Prof. Zanatty.";return}
  if(new Date(found.expiraEm)<new Date()){$("login-msg").textContent="Seu acesso de 1 ano venceu. Renove para continuar.";return}
  enter(found)};
-function enter(u,msg){user=u;normalizeUser();try{localStorage.setItem("zanatty_login_email",u.email)}catch(e){}
+function enter(u,msg){professor=false;professorPerfil=null;crmAlunos=null;crmVendas=null;try{localStorage.removeItem("zanatty_professor")}catch(e){}user=u;normalizeUser();try{localStorage.setItem("zanatty_login_email",u.email)}catch(e){}
  if(user.bloqueado){user=null;show("login");$("login-msg").textContent="Seu acesso está bloqueado pelo professor. Fale com o Prof. Zanatty.";return false}
  const reg=registrarAparelhoESessao();
  if(!reg.ok){user=null;show("login");$("login-msg").textContent=reg.motivo;return false}
@@ -649,7 +668,7 @@ window.addEventListener("pagehide",()=>encerrarProvaPorSaida("fechou a página",
 window.addEventListener("beforeunload",()=>encerrarProvaPorSaida("fechou a página",false));
 
 /* ===== Painel do professor ===== */
-function vendas(){try{return JSON.parse(localStorage.getItem("zanatty_vendas")||"[]")}catch(e){return[]}}
+function vendas(){if(professor&&crmVendas)return crmVendas;try{return JSON.parse(localStorage.getItem("zanatty_vendas")||"[]")}catch(e){return[]}}
 function saveVendas(v){localStorage.setItem("zanatty_vendas",JSON.stringify(v))}
 /* ===== Assinatura anual, checkout Pix/cartão e comprovante ===== */
 const ASSINATURA_VALOR=699, WHATS_PROFESSOR="558179022426";
@@ -756,7 +775,8 @@ function abrirCheckout(forma){
  }
  box.scrollIntoView({behavior:"smooth",block:"start"});
 }
-function confirmarPagamento(codigo){
+async function confirmarPagamento(codigo){
+  if(professor&&crmVendas&&supabaseSession){const v=crmVendas.find(x=>x.codigo===codigo);if(!v||v.status!=="aguardando")return;try{await sbRequest("/rest/v1/vendas?id=eq."+encodeURIComponent(v.id),{method:"PATCH",token:supabaseSession.access_token,prefer:"return=minimal",body:{status:"confirmada",renovou_acesso:true,confirmada_em:new Date().toISOString()}});await sbRequest("/rest/v1/rpc/professor_acao_aluno",{method:"POST",token:supabaseSession.access_token,body:{p_aluno:v.alunoId,p_acao:"renovar"}});await carregarCRMReal();renderProfessor()}catch(err){await janelaZanatty("Não foi possível confirmar",err.message||"Tente de novo.")}return}
  const vs=vendas(),i=vs.findIndex(v=>v.codigo===codigo);if(i<0)return;
  const u=users(),j=u.findIndex(x=>x.email===vs[i].alunoEmail);if(j<0)return;
  const base=new Date(u[j].expiraEm)>new Date()?new Date(u[j].expiraEm):new Date();base.setFullYear(base.getFullYear()+1);
@@ -807,16 +827,13 @@ $("form-senha-aluno").onsubmit=async e=>{e.preventDefault();const f=new FormData
  if(f.get("nova").length<8){msg.textContent="A nova senha precisa ter pelo menos 8 caracteres.";return}
  if(f.get("nova")!==f.get("confirmar")){msg.textContent="A confirmação não é igual à nova senha.";return}
  const u=users(),i=u.findIndex(x=>x.email===f.get("email"));if(i<0){msg.textContent="Aluno não encontrado.";return}
+  if(professor&&crmAlunos){try{await sbRequest("/auth/v1/recover",{method:"POST",body:{email:u[i].email}});fecharSenhaAluno();await janelaZanatty("Link enviado","Enviamos para "+u[i].email+" o link seguro para o aluno definir a nova senha.")}catch(err){msg.textContent=err.message||"Não foi possível enviar o link agora."}return}
  u[i].senha=f.get("nova");u[i].sessaoAtual=null;saveUsers(u);if(user&&user.email===u[i].email)user.senha=f.get("nova");
  fecharSenhaAluno();renderProfessor();
  await janelaZanatty("Senha redefinida","A nova senha de "+u[i].nome+" já está valendo. Passe a senha para o aluno por um canal seguro e peça para ele trocar no perfil.")};
 $("modal-senha-aluno").addEventListener("click",e=>{if(e.target===$("modal-senha-aluno"))fecharSenhaAluno()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal-senha-aluno").classList.contains("hidden"))fecharSenhaAluno()});
-$("form-prof-login").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
- if(f.get("senha")!=="zanatty2026"){$("prof-login-msg").textContent="Senha do professor não confere.";return}
- professor=true;try{localStorage.setItem("zanatty_professor","1")}catch(e){}$("prof-login-msg").textContent="";renderProfessor();show("professor")};
-function sairProfessor(){professor=false;try{localStorage.removeItem("zanatty_professor")}catch(e){}show("home")}
-function sairGeral(){if(professor)sairProfessor();else logout()}
+function sairProfessor(){professor=false;professorPerfil=null;crmAlunos=null;crmVendas=null;user=null;if(supabaseSession){sbRequest("/auth/v1/logout",{method:"POST",token:supabaseSession.access_token}).catch(()=>{});salvarSessaoSupabase(null)}try{localStorage.removeItem("zanatty_professor")}catch(e){}show("login")} function sairGeral(){if(professor)sairProfessor();else logout()}
 function statusAluno(a){if(a.bloqueado)return '<span class="status-block">Bloqueado</span>';
  if(new Date(a.expiraEm)<new Date())return '<span class="status-exp">Vencido</span>';
  return '<span class="status-ok">Ativo</span>'}
@@ -908,7 +925,7 @@ function abrirSenhaAluno(email){const a=users().find(x=>x.email===email);if(!a)r
  $("modal-senha-aluno").classList.remove("hidden");document.body.style.overflow="hidden";
  requestAnimationFrame(()=>form.elements.nova.focus())}
 function fecharSenhaAluno(){$("modal-senha-aluno").classList.add("hidden");document.body.style.overflow=""}
-function alunoAcao(email,acao){const u=users(),i=u.findIndex(x=>x.email===email);if(i<0)return;
+async function alunoAcao(email,acao){const u=users(),i=u.findIndex(x=>x.email===email);if(i<0)return;if(professor&&crmAlunos&&supabaseSession){try{await sbRequest("/rest/v1/rpc/professor_acao_aluno",{method:"POST",token:supabaseSession.access_token,body:{p_aluno:u[i].id,p_acao:acao}});await carregarCRMReal();renderProfessor()}catch(err){await janelaZanatty("Não foi possível",err.message||"Tente de novo.")}return}
  if(acao==="liberar"){u[i].bloqueado=false;if(new Date(u[i].expiraEm)<new Date()){const exp=new Date();exp.setFullYear(exp.getFullYear()+1);u[i].expiraEm=exp.toISOString()}}
  if(acao==="bloquear"){u[i].bloqueado=true;u[i].sessaoAtual=null}
  if(acao==="renovar"){const base=new Date(u[i].expiraEm)>new Date()?new Date(u[i].expiraEm):new Date();base.setFullYear(base.getFullYear()+1);u[i].expiraEm=base.toISOString();u[i].bloqueado=false}
@@ -929,7 +946,8 @@ function alternarQuestao(id){const q=Q.find(x=>x.id===id);if(!q)return;q.ativa=q
 async function excluirQuestao(id){if(!await janelaZanatty("Excluir questão?","Excluir esta questão cadastrada pelo professor?","Excluir",true))return;
  saveQuestoesExtra(questoesExtra().filter(x=>x.id!==id));Q=Q.filter(x=>x.id!==id);
  renderProfessor();refreshCards();if(user)renderDashboard()}
-$("form-venda").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),email=f.get("aluno");
+$("form-venda").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),email=f.get("aluno");
+  if(professor&&crmAlunos&&supabaseSession){const aluno=crmAlunos.find(x=>x.email===email);if(!aluno){$("venda-msg").textContent="Selecione um aluno.";return}try{await sbRequest("/rest/v1/rpc/registrar_venda",{method:"POST",token:supabaseSession.access_token,body:{p_aluno:aluno.id,p_valor:Number(f.get("valor")),p_forma:f.get("forma"),p_renovar:f.get("renovar")==="on"}});await carregarCRMReal();e.target.reset();$("venda-msg").textContent="Venda registrada no financeiro.";renderProfessor()}catch(err){$("venda-msg").textContent=err.message||"Não foi possível registrar."}return}
  if(!email){$("venda-msg").textContent="Cadastre um aluno antes de registrar a venda.";return}
  const u=users(),i=u.findIndex(x=>x.email===email);if(i<0)return;
  const renovou=f.get("renovar")==="on";
@@ -1002,7 +1020,7 @@ function narrarComece(){try{AUDIO_COMECE.currentTime=0;const p=AUDIO_COMECE.play
    (pagehide) mas mantem o login restaurado aqui. */
 (async()=>{
  try{
-  if(localStorage.getItem("zanatty_professor")==="1"){professor=true;renderProfessor();show("professor");return}
+  try{localStorage.removeItem("zanatty_professor")}catch(e){}
   if(supabaseAtivo()){
    const hash=new URLSearchParams(location.hash.replace(/^#/,""));
    if(hash.get("access_token")){
