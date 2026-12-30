@@ -32,7 +32,7 @@ a{overflow-wrap:anywhere}
 @media(max-width:720px){.wrap{padding-left:18px;padding-right:18px}.card,.item,.stat,.feedback,.warn,.aviso-janela{padding-left:20px;padding-right:20px}}
 @media(max-width:420px){.wrap{padding-left:16px;padding-right:16px}.card,.item,.stat,.feedback,.warn,.aviso-janela{padding-left:18px;padding-right:18px}}
 </style></head><body><div class="wrap">
-<header><div class="logo">Física com <b>Zanatty</b></div><span class="badge">Modelo inicial de demonstração</span><button class="btn2 mini" onclick="show('prof-login')">Área do professor</button></header>
+<header><div class="logo">Física com <b>Zanatty</b></div><span class="badge">Modelo inicial de demonstração</span><button class="btn2 mini" onclick="show('prof-login')">Área do professor</button><button class="btn2 mini hidden" id="btn-sair-topo" onclick="sairGeral()" style="margin-left:auto">Sair</button></header>
 
 <section id="view-home">
  <div class="hero">
@@ -200,7 +200,7 @@ let user=null,exam=null,idx=0,answers=[],endAt=0,tick=null,currentQ=[],mode="pro
 const $=id=>document.getElementById(id);
 let currentView="home";
 function setNav(k){document.querySelectorAll("[data-nav]").forEach(b=>{const on=b.dataset.nav===k;b.classList.toggle("active",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")})}
-function show(v){currentView=v;["home","cadastro","login","area","prova","resultado","prof-login","professor"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));window.scrollTo(0,0);if(v==="home"||v==="area"||v==="resultado")setNav("inicio");if(v==="prova")setNav(mode==="treino"?"treino":"prova")}
+function show(v){currentView=v;const bs=$("btn-sair-topo");if(bs)bs.classList.toggle("hidden",!(user||professor));["home","cadastro","login","area","prova","resultado","prof-login","professor"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));window.scrollTo(0,0);if(v==="home"||v==="area"||v==="resultado")setNav("inicio");if(v==="prova")setNav(mode==="treino"?"treino":"prova")}
 function goNav(dest){
  if(currentView==="prova"&&dest!==(mode==="treino"?"treino":"prova")){if(mode==="prova"&&provaAtiva){if(!confirm("Sair agora encerra a prova e você perde a tentativa, sem retomar. Ela fica registrada como encerrada por saída. Quer sair mesmo assim?"))return;encerrarProvaPorSaida("saiu pela navegação",false)}else if(!confirm("Sair do treino? As respostas desta tentativa ainda não foram salvas."))return}
  if(dest==="inicio"){if(user){show("area");renderDashboard()}else show("home");setNav("inicio");return}
@@ -228,13 +228,13 @@ $("form-login").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
  if(found.bloqueado){$("login-msg").textContent="Seu acesso está bloqueado pelo professor. Fale com o Prof. Zanatty.";return}
  if(new Date(found.expiraEm)<new Date()){$("login-msg").textContent="Seu acesso de 1 ano venceu. Renove para continuar.";return}
  enter(found)};
-function enter(u,msg){user=u;normalizeUser();
+function enter(u,msg){user=u;normalizeUser();try{localStorage.setItem("zanatty_login_email",u.email)}catch(e){}
  if(user.bloqueado){user=null;show("login");$("login-msg").textContent="Seu acesso está bloqueado pelo professor. Fale com o Prof. Zanatty.";return false}
  const reg=registrarAparelhoESessao();
  if(!reg.ok){user=null;show("login");$("login-msg").textContent=reg.motivo;return false}
  refreshCards();renderDashboard();$("ola").textContent="Olá, "+u.nome.split(" ")[0]+"! Faça sua prova";
  $("validade").textContent="Acesso até "+new Date(u.expiraEm).toLocaleDateString("pt-BR");show("area");return true}
-function logout(){if(user){const u=users(),i=u.findIndex(x=>x.email===user.email);if(i>=0&&u[i].sessaoAtual===sessionStorage.getItem("zanatty_sessao")){u[i].sessaoAtual=null;saveUsers(u)}sessionStorage.removeItem("zanatty_sessao")}user=null;show("home")}
+function logout(){if(user){const u=users(),i=u.findIndex(x=>x.email===user.email);if(i>=0&&u[i].sessaoAtual===sessionStorage.getItem("zanatty_sessao")){u[i].sessaoAtual=null;saveUsers(u)}sessionStorage.removeItem("zanatty_sessao")}try{localStorage.removeItem("zanatty_login_email")}catch(e){}user=null;show("home")}
 const ANOS_BANCO=[2026,2025,2024];
 function sortearEquilibrado(qtd,prova){
  const disp=disponiveis().filter(q=>!prova||q.provas.includes(prova)),base=Math.floor(qtd/ANOS_BANCO.length),resto=qtd%ANOS_BANCO.length;
@@ -383,8 +383,9 @@ function questoesExtra(){try{return JSON.parse(localStorage.getItem("zanatty_que
 function saveQuestoesExtra(q){localStorage.setItem("zanatty_questoes_extra",JSON.stringify(q))}
 $("form-prof-login").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);
  if(f.get("senha")!=="zanatty2026"){$("prof-login-msg").textContent="Senha do professor não confere nesta demonstração.";return}
- professor=true;$("prof-login-msg").textContent="";renderProfessor();show("professor")};
-function sairProfessor(){professor=false;show("home")}
+ professor=true;try{localStorage.setItem("zanatty_professor","1")}catch(e){}$("prof-login-msg").textContent="";renderProfessor();show("professor")};
+function sairProfessor(){professor=false;try{localStorage.removeItem("zanatty_professor")}catch(e){}show("home")}
+function sairGeral(){if(professor)sairProfessor();else logout()}
 function statusAluno(a){if(a.bloqueado)return '<span class="status-block">Bloqueado</span>';
  if(new Date(a.expiraEm)<new Date())return '<span class="status-exp">Vencido</span>';
  return '<span class="status-ok">Ativo</span>'}
@@ -467,4 +468,15 @@ const AUDIO_COMECE=new Audio("data:audio/mpeg;base64,SUQzAwAAAAEbWkdFT0IAAEnPAAA
 AUDIO_COMECE.preload="auto";
 function narrarComece(){try{AUDIO_COMECE.currentTime=0;const p=AUDIO_COMECE.play();if(p)p.catch(()=>{})}catch(e){}}
 
+
+/* Login persistente: atualizar a pagina nao desconecta. So sai no Sair.
+   Anti-cola continua: atualizar no meio da prova encerra a prova
+   (pagehide) mas mantem o login restaurado aqui. */
+try{
+ if(localStorage.getItem("zanatty_professor")==="1"){professor=true;renderProfessor();show("professor")}
+ else{const em=localStorage.getItem("zanatty_login_email");
+  if(em){const found=users().find(x=>x.email===em);
+   if(found&&!found.bloqueado&&new Date(found.expiraEm)>new Date())enter(found);
+   else localStorage.removeItem("zanatty_login_email")}}
+}catch(e){}
 </script></body></html>
